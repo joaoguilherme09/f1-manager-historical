@@ -1,0 +1,359 @@
+// ===== Tipos centrais do F1 Manager — Historical Era 2010–2021 =====
+
+export type PartId =
+  | 'frontWing' | 'rearWing' | 'nose' | 'sidepods' | 'floor' | 'diffuser'
+  | 'suspension' | 'brakes' | 'engine' | 'gearbox' | 'cooling';
+
+export type AttrId =
+  | 'topSpeed' | 'acceleration' | 'downforce' | 'aeroEff'
+  | 'cornering' | 'stability' | 'reliability' | 'tyreCare';
+
+export type Compound = 'S' | 'M' | 'H' | 'I' | 'W';
+export type DriveMode = 'push' | 'normal' | 'save';
+export type Difficulty = 'facil' | 'realista' | 'dificil';
+export type SimMode = 'hibrido' | 'rapido';
+export type FacilityId = 'windTunnel' | 'cfd' | 'simulator' | 'factory' | 'marketing';
+export type StaffRole = 'td' | 'aero' | 'design' | 'power' | 'engineer' | 'pit' | 'commercial';
+export type EngineSupplier = 'mercedes' | 'ferrari' | 'renault' | 'cosworth' | 'honda';
+
+// ---------- Dados estáticos ----------
+export interface TrackDef {
+  id: string;
+  name: string;
+  country: string;
+  flag: string;
+  laps: number;
+  lengthKm: number;
+  baseLap: number; // segundos, referência
+  pitLoss: number; // segundos perdidos no pit lane
+  power: number; // 0..1 importância de motor/reta
+  downforce: number; // 0..1 importância de downforce
+  tyreWear: number; // multiplicador
+  overtaking: number; // 0..1 facilidade
+  rain: number; // chance de chuva
+  sc: number; // propensão a Safety Car
+  street?: boolean;
+  seed: number; // traçado esquemático
+}
+
+export interface CalendarEntry {
+  track: string;
+  gp: string;
+  sprint?: boolean;
+  sprintLaps?: number;
+}
+
+export interface SeasonTeamDef {
+  id: string; // linhagem (ex.: enstone = Renault/Lotus/Alpine)
+  name: string;
+  short: string;
+  chassis: string;
+  engine: EngineSupplier;
+  engineLabel: string;
+  works: boolean;
+  color: string;
+  color2: string;
+  chassisRating: number;
+  aeroBias: number; // -1 (baixo arrasto) .. 1 (alto downforce)
+  reliability: number;
+  budget: number; // milhões US$
+  prestige: number;
+  drivers: [string, string];
+  engineOverride?: number; // motor de especificação antiga
+}
+
+export interface SeasonDef {
+  year: number;
+  teams: SeasonTeamDef[];
+  calendar: CalendarEntry[];
+}
+
+export interface Regulations {
+  year: number;
+  engineType: 'V8' | 'V6H';
+  engineLabel: string;
+  drs: boolean;
+  kers: boolean;
+  ers: boolean;
+  halo: boolean;
+  wideCars: boolean;
+  vsc: boolean;
+  fastestLapPoint: boolean;
+  budgetCap: number | null;
+  tyreSupplier: 'Bridgestone' | 'Pirelli';
+  dryCompounds: Compound[];
+  compoundNames: Record<Compound, string>;
+  degMult: number;
+  overtakeMult: number;
+  dirtyAir: number;
+  lapFactor: number;
+  fuelKg: number;
+  engineAllocation: number;
+  engineDevMult: number;
+  points: number[];
+  doubleLastRace: boolean;
+  carryOver: number; // fração do desenvolvimento que passa ao ano seguinte
+  notes: string[];
+}
+
+export interface DriverDef {
+  id: string;
+  name: string;
+  code: string;
+  nat: string; // emoji de bandeira
+  born: number;
+  peak: number;
+  q?: number; r?: number; c?: number; w?: number; t?: number; // modificadores
+  avail: [number, number][];
+  pay?: number; // patrocínio pessoal (M US$/ano)
+  yearAdj?: Record<number, number>;
+}
+
+// ---------- Estado dinâmico ----------
+export interface DriverRatings {
+  overall: number;
+  pace: number; // volta lançada
+  racecraft: number;
+  consistency: number;
+  wet: number;
+  tyre: number;
+}
+
+export interface DriverState {
+  id: string;
+  teamId: string | null;
+  salary: number;
+  contractEnd: number;
+  nextTeamId?: string | null; // pré-contrato para a próxima temporada
+  nextSalary?: number;
+  nextContractEnd?: number;
+  morale: number;
+  form: number;
+  career: { starts: number; wins: number; podiums: number; poles: number; points: number; titles: number };
+}
+
+export interface StaffMember {
+  id: string;
+  name: string;
+  nat: string;
+  role: StaffRole;
+  rating: number;
+  salary: number;
+  contractEnd: number;
+  teamId: string | null;
+  age: number;
+}
+
+export interface DevProject {
+  id: string;
+  part: PartId;
+  intensity: 'normal' | 'push';
+  remaining: number;
+  total: number;
+  cost: number;
+  expected: number;
+}
+
+export interface TeamState {
+  id: string;
+  name: string;
+  short: string;
+  chassis: string;
+  engine: EngineSupplier;
+  engineLabel: string;
+  works: boolean;
+  color: string;
+  color2: string;
+  parts: Record<PartId, number>;
+  aeroBias: number;
+  reliabilityBase: number;
+  balance: number;
+  budget: number;
+  prestige: number;
+  facilities: Record<FacilityId, number>;
+  facUpgrade: { fac: FacilityId; remaining: number } | null;
+  projects: DevProject[];
+  devGain: number;
+  seasonSpend: number; // gasto sob o teto orçamentário
+  engineUses: Record<string, number>;
+  enginePenaltyPending: Record<string, number>;
+  ledger: { round: number; income: number; expense: number; balance: number }[];
+  lastConstructorPos: number;
+}
+
+export interface RaceEntryResult {
+  d: string;
+  t: string;
+  pos: number | null; // null = não classificado
+  grid: number;
+  status: 'FIN' | 'DNF' | 'DSQ';
+  reason?: string;
+  laps: number;
+  gap: string;
+  pts: number;
+  fl?: boolean;
+  pen?: number;
+  stops: number;
+  time?: number;
+}
+
+export interface EventResult {
+  round: number;
+  track: string;
+  gp: string;
+  pole: string;
+  quali: string[];
+  race: RaceEntryResult[];
+  sprint?: RaceEntryResult[];
+  fastestLap?: { d: string; time: number };
+  weather: string;
+  sc: number;
+  vsc: number;
+}
+
+export interface NewsItem {
+  id: string;
+  year: number;
+  round: number;
+  type: 'info' | 'good' | 'bad' | 'race' | 'market' | 'board';
+  text: string;
+}
+
+export interface SeasonSummary {
+  year: number;
+  teamId: string;
+  teamName: string;
+  playerPos: number;
+  playerPoints: number;
+  champion: { d: string; pts: number; team: string };
+  constructorChampion: { t: string; name: string; pts: number };
+  drivers: { d: string; t: string; pts: number; wins: number }[];
+  constructors: { t: string; name: string; pts: number }[];
+  winners: { gp: string; d: string; t: string }[];
+  playerWins: number;
+  playerPodiums: number;
+  objective: number;
+}
+
+export interface PracticeState {
+  programs: Record<string, 'setup' | 'longrun' | 'quali'>;
+  done: boolean;
+  setup: Record<string, number>;
+  tyreKnow: Record<string, number>;
+  qualiPrep: Record<string, number>;
+  times: { d: string; time: number }[];
+}
+
+export interface QualiState {
+  session: 0 | 1 | 2 | 3; // 0 = não iniciado, 3 = concluído
+  q2Tyre: Compound;
+  risk: 'safe' | 'normal' | 'attack';
+  results: { d: string; q1?: number; q2?: number; q3?: number; tyre: Compound; elim?: 1 | 2 }[];
+  grid: string[];
+}
+
+export interface WeekendState {
+  round: number;
+  stage: 'practice' | 'quali' | 'sprint' | 'race' | 'done';
+  forecast: { session: string; rainChance: number }[];
+  weatherSeed: number;
+  practice: PracticeState;
+  quali: QualiState;
+  sprintResult?: RaceEntryResult[];
+  raceGrid?: string[];
+  race?: RaceState | null;
+  raceKind?: 'sprint' | 'race';
+}
+
+// ---------- Corrida ----------
+export interface CarRun {
+  d: string;
+  t: string;
+  grid: number;
+  cum: number; // tempo acumulado
+  lap: number; // voltas completas
+  lastLap: number;
+  bestLap: number;
+  tyre: Compound;
+  tyreAge: number;
+  usedCompounds: Compound[];
+  fuel: number;
+  mode: DriveMode;
+  stops: number;
+  status: 'run' | 'dnf' | 'dsq';
+  reason?: string;
+  penalty: number;
+  damage: number; // segundos por volta
+  pitRequest: Compound | null;
+  plan: number[]; // voltas alvo de parada
+  planTyres: Compound[];
+  auto: boolean;
+  pace: number; // fator de ritmo pré-calculado (s)
+  inPitThisLap: boolean;
+  retiredLap?: number;
+  posHistory: number[];
+  k: { rel: number; cons: number; wet: number; tyre: number; rc: number; pit: number; player: boolean };
+  warned?: string[];
+}
+
+export interface RaceEvent {
+  lap: number;
+  type: 'info' | 'sc' | 'vsc' | 'crash' | 'dnf' | 'pit' | 'overtake' | 'penalty' | 'weather' | 'flag' | 'fl';
+  text: string;
+  player?: boolean;
+}
+
+export interface RaceState {
+  kind: 'sprint' | 'race';
+  track: string;
+  totalLaps: number;
+  lap: number;
+  cars: CarRun[];
+  order: string[];
+  rng: number;
+  sc: { type: 'SC' | 'VSC'; lapsLeft: number } | null;
+  scCount: number;
+  vscCount: number;
+  wetness: number;
+  rain: number;
+  rainTrend: number;
+  events: RaceEvent[];
+  finished: boolean;
+  pausedFor: string | null;
+  fastest: { d: string; time: number } | null;
+  baseLap: number;
+  leaderLapTime: number;
+  pitLoss: number;
+  rainPlan: { start: number; end: number; peak: number } | null;
+}
+
+export interface Career {
+  version: number;
+  id: string;
+  slot: string;
+  name: string;
+  createdAt: number;
+  updatedAt: number;
+  difficulty: Difficulty;
+  simMode: SimMode;
+  autoPause: boolean;
+  playerTeamId: string;
+  startYear: number;
+  year: number;
+  rng: number;
+  teams: Record<string, TeamState>;
+  teamOrder: string[];
+  drivers: Record<string, DriverState>;
+  staff: Record<string, StaffMember>;
+  calendar: CalendarEntry[];
+  round: number; // índice do próximo evento
+  results: EventResult[];
+  weekend: WeekendState | null;
+  history: SeasonSummary[];
+  news: NewsItem[];
+  phase: 'season' | 'seasonEnd' | 'jobMarket' | 'finished';
+  board: { objective: number; satisfaction: number; warnings: number };
+  jobOffers?: string[];
+  pendingMessage?: string | null;
+  stats: { races: number; wins: number; podiums: number; poles: number; titles: number; cTitles: number };
+}

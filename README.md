@@ -1,0 +1,102 @@
+# F1 MANAGER — HISTORICAL ERA 2010–2021
+
+Jogo web de gerenciamento de Fórmula 1: assuma uma equipe real de 2010 a 2021, desenvolva o carro, contrate pilotos e funcionários, administre o orçamento e dispute temporadas fiéis à história (equipes, pilotos, chassis, motores, calendários e regulamentos de cada ano).
+
+**Stack:** React 18 + TypeScript + Tailwind CSS (Vite) · motor de jogo em TypeScript puro (`src/engine`) · funções serverless da Vercel (`api/`) · Vercel Blob privado para os saves na nuvem · IndexedDB para os saves locais.
+
+---
+
+## 1. Rodar localmente
+
+```bash
+npm install
+npm run dev        # http://localhost:5173  (a nuvem fica "indisponível" no modo dev; o jogo salva no navegador)
+npm test           # simula 12 temporadas completas (2010→2021) e valida invariantes do motor
+npm run build      # checagem de tipos + build de produção em dist/
+```
+
+Para testar também a API de saves localmente: `npx vercel dev` (requer `vercel login` e o projeto vinculado).
+
+## 2. Publicar na Vercel (primeira vez)
+
+### Opção A — pelo GitHub (recomendado: cada `git push` publica sozinho)
+1. Crie um repositório vazio no GitHub (ex.: `f1-manager-historical`) e envie este código:
+   ```bash
+   git init && git add . && git commit -m "F1 Manager Historical Era"
+   git branch -M main
+   git remote add origin https://github.com/SEU_USUARIO/f1-manager-historical.git
+   git push -u origin main
+   ```
+2. Em https://vercel.com/new → **Import** o repositório. A Vercel detecta Vite sozinha (build `npm run build`, saída `dist`). Clique em **Deploy**.
+3. No projeto: **Storage → Create Database → Blob** → escolha **Private** → **Connect** ao projeto (marque Production e Preview). Isso cria a variável `BLOB_READ_WRITE_TOKEN` automaticamente.
+4. (Opcional, recomendado) **Settings → Environment Variables**: crie `SAVE_PEPPER` com um texto aleatório longo (marque como *Sensitive*). Ele "tempera" o hash dos códigos da nuvem. **Defina antes de ter jogadores** — trocar depois torna os saves antigos inacessíveis.
+5. **Deployments → ⋯ → Redeploy** para as variáveis valerem.
+6. Teste: abra `https://SEU-PROJETO.vercel.app/api/health` → deve mostrar `"cloud": true`.
+
+### Opção B — pela linha de comando
+```bash
+npm i -g vercel
+vercel login
+vercel --prod            # cria o projeto e publica
+```
+Depois siga os passos 3–6 acima no painel.
+
+## 3. Atualizações futuras
+- **Com GitHub conectado:** edite, `git commit`, `git push` → a Vercel gera um deploy de *preview* para branches e publica em produção ao enviar para `main`.
+- **Sem GitHub:** `vercel --prod` na pasta do projeto.
+- Antes de publicar: `npm test && npm run build`.
+- Se mudar a estrutura do save (`src/engine/types.ts` → `Career`), aumente `SAVE_VERSION` em `src/engine/career.ts` e trate a migração em `loadCareer` (`src/store/game.ts`).
+
+## 4. Administrar o deploy
+- **Reverter uma versão com problema:** Vercel → Deployments → escolha um deploy anterior → **Promote to Production** (ou *Instant Rollback*).
+- **Logs da API de saves:** Vercel → projeto → **Logs** (filtre por `/api/saves`).
+- **Domínio próprio:** Settings → Domains.
+- **Limites do plano Hobby (gratuito):** suficientes para uso pessoal; um save tem ~150–200 KB. Acompanhe em **Usage**.
+
+## 5. Banco de dados e salvamento
+| Onde | O quê | Quando |
+|---|---|---|
+| **IndexedDB do navegador** (fallback localStorage) | Carreira completa por espaço (5 espaços) | A cada ação (300 ms) e ao fechar/ocultar a aba |
+| **Vercel Blob privado** via `api/saves.ts` | Mesma carreira + metadados (`saves/<sha256(pepper:código)>/slotN.json`) | ~2,5 s após cada ação |
+
+- Cada aparelho gera um **Código da Nuvem** (`XXXX-XXXX-XXXX-XXXX`, 80 bits aleatórios). Para continuar em outro aparelho: Menu inicial → **Usar código de outro aparelho**. Quem tem o código acessa as carreiras — por isso ele é tratado como segredo e o servidor só guarda o hash.
+- O Blob é **privado**: os arquivos só são lidos pela função serverless com o token do servidor (nenhum segredo vai para o navegador).
+- Sem a nuvem configurada, o jogo continua funcionando e salva só no aparelho (o indicador no topo mostra "Salvo no aparelho").
+- Backup manual: **Salvar & ajustes → Exportar backup (.json)**.
+
+## 6. Estrutura
+```
+api/saves.ts           API de saves (GET lista / GET slot / PUT / DELETE)
+api/health.ts          Diagnóstico (diz se a nuvem está configurada)
+src/data/              Dados históricos: seasons.ts (grids e calendários 2010–2021), drivers.ts, tracks.ts, regulations.ts
+src/engine/            Motor do jogo (sem React): career, car, race, weekend, ai, people, flow
+src/store/             Estado (zustand) e persistência (IndexedDB + nuvem)
+src/ui/                Telas e componentes (Tailwind)
+tests/sim.test.ts      Teste de integração do motor
+```
+
+## 7. Funcionalidades implementadas
+- Seleção de temporada (2010–2021) com notas de regulamento e de equipe (11–12 por ano), com carro, orçamento, prestígio e pilotos de cada ano.
+- Dificuldade (Fácil / **Realista** padrão / Difícil) e simulação (**Híbrida** padrão / Rápida); até 5 carreiras salvas.
+- **Pilotos:** avaliações por ano (idade/experiência), volta lançada, corrida, consistência, chuva, pneus, moral; contratos, renovação, dispensa com indenização, pré-contratos, multa rescisória, pilotos pagantes com patrocínio.
+- **Mercado:** só pilotos ativos na época; negociação por atratividade da equipe; a IA repõe vagas.
+- **Funcionários** (fictícios): diretor técnico, aerodinâmica, design, powertrain, 2 engenheiros de corrida, pit crew, comercial — contratar, demitir, renovar.
+- **Finanças:** patrocínio, premiação, aporte, operações, salários, motor de cliente, manutenção, custos de acidente; gráfico do saldo; **teto orçamentário de 2021**.
+- **Desenvolvimento:** 11 peças → 8 atributos; projetos padrão/acelerado com custo, prazo, ganho, risco de falha e retornos decrescentes; motores V8 congelados, clientes limitados ao fornecedor, ATR de 2021; carro em SVG que muda com a era (barbatana 2010/2017, bico alto/degrau/"dedo", carros largos, Halo, asas 2019, corte no assoalho 2021).
+- **Instalações:** túnel de vento, CFD, simulador, fábrica, marketing (níveis 1–5, obras de 4 GPs).
+- **Fim de semana:** treinos com programas (acerto / long run / simulação de quali), classificação Q1/Q2/Q3 com escolha do pneu do Q2 e abordagem de risco, **Sprint de 2021** (Silverstone, Monza, Interlagos), corrida volta a volta.
+- **Corrida:** desgaste e "cliff" dos pneus por composto/era/pista, combustível (limite de consumo na era híbrida), clima dinâmico (chuva, pista secando, intermediários/chuva), tráfego e ar sujo, ultrapassagens (DRS a partir de 2011, KERS/ERS), Safety Car e **VSC (desde 2015)**, acidentes, toques, quebras por confiabilidade, penalidades (5/10 s ou drive-through conforme a era, limites de pista, liberação insegura), regra dos dois compostos, pontuação dobrada em 2014, ponto da volta mais rápida (2019+), penalidades de grid por unidades de potência.
+- **Modo híbrido:** pausa automática em SC/VSC, chuva, danos e pneus no limite; ordens de ritmo, box com escolha de pneu, "engenheiro decide" ou manual; mapa (esquemático) com os carros; cronometragem ao vivo.
+- **IA rival:** desenvolve conforme fraquezas e orçamento, reage ao jogador, investe em instalações, escolhe estratégias e reage a SC/chuva, renova funcionários, preenche vagas de pilotos.
+- **Campeonatos** de pilotos e construtores com desempate por resultados, gráfico de pontos, calendário com resultados completos.
+- **Progressão:** virada de temporada fiel à história (equipes que mudam de nome/saem, duplas históricas, chassis e motores do novo ano) com aproveitamento parcial do desenvolvimento; diretoria com objetivo e risco de demissão; mercado de trabalho quando é demitido ou a equipe fecha; histórico de temporadas e resumo final da era.
+
+## 8. Pendências / limitações conhecidas
+- Traçados dos circuitos são **esquemáticos** (gerados), não os desenhos oficiais.
+- Formações históricas são as do **início** de cada temporada (trocas no meio do ano, como Verstappen/Kvyat em 2016, não são reproduzidas).
+- Equipes técnicas são fictícias; avaliações de carros e pilotos são estimativas do jogo.
+- Não há Pit Lane/undercut visual detalhado por setor, nem acerto manual de asa/suspensão (o acerto vem do programa de treinos).
+- Sem login por e-mail: a sincronização usa o Código da Nuvem.
+- Formato de classificação "eliminatória" do início de 2016 e regra dos 107% não implementados.
+
+Jogo de fã, sem afiliação com Formula 1, FIA ou equipes.
