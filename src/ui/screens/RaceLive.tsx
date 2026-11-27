@@ -144,7 +144,7 @@ export default function RaceLive({ race, onFinish }: { race: RaceState; onFinish
               );
             })}
           </div>
-          <div className="panel p-2"><TrackMap seed={track.seed} cars={mapCars} sc={race.sc?.type} className="w-full max-h-[340px]" /></div>
+          <div className="panel p-2"><TrackMap seed={track.seed} trackId={track.id} cars={mapCars} sc={race.sc?.type} className="w-full max-h-[340px]" /></div>
           <Panel title="Direção de prova">
             <ul className="space-y-1 max-h-64 overflow-y-auto text-sm">
               {[...race.events].reverse().slice(0, 60).map((e, i) => (

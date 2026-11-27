@@ -9,7 +9,7 @@ import type { Compound } from '../../engine/types';
 import { useGame } from '../../store/game';
 import { useCareer } from '../App';
 import { EventSummary, ResultRows } from '../components/ResultTable';
-import TrackMap from '../components/TrackMap';
+import TrackMap, { hasRealLayout } from '../components/TrackMap';
 import { PageTitle, Panel, TeamDot, Tyre } from '../components/ui';
 import RaceLive from './RaceLive';
 
@@ -68,7 +68,7 @@ export default function Weekend() {
             <button className="btn-primary mt-4" disabled={drivers.length < 2} onClick={() => { const e = mutate((cc) => beginWeekend(cc)); if (e) toast(e, 'err'); }}>Começar o fim de semana</button>
             {drivers.length < 2 && <button className="btn-ghost mt-4 ml-2" onClick={() => setScreen('market')}>Ir ao mercado</button>}
           </div>
-          <TrackMap seed={track.seed} className="w-full" />
+          <TrackMap seed={track.seed} trackId={track.id} className="w-full" />
         </div>
       </div>
     );
@@ -122,7 +122,7 @@ export default function Weekend() {
             </div>
             <button className="btn-primary mt-4" onClick={() => mutate((cc) => doPractice(cc))}>Executar treinos livres</button>
           </Panel>
-          <Panel title="Circuito"><TrackMap seed={track.seed} className="w-full" /><p className="text-xs text-muted mt-2">Traçado esquemático. Exigência: motor {Math.round(track.power * 100)}%, downforce {Math.round(track.downforce * 100)}%.</p></Panel>
+          <Panel title="Circuito"><TrackMap seed={track.seed} trackId={track.id} className="w-full" /><p className="text-xs text-muted mt-2">{hasRealLayout(track.id) ? 'Traçado oficial.' : 'Traçado esquemático.'} Exigência: motor {Math.round(track.power * 100)}%, downforce {Math.round(track.downforce * 100)}%.</p></Panel>
         </div>
       )}
 

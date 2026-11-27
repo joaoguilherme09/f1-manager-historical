@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { Rng } from '../../engine/rng';
+import { TRACK_LAYOUTS } from '../../data/trackLayouts';
 
 // Traçado ESQUEMÁTICO gerado a partir de uma semente por circuito (não é o desenho oficial).
 export function trackPoints(seed: number, n = 240) {
@@ -27,16 +28,22 @@ export function trackPoints(seed: number, n = 240) {
 
 export interface MapCar { id: string; frac: number; color: string; color2: string; label?: string; player?: boolean }
 
-export default function TrackMap({ seed, cars = [], className = '', sc }: { seed: number; cars?: MapCar[]; className?: string; sc?: string | null }) {
-  const pts = useMemo(() => trackPoints(seed), [seed]);
+export const hasRealLayout = (trackId?: string) => !!trackId && trackId in TRACK_LAYOUTS;
+
+export default function TrackMap({ seed, trackId, cars = [], className = '', sc }: { seed: number; trackId?: string; cars?: MapCar[]; className?: string; sc?: string | null }) {
+  const real = trackId ? TRACK_LAYOUTS[trackId] : undefined;
+  const pts = useMemo(() => real ?? trackPoints(seed), [real, seed]);
   const d = useMemo(() => 'M' + pts.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join(' L') + ' Z', [pts]);
   const at = (f: number) => pts[Math.floor((((f % 1) + 1) % 1) * pts.length) % pts.length];
   const sf = pts[0];
+  // marca de largada perpendicular ao sentido da pista
+  const nx = pts[1][0] - pts[pts.length - 1][0], ny = pts[1][1] - pts[pts.length - 1][1];
+  const ang = (Math.atan2(ny, nx) * 180) / Math.PI;
   return (
-    <svg viewBox="0 0 320 200" className={className} role="img" aria-label="Traçado esquemático do circuito">
+    <svg viewBox="0 0 320 200" className={className} role="img" aria-label={real ? 'Traçado do circuito' : 'Traçado esquemático do circuito'}>
       <path d={d} fill="none" stroke="#2a2f3b" strokeWidth="11" strokeLinejoin="round" />
       <path d={d} fill="none" stroke={sc ? '#ffd60a' : '#596273'} strokeWidth="3" strokeLinejoin="round" strokeOpacity={sc ? 0.9 : 1} />
-      <rect x={sf[0] - 2} y={sf[1] - 8} width="4" height="16" fill="#fff" />
+      <rect x={-2} y={-8} width="4" height="16" fill="#fff" transform={`translate(${sf[0]},${sf[1]}) rotate(${ang})`} />
       {[...cars].reverse().map((c) => {
         const [x, y] = at(c.frac);
         return (
