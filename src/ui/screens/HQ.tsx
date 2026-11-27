@@ -78,7 +78,7 @@ export default function HQ() {
 
       <div className="grid lg:grid-cols-3 gap-4">
         <Panel title={`${team.chassis} · ${team.engineLabel}`} right={<button className="btn-ghost btn-sm" onClick={() => setScreen('car')}>P&D</button>}>
-          <CarSvg year={c.year} color={team.color} color2={team.color2} className="w-full" />
+          <CarSvg year={c.year} teamId={team.id} color={team.color} color2={team.color2} className="w-full" />
           {team.projects.length ? (
             <ul className="text-sm space-y-1 mt-2">
               {team.projects.map((p) => <li key={p.id} className="flex justify-between"><span>{PART_NAME[p.part]}</span><span className="text-muted">{p.remaining} GP(s)</span></li>)}

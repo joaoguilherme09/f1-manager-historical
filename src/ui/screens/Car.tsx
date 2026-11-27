@@ -38,7 +38,7 @@ export default function CarScreen() {
       <PageTitle title={`${team.chassis}`} sub={`${team.name} · ${team.engineLabel}${team.works ? ' (equipe de fábrica)' : ' (cliente)'}`} right={<div className="flex gap-2 text-xs"><span className="chip bg-panel2">Projetos {team.projects.length}/{slots}</span>{cap !== null && <span className="chip bg-accent/20 text-accent-soft">Teto restante {fmtM(cap)}</span>}<span className="chip bg-panel2">Saldo {fmtM(team.balance)}</span></div>} />
       <div className="grid xl:grid-cols-[1.3fr_1fr] gap-4">
         <Panel title="Carro">
-          <CarSvg year={c.year} color={team.color} color2={team.color2} highlight={hover ?? sel} className="w-full" />
+          <CarSvg year={c.year} teamId={team.id} color={team.color} color2={team.color2} highlight={hover ?? sel} className="w-full" />
           <p className="text-xs text-muted">Toque numa peça para ver detalhes. A peça selecionada aparece destacada em vermelho.</p>
         </Panel>
         <Panel title="Atributos do carro">

@@ -61,7 +61,7 @@ export default function SeasonEnd() {
               <div key={id} className="panel p-3">
                 <div className="font-bold">{t.name}</div>
                 <div className="text-xs text-muted">{t.chassis} · {t.engineLabel} · orçamento {t.budget}</div>
-                <CarSvg year={c.year + 1} color={t.color} color2={t.color2} className="w-full" />
+                <CarSvg year={c.year + 1} teamId={t.id} color={t.color} color2={t.color2} className="w-full" />
                 <button className="btn-primary w-full" onClick={() => { mutate((cc2) => startNextSeason(cc2, id)); setScreen('hq'); }}>Aceitar proposta</button>
               </div>
             );
