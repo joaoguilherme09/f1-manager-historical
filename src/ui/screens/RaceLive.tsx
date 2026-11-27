@@ -9,7 +9,7 @@ import { useCareer } from '../App';
 import TrackMap, { type MapCar } from '../components/TrackMap';
 import { Panel, TeamDot, Tyre } from '../components/ui';
 
-const SPEEDS = [1, 2, 4, 8];
+const SPEEDS = [0.5, 0.75, 1, 2, 4, 8];
 
 export default function RaceLive({ race, onFinish }: { race: RaceState; onFinish: () => void }) {
   const c = useCareer();
@@ -89,7 +89,7 @@ export default function RaceLive({ race, onFinish }: { race: RaceState; onFinish
           <div className="flex flex-wrap items-center gap-2">
             <button className="btn-primary min-w-[110px]" onClick={() => (playing ? setPlaying(false) : race.pausedFor ? resume() : setPlaying(true))}>{playing ? '⏸ Pausar' : race.lap === 0 ? '▶ Largada' : '▶ Continuar'}</button>
             <div className="flex rounded-lg overflow-hidden border border-line">
-              {SPEEDS.map((s) => <button key={s} onClick={() => setSpeed(s)} className={`px-3 min-h-[40px] text-sm font-bold ${speed === s ? 'bg-accent' : 'bg-panel2 text-muted'}`}>{s}x</button>)}
+              {SPEEDS.map((s) => <button key={s} onClick={() => setSpeed(s)} className={`px-3 min-h-[40px] text-sm font-bold ${speed === s ? 'bg-accent' : 'bg-panel2 text-muted'}`}>{s.toLocaleString('pt-BR')}x</button>)}
             </div>
             <button className="btn-ghost" onClick={toEnd}>⏭ Até o fim</button>
           </div>
