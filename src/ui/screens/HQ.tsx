@@ -55,7 +55,7 @@ export default function HQ() {
                   {!c.weekend && <button className="btn-ghost" onClick={quick}>Simular GP rapidamente</button>}
                 </div>
               </div>
-              <TrackMap seed={track.seed} className="w-full max-h-48" />
+              <TrackMap seed={track.seed} trackId={track.id} className="w-full max-h-48" />
             </div>
           </section>
         )}
