@@ -80,7 +80,8 @@ export default function RaceLive({ race, onFinish }: { race: RaceState; onFinish
       <div className="panel p-3 flex flex-wrap items-center gap-3">
         <div className="num text-2xl font-black">V {race.lap}<span className="text-muted text-base">/{race.totalLaps}</span></div>
         <div className="flex flex-wrap gap-2 text-xs">
-          {race.sc && <span className={`chip ${race.sc.type === 'SC' ? 'bg-[#ffd60a] text-black' : 'bg-[#ffd60a]/25 text-[#ffd60a]'} pulse`}>{race.sc.type === 'SC' ? 'SAFETY CAR' : 'VIRTUAL SC'}</span>}
+          {race.red && <span className="chip bg-[#ff3b30] text-white pulse">BANDEIRA VERMELHA</span>}
+          {!race.red && race.sc && <span className={`chip ${race.sc.type === 'SC' ? 'bg-[#ffd60a] text-black' : 'bg-[#ffd60a]/25 text-[#ffd60a]'} pulse`}>{race.sc.type === 'SC' ? 'SAFETY CAR' : 'VIRTUAL SC'}</span>}
           <span className="chip bg-panel2">{wet >= 0.7 ? '🌧️ Chuva forte' : wet >= 0.3 ? '🌧️ Molhado' : wet >= 0.12 ? '🌦️ Úmido' : race.rain > 0 ? '🌦️ Garoa' : '☀️ Seco'} · pista {Math.round(wet * 100)}%</span>
           {race.kind === 'sprint' && <span className="chip bg-accent/20 text-accent-soft">SPRINT</span>}
         </div>
@@ -144,13 +145,13 @@ export default function RaceLive({ race, onFinish }: { race: RaceState; onFinish
               );
             })}
           </div>
-          <div className="panel p-2"><TrackMap seed={track.seed} trackId={track.id} cars={mapCars} sc={race.sc?.type} className="w-full max-h-[340px]" /></div>
+          <div className="panel p-2"><TrackMap seed={track.seed} trackId={track.id} cars={mapCars} sc={race.red ? 'RED' : race.sc?.type} className="w-full max-h-[340px]" /></div>
           <Panel title="Direção de prova">
             <ul className="space-y-1 max-h-64 overflow-y-auto text-sm">
               {[...race.events].reverse().slice(0, 60).map((e, i) => (
                 <li key={i} className={`flex gap-2 ${e.player ? 'text-white font-semibold' : 'text-muted'}`}>
                   <span className="num text-xs w-8 shrink-0 pt-0.5">V{e.lap}</span>
-                  <span>{e.type === 'sc' || e.type === 'vsc' ? '🟨 ' : e.type === 'dnf' ? '🛑 ' : e.type === 'crash' ? '💥 ' : e.type === 'pit' ? '🔧 ' : e.type === 'penalty' ? '⚖️ ' : e.type === 'weather' ? '🌧️ ' : e.type === 'overtake' ? '↗ ' : e.type === 'flag' ? '🏁 ' : ''}{e.text}</span>
+                  <span>{e.type === 'red' ? '🟥 ' : e.type === 'sc' || e.type === 'vsc' ? '🟨 ' : e.type === 'dnf' ? '🛑 ' : e.type === 'crash' ? '💥 ' : e.type === 'pit' ? '🔧 ' : e.type === 'penalty' ? '⚖️ ' : e.type === 'weather' ? '🌧️ ' : e.type === 'overtake' ? '↗ ' : e.type === 'flag' ? '🏁 ' : ''}{e.text}</span>
                 </li>
               ))}
             </ul>

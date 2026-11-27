@@ -298,7 +298,7 @@ export interface CarRun {
 
 export interface RaceEvent {
   lap: number;
-  type: 'info' | 'sc' | 'vsc' | 'crash' | 'dnf' | 'pit' | 'overtake' | 'penalty' | 'weather' | 'flag' | 'fl';
+  type: 'info' | 'sc' | 'vsc' | 'red' | 'crash' | 'dnf' | 'pit' | 'overtake' | 'penalty' | 'weather' | 'flag' | 'fl';
   text: string;
   player?: boolean;
 }
@@ -314,6 +314,9 @@ export interface RaceState {
   sc: { type: 'SC' | 'VSC'; lapsLeft: number } | null;
   scCount: number;
   vscCount: number;
+  /** Bandeira vermelha em vigor: corrida parada até o início da próxima volta (troca de pneus livre). */
+  red?: { reason: 'rain' | 'crash' } | null;
+  redCount?: number;
   wetness: number;
   rain: number;
   rainTrend: number;
