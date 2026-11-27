@@ -234,13 +234,15 @@ export function stepLap(career: Career, race: RaceState) {
   running.forEach((c, i) => gapsBefore.set(c.d, i === 0 ? 99 : c.cum - running[i - 1].cum));
 
   // --- decisões de box ---
+  const redRestart = !!race.red;
   for (const c of running) {
     c.inPitThisLap = false;
     let target: Compound | null = null;
     if (c.pitRequest) { target = c.pitRequest; c.pitRequest = null; }
     else if (c.auto) target = autoPit(race, c, regs, track, tm, rng, left);
-    if (target) doPit(career, race, c, target, regs, track, rng, sc?.type ?? null);
+    if (target) doPit(career, race, c, target, regs, track, rng, sc?.type ?? null, redRestart);
   }
+  if (redRestart) { race.red = null; pushEv(race, lap, 'sc', 'Corrida retomada: relargada atrás do Safety Car.'); }
 
   // --- tempos de volta ---
   const newCum = new Map<string, number>();
@@ -364,6 +366,14 @@ export function stepLap(career: Career, race: RaceState) {
     }
   }
 
+  // --- bandeira vermelha (casos extremos) ---
+  if (!redRestart && still.length && left > 2 && (race.redCount ?? 0) < 2) {
+    const crashOuts = race.cars.filter((c) => c.retiredLap === lap && (c.reason === 'Acidente' || c.reason === 'Colisão')).length;
+    const pCrashRed = crashOuts >= 3 ? 1 : crashOuts > 0 ? 0.03 * crashOuts * (lap === 1 ? 2 : 1) * (track.street ? 1.6 : 1) * (1 + race.wetness) : 0;
+    if (race.wetness >= 0.95 && race.rain > 0.65 && !race.events.some((e) => e.type === 'red' && e.text.includes('Chuva')) && rng.chance(0.25)) redFlag(career, race, still, 'rain', regs, track, rng, left);
+    else if (pCrashRed && rng.chance(pCrashRed)) redFlag(career, race, still, 'crash', regs, track, rng, left);
+  }
+
   if (lap >= race.totalLaps || still.length === 0) {
     race.finished = true;
     pushEv(race, lap, 'flag', 'Bandeira quadriculada!');
@@ -400,7 +410,18 @@ function autoPit(race: RaceState, c: CarRun, regs: Regulations, track: TrackDef,
   return null;
 }
 
-function doPit(career: Career, race: RaceState, c: CarRun, target: Compound, regs: Regulations, track: TrackDef, rng: Rng, scType: 'SC' | 'VSC' | null) {
+function doPit(career: Career, race: RaceState, c: CarRun, target: Compound, regs: Regulations, track: TrackDef, rng: Rng, scType: 'SC' | 'VSC' | null, free = false) {
+  if (free) {
+    // bandeira vermelha: troca no pit lane com a corrida parada — sem perda de tempo e não conta como parada
+    c.tyre = target;
+    c.tyreAge = 0;
+    c.damage = 0;
+    if (!c.usedCompounds.includes(target)) c.usedCompounds.push(target);
+    if (c.plan.length && race.lap >= c.plan[0] - 10) { c.plan.shift(); c.planTyres.shift(); }
+    planFor(race, c, regs, track, rng);
+    pushEv(race, race.lap, 'pit', `${name(c.d)} troca para ${getRegs(career.year).compoundNames[target]} durante a bandeira vermelha.`, c.k.player);
+    return;
+  }
   let stat = c.k.pit + rng.normal(0, 0.3);
   let slow = false;
   if (rng.chance(0.03 * (1 + (c.k.pit - 2.3) / 1.5))) { stat += rng.range(3, 9); slow = true; }
@@ -420,6 +441,38 @@ function doPit(career: Career, race: RaceState, c: CarRun, target: Compound, reg
     if (career.year >= 2014) { c.penalty += 5; pushEv(race, race.lap, 'penalty', `${name(c.d)}: +5s por liberação insegura.`, c.k.player); }
     else { c.lastLap += 20; pushEv(race, race.lap, 'penalty', `${name(c.d)}: drive-through por liberação insegura.`, c.k.player); }
   }
+}
+
+function redFlag(career: Career, race: RaceState, still: CarRun[], reason: 'rain' | 'crash', regs: Regulations, track: TrackDef, rng: Rng, left: number) {
+  race.red = { reason };
+  race.redCount = (race.redCount ?? 0) + 1;
+  pushEv(race, race.lap, 'red', reason === 'rain'
+    ? 'BANDEIRA VERMELHA! Chuva torrencial — corrida interrompida, carros no pit lane.'
+    : 'BANDEIRA VERMELHA! Acidente grave — corrida interrompida para reparos na barreira.');
+  if (reason === 'rain') {
+    // a direção de prova espera a chuva diminuir antes de relargar
+    race.rain *= 0.45;
+    race.wetness = Math.min(race.wetness, 0.78);
+  }
+  // pelotão alinhado no pit lane: posições mantidas, distâncias zeradas
+  for (let i = 0; i < still.length; i++) still[i].cum = still[0].cum + i * 0.9;
+  for (const c of still) {
+    c.damage = 0; // reparos permitidos com a corrida parada
+    if (!c.auto) continue; // pilotos do jogador em modo manual: escolha via botões de box (troca livre)
+    const w = race.wetness;
+    const target: Compound = w >= 0.7 ? 'W' : w >= 0.16 ? 'I' : (race.kind === 'sprint' || c.tyreAge < 6) ? c.tyre : chooseDryCompound(regs, track, c, left);
+    if (target !== c.tyre || c.tyreAge >= 6) {
+      c.tyre = target;
+      c.tyreAge = 0;
+      if (!c.usedCompounds.includes(target)) c.usedCompounds.push(target);
+      if (c.plan.length && race.lap >= c.plan[0] - 10) { c.plan.shift(); c.planTyres.shift(); }
+      planFor(race, c, regs, track, rng);
+    }
+  }
+  // relargada atrás do Safety Car
+  race.sc = { type: 'SC', lapsLeft: rng.int(2, 3) };
+  race.scCount++;
+  trigger(career, race, 'Bandeira vermelha! Troca de pneus livre e reparos permitidos — escolha os pneus antes da relargada.');
 }
 
 function retire(career: Career, race: RaceState, c: CarRun, reason: string, lap: number, rng: Rng, kind: 'crash' | 'mech') {

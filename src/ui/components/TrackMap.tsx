@@ -42,7 +42,7 @@ export default function TrackMap({ seed, trackId, cars = [], className = '', sc 
   return (
     <svg viewBox="0 0 320 200" className={className} role="img" aria-label={real ? 'Traçado do circuito' : 'Traçado esquemático do circuito'}>
       <path d={d} fill="none" stroke="#2a2f3b" strokeWidth="11" strokeLinejoin="round" />
-      <path d={d} fill="none" stroke={sc ? '#ffd60a' : '#596273'} strokeWidth="3" strokeLinejoin="round" strokeOpacity={sc ? 0.9 : 1} />
+      <path d={d} fill="none" stroke={sc === 'RED' ? '#ff3b30' : sc ? '#ffd60a' : '#596273'} strokeWidth="3" strokeLinejoin="round" strokeOpacity={sc ? 0.9 : 1} />
       <rect x={-2} y={-8} width="4" height="16" fill="#fff" transform={`translate(${sf[0]},${sf[1]}) rotate(${ang})`} />
       {[...cars].reverse().map((c) => {
         const [x, y] = at(c.frac);
