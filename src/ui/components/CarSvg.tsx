@@ -15,7 +15,7 @@ export default function CarSvg({ year, color, color2, highlight, label, teamId, 
     return (
       <svg viewBox="0 0 640 190" className={className} role="img" aria-label={label ?? `Carro ${year}`}>
         <ellipse cx="330" cy="166" rx="300" ry="10" fill="#000" opacity="0.45" />
-        <image href={sprite} x="24" y="28" width="596" height="132" preserveAspectRatio="xMidYMid meet" style={{ imageRendering: 'pixelated' }} />
+        <image href={sprite} transform="translate(644 0) scale(-1 1)" x="24" y="28" width="596" height="132" preserveAspectRatio="xMidYMid meet" style={{ imageRendering: 'pixelated' }} />
       </svg>
     );
   }
