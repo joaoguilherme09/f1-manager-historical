@@ -3,7 +3,22 @@ import type { PartId } from '../../engine/types';
 // Desenho lateral do carro, paramétrico por era e pelas cores da equipe.
 // Detalhes de época: barbatana (2010, 2017), bico alto (2010–11), bico em degrau (2012–13),
 // bico "dedo" (2014), carros largos (2017+), Halo (2018+), asas 2019, corte no assoalho (2021).
-export default function CarSvg({ year, color, color2, highlight, label, className = '' }: { year: number; color: string; color2: string; highlight?: PartId | null; label?: string; className?: string }) {
+// Sprites em pixel art que substituem o desenho vetorial para uma equipe/ano específicos.
+// Chave: `${teamId}-${ano}`; arquivo em /public/cars.
+const SPRITES: Record<string, string> = {
+  'mclaren-2010': '/cars/mclaren-2010.png',
+};
+
+export default function CarSvg({ year, color, color2, highlight, label, teamId, className = '' }: { year: number; color: string; color2: string; highlight?: PartId | null; label?: string; teamId?: string; className?: string }) {
+  const sprite = teamId ? SPRITES[`${teamId}-${year}`] : undefined;
+  if (sprite) {
+    return (
+      <svg viewBox="0 0 640 190" className={className} role="img" aria-label={label ?? `Carro ${year}`}>
+        <ellipse cx="330" cy="166" rx="300" ry="10" fill="#000" opacity="0.45" />
+        <image href={sprite} x="24" y="28" width="596" height="132" preserveAspectRatio="xMidYMid meet" style={{ imageRendering: 'pixelated' }} />
+      </svg>
+    );
+  }
   const wide = year >= 2017;
   const rWheel = wide ? 33 : 30;
   const fWheel = wide ? 31 : 28;

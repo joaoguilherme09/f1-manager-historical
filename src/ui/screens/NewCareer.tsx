@@ -95,7 +95,7 @@ export default function NewCareer() {
                   </div>
                   <span className="text-xs text-muted">#{i + 1}</span>
                 </div>
-                <CarSvg year={year} color={t.color} color2={t.color2} className="w-full my-1" />
+                <CarSvg year={year} teamId={t.id} color={t.color} color2={t.color2} className="w-full my-1" />
                 <div className="grid grid-cols-3 gap-2 text-center text-xs">
                   <div><div className="text-muted">Carro</div><Rating v={t.car} /></div>
                   <div><div className="text-muted">Orçamento</div><div className="num font-bold">{t.budget}</div></div>
@@ -141,7 +141,7 @@ export default function NewCareer() {
           <div className="panel p-4">
             <div className="text-xs text-muted">Você vai comandar</div>
             <div className="text-xl font-black">{sel.name}</div>
-            <CarSvg year={year} color={sel.color} color2={sel.color2} className="w-full" />
+            <CarSvg year={year} teamId={sel.id} color={sel.color} color2={sel.color2} className="w-full" />
             <div className="text-sm space-y-1">
               <div className="flex justify-between"><span className="text-muted">Chassi</span><span>{sel.chassis}</span></div>
               <div className="flex justify-between"><span className="text-muted">Motor</span><span>{sel.engineLabel}</span></div>
