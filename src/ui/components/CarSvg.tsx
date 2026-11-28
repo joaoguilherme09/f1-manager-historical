@@ -6,6 +6,7 @@ import type { PartId } from '../../engine/types';
 // Sprites em pixel art que substituem o desenho vetorial para uma equipe/ano específicos.
 // Chave: `${teamId}-${ano}`; arquivo em /public/cars.
 const SPRITES: Record<string, string> = {
+  'rbr-2010': '/cars/rbr-2010.png',
   'mclaren-2010': '/cars/mclaren-2010.png',
 };
 
