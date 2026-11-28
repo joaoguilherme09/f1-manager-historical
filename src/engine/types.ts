@@ -330,6 +330,19 @@ export interface RaceState {
   rainPlan: { start: number; end: number; peak: number } | null;
 }
 
+export interface TransferTalk {
+  driverId: string;
+  teamId: string; // equipe dona do contrato
+  year: number;
+  when: 'now' | 'next';
+  patience: number; // rodadas restantes antes de a equipe encerrar a conversa
+  ask: number; // pedida atual da equipe (M US$)
+  agreed?: number; // valor acordado
+  agreedRound?: number; // acordo vale até o próximo GP
+  closed?: boolean;
+  log: { by: 'you' | 'team'; fee: number; text: string }[];
+}
+
 export interface Career {
   version: number;
   id: string;
@@ -358,5 +371,7 @@ export interface Career {
   board: { objective: number; satisfaction: number; warnings: number };
   jobOffers?: string[];
   pendingMessage?: string | null;
+  /** Negociações de transferência em andamento com outras equipes (por piloto). */
+  talks?: Record<string, TransferTalk>;
   stats: { races: number; wins: number; podiums: number; poles: number; titles: number; cTitles: number };
 }
