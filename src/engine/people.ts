@@ -78,12 +78,6 @@ export function evaluateDriverOffer(career: Career, id: string, salary: number, 
   return { ok: false, msg: `${DRIVERS[id].name} recusou: ${why}. Pretensão estimada: US$ ${needed.toFixed(1)} mi/ano.`, needed };
 }
 
-export function buyoutCost(career: Career, id: string) {
-  const st = career.drivers[id];
-  if (!st.teamId || st.contractEnd <= career.year) return 0;
-  return round1(st.salary * (st.contractEnd - career.year) * 0.75 + 2);
-}
-
 export function teamDrivers(career: Career, teamId: string) {
   return Object.values(career.drivers).filter((d) => d.teamId === teamId).map((d) => d.id);
 }

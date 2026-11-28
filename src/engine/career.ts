@@ -4,10 +4,11 @@ import { LAST_YEAR, SEASONS, historicalContractEnd } from '../data/seasons';
 import { aiDevelop, aiStaffMarket } from './ai';
 import { computeAttrs, facilityUpkeep, initialParts, overallScore, progressFacility, progressProjects, staffRating } from './car';
 import {
-  TEAM_ROLES, buyoutCost, driverRatings, ensureDriverState, evaluateDriverOffer, freeAgents, generateStaffPool, isEligible,
+  TEAM_ROLES, driverRatings, ensureDriverState, evaluateDriverOffer, freeAgents, generateStaffPool, isEligible,
   makeStaff, ratingsOf, salaryFor, staffAsk, teamDrivers,
 } from './people';
 import { Rng, clamp, round1 } from './rng';
+import { clearOldTalks, hasAgreedFee } from './transfer';
 import type {
   Career, Difficulty, EventResult, FacilityId, NewsItem, RaceEntryResult, SeasonSummary, SeasonTeamDef, SimMode, StaffRole, TeamState, WeekendState,
 } from './types';
@@ -454,6 +455,7 @@ export function startNextSeason(career: Career, newTeamId?: string) {
   career.weekend = null;
   career.phase = 'season';
   career.jobOffers = undefined;
+  clearOldTalks(career);
   career.pendingMessage = null;
   career.teamOrder = expectedOrder(career);
   setObjective(career);
@@ -496,10 +498,15 @@ export function signDriver(career: Career, d: string, salary: number, years: num
   }
   const ev = evaluateDriverOffer(career, d, salary, years);
   if (!ev.ok) return ev;
-  const needsBuyout = st.teamId && st.teamId !== pt && (when === 'now' || st.contractEnd > career.year);
-  const buy = needsBuyout ? buyoutCost(career, d) : 0;
-  if (team.balance < buy) return { ok: false, msg: `Saldo insuficiente para a multa rescisória (US$ ${buy.toFixed(1)} mi).` };
-  team.balance = round1(team.balance - buy);
+  const seller = st.teamId && st.teamId !== pt ? st.teamId : null;
+  const needsFee = !!seller && (when === 'now' || st.contractEnd > career.year);
+  const fee = needsFee ? hasAgreedFee(career, d, when) : 0;
+  if (fee === null) return { ok: false, msg: `Acerte primeiro a taxa de transferência com a ${career.teams[seller!].name}.` };
+  if (team.balance < fee) return { ok: false, msg: `Saldo insuficiente para a taxa de transferência (US$ ${fee.toFixed(1)} mi).` };
+  team.balance = round1(team.balance - fee);
+  if (fee && seller && career.teams[seller]) career.teams[seller].balance = round1(career.teams[seller].balance + fee);
+  if (career.talks) delete career.talks[d];
+  const buy = fee;
   const rng = rngOf(career);
   if (when === 'now') {
     const oldTeam = st.teamId;
@@ -508,11 +515,11 @@ export function signDriver(career: Career, d: string, salary: number, years: num
       const fa = bestFreeAgent(career, career.teams[oldTeam].budget, new Set([d]));
       if (fa) { seatDriver(career, fa, oldTeam, career.year); news(career, 'market', `${career.teams[oldTeam].name} contrata ${DRIVERS[fa].name} como substituto.`); }
     }
-    news(career, 'market', `${DRIVERS[d].name} assina com a ${team.name} até ${st.contractEnd}${buy ? ` (multa paga: US$ ${buy.toFixed(1)} mi)` : ''}.`);
+    news(career, 'market', `${DRIVERS[d].name} assina com a ${team.name} até ${st.contractEnd}${buy ? ` (transferência: US$ ${buy.toFixed(1)} mi pagos à ${career.teams[seller!]?.name ?? 'equipe anterior'})` : ''}.`);
   } else {
     if (st.teamId === pt) { st.contractEnd = career.year + years; st.salary = salary; }
     else { st.nextTeamId = pt; st.nextSalary = salary; st.nextContractEnd = career.year + years; }
-    news(career, 'market', `${DRIVERS[d].name} acertou com a ${team.name} para ${career.year + 1}${years > 1 ? `–${career.year + years}` : ''}.`);
+    news(career, 'market', `${DRIVERS[d].name} acertou com a ${team.name} para ${career.year + 1}${years > 1 ? `–${career.year + years}` : ''}${buy ? ` (transferência: US$ ${buy.toFixed(1)} mi)` : ''}.`);
   }
   commit(career, rng);
   return { ok: true, msg: ev.msg };
