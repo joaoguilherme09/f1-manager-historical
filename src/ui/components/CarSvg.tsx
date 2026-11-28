@@ -16,6 +16,7 @@ const SPRITES: Record<string, string> = {
   'faenza-2010': '/cars/faenza-2010.png',
   'williams-2010': '/cars/williams-2010.png',
   'hrt-2010': '/cars/hrt-2010.png',
+  'hinwil-2010': '/cars/hinwil-2010.png',
 };
 
 export default function CarSvg({ year, color, color2, highlight, label, teamId, className = '' }: { year: number; color: string; color2: string; highlight?: PartId | null; label?: string; teamId?: string; className?: string }) {
