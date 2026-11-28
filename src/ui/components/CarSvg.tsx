@@ -4,11 +4,11 @@ import type { PartId } from '../../engine/types';
 // Detalhes de época: barbatana (2010, 2017), bico alto (2010–11), bico em degrau (2012–13),
 // bico "dedo" (2014), carros largos (2017+), Halo (2018+), asas 2019, corte no assoalho (2021).
 // Sprites em pixel art que substituem o desenho vetorial para uma equipe/ano específicos.
-// Chave: `${teamId}-${ano}`; arquivo em /public/cars. Os sprites ficam com o bico para a direita;
-// `flip` espelha os que foram desenhados virados para a esquerda.
-const SPRITES: Record<string, { src: string; flip?: boolean }> = {
-  'rbr-2010': { src: '/cars/rbr-2010.png' },
-  'mclaren-2010': { src: '/cars/mclaren-2010.png', flip: true },
+// Chave: `${teamId}-${ano}`; arquivo em /public/cars. Exibidos na orientação original da imagem.
+const SPRITES: Record<string, string> = {
+  'rbr-2010': '/cars/rbr-2010.png',
+  'mclaren-2010': '/cars/mclaren-2010.png',
+  'ferrari-2010': '/cars/ferrari-2010.png',
 };
 
 export default function CarSvg({ year, color, color2, highlight, label, teamId, className = '' }: { year: number; color: string; color2: string; highlight?: PartId | null; label?: string; teamId?: string; className?: string }) {
@@ -17,7 +17,7 @@ export default function CarSvg({ year, color, color2, highlight, label, teamId, 
     return (
       <svg viewBox="0 0 640 190" className={className} role="img" aria-label={label ?? `Carro ${year}`}>
         <ellipse cx="330" cy="166" rx="300" ry="10" fill="#000" opacity="0.45" />
-        <image href={sprite.src} transform={sprite.flip ? 'translate(644 0) scale(-1 1)' : undefined} x="24" y="28" width="596" height="132" preserveAspectRatio="xMidYMid meet" style={{ imageRendering: 'pixelated' }} />
+        <image href={sprite} x="24" y="28" width="596" height="132" preserveAspectRatio="xMidYMid meet" style={{ imageRendering: 'pixelated' }} />
       </svg>
     );
   }
