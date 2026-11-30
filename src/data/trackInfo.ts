@@ -43,4 +43,5 @@ export const TRACK_INFO: Record<string, TrackInfo> = {
   portimao: I('Portimão', 2020, 15, 'Última curva', 'Uma montanha-russa: subidas, descidas e curvas cegas.'),
   imola: I('Ímola', 1980, undefined, 'Acque Minerali', 'Estreito, clássico e anti-horário. Sediou por anos o GP de San Marino.'),
   zandvoort: I('Zandvoort', 1952, 14, 'Curva Hugenholtz', 'Fica entre dunas à beira-mar e ganhou curvas fortemente inclinadas em sua reforma.'),
+  losail: I('Lusail', 2021, 16, 'Curvas 12 a 14', 'Conhecido pela MotoGP, é veloz, fluido e muito exigente com os pneus.'),
 };
