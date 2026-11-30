@@ -14,4 +14,5 @@ export const TRACK_INFO: Record<string, TrackInfo> = {
   bahrain_end: I('Sakhir', 2004, undefined, 'Trecho Endurance', 'Versão alongada usada pela F1 apenas em 2010, com um trecho extra lento e travado.'),
   sakhir_outer: I('Sakhir', 2004, 11, 'Curva 4', 'Anel externo curtíssimo, usado em 2020: uma volta rápida leva menos de um minuto.'),
   albert_park: I('Melbourne', 1996, 16, 'Curvas 11 e 12', 'A pista contorna o lago de um parque público e usa ruas abertas ao trânsito no resto do ano.'),
+  sepang: I('Sepang', 1999, 15, 'Curva 15', 'Calor, umidade e temporais tropicais. Duas retas enormes são ligadas por um grampo.'),
 };
