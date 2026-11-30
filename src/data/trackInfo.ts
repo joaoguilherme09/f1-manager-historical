@@ -32,4 +32,5 @@ export const TRACK_INFO: Record<string, TrackInfo> = {
   yeongam: I('Yeongam', 2010, 18, 'Reta longa do setor 1', 'Circuito anti-horário que mistura retas longas e um setor final cercado por muros.'),
   interlagos: I('São Paulo', 1973, 15, 'S do Senna', 'Anti-horário, em terreno ondulado e com clima imprevisível. Já decidiu vários títulos.'),
   yas_marina: I('Abu Dhabi', 2009, 21, 'Saída dos boxes em túnel', 'A corrida começa no fim da tarde e termina à noite, sob refletores.'),
+  buddh: I('Greater Noida', 2011, 16, 'Curvas 10 e 11', 'Primeiro circuito de F1 da Índia, com grandes variações de relevo.'),
 };
