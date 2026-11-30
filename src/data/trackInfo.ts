@@ -30,4 +30,5 @@ export const TRACK_INFO: Record<string, TrackInfo> = {
   marina_bay: I('Singapura', 2008, 23, 'Trecho da baía', 'Palco da primeira corrida noturna da F1. O calor e os muros exigem muito dos pilotos.'),
   suzuka: I('Suzuka', 1987, 18, '130R', 'Raro circuito em formato de oito: a pista passa por cima de si mesma.'),
   yeongam: I('Yeongam', 2010, 18, 'Reta longa do setor 1', 'Circuito anti-horário que mistura retas longas e um setor final cercado por muros.'),
+  interlagos: I('São Paulo', 1973, 15, 'S do Senna', 'Anti-horário, em terreno ondulado e com clima imprevisível. Já decidiu vários títulos.'),
 };
