@@ -37,4 +37,5 @@ export const TRACK_INFO: Record<string, TrackInfo> = {
   red_bull_ring: I('Spielberg', 1970, undefined, 'Curva 3', 'Curto e montanhoso, nasceu como Österreichring e foi refeito ao longo das décadas.'),
   sochi: I('Sóchi', 2014, 18, 'Curva 3', 'Construído ao redor do parque olímpico dos Jogos de Inverno de 2014.'),
   hermanos_rodriguez: I('Cidade do México', 1963, 17, 'Foro Sol', 'A mais de 2.200 m de altitude, o ar rarefeito reduz a pressão aerodinâmica e o resfriamento.'),
+  baku: I('Baku', 2016, 20, 'Subida do castelo', 'Um trecho estreitíssimo junto à cidade antiga antecede cerca de 2 km de aceleração plena.'),
 };
