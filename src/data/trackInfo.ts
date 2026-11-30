@@ -44,4 +44,5 @@ export const TRACK_INFO: Record<string, TrackInfo> = {
   imola: I('Ímola', 1980, undefined, 'Acque Minerali', 'Estreito, clássico e anti-horário. Sediou por anos o GP de San Marino.'),
   zandvoort: I('Zandvoort', 1952, 14, 'Curva Hugenholtz', 'Fica entre dunas à beira-mar e ganhou curvas fortemente inclinadas em sua reforma.'),
   losail: I('Lusail', 2021, 16, 'Curvas 12 a 14', 'Conhecido pela MotoGP, é veloz, fluido e muito exigente com os pneus.'),
+  jeddah: I('Jidá', 2021, 27, 'Curva 13 inclinada', 'Circuito de rua velocíssimo à beira do Mar Vermelho, com muros por toda parte.'),
 };
