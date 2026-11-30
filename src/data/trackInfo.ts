@@ -23,4 +23,5 @@ export const TRACK_INFO: Record<string, TrackInfo> = {
   valencia: I('Valência', 2008, 25, 'Ponte móvel do porto', 'Traçado urbano na zona portuária, com os carros cruzando uma ponte sobre a água.'),
   silverstone: I('Silverstone', 1950, 18, 'Maggotts–Becketts', 'Palco da primeira corrida do Mundial de F1, em 1950, em um antigo aeródromo militar.'),
   hockenheim: I('Hockenheim', 1970, 17, 'Motodrom', 'As longas retas na floresta sumiram na reforma de 2002. O estádio final foi preservado.'),
+  nurburgring: I('Nürburg', 1951, 15, 'Arena', 'O traçado moderno foi aberto em 1984, ao lado do lendário Nordschleife.'),
 };
