@@ -10,4 +10,5 @@ export interface TrackInfo {
 const I = (city: string, since: number, corners: number | undefined, spot: string, fact: string): TrackInfo => ({ city, since, corners, spot, fact });
 
 export const TRACK_INFO: Record<string, TrackInfo> = {
+  bahrain: I('Sakhir', 2004, 15, 'Curva 1', 'Primeiro circuito do Oriente Médio a receber a Fórmula 1. A areia do deserto pode invadir o asfalto e mudar a aderência.'),
 };
