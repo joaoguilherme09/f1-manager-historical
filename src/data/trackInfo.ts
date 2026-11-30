@@ -25,4 +25,5 @@ export const TRACK_INFO: Record<string, TrackInfo> = {
   hockenheim: I('Hockenheim', 1970, 17, 'Motodrom', 'As longas retas na floresta sumiram na reforma de 2002. O estádio final foi preservado.'),
   nurburgring: I('Nürburg', 1951, 15, 'Arena', 'O traçado moderno foi aberto em 1984, ao lado do lendário Nordschleife.'),
   hungaroring: I('Mogyoród', 1986, 14, 'Curva 4', 'Levou a F1 para trás da Cortina de Ferro. Sinuoso, é comparado a uma pista de kart.'),
+  spa: I('Stavelot', 1950, 19, 'Eau Rouge e Raidillon', 'Longo a ponto de chover em um setor e fazer sol em outro.'),
 };
