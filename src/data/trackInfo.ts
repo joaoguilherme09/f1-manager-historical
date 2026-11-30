@@ -39,4 +39,5 @@ export const TRACK_INFO: Record<string, TrackInfo> = {
   hermanos_rodriguez: I('Cidade do México', 1963, 17, 'Foro Sol', 'A mais de 2.200 m de altitude, o ar rarefeito reduz a pressão aerodinâmica e o resfriamento.'),
   baku: I('Baku', 2016, 20, 'Subida do castelo', 'Um trecho estreitíssimo junto à cidade antiga antecede cerca de 2 km de aceleração plena.'),
   paul_ricard: I('Le Castellet', 1971, 15, 'Signes', 'Conhecido pelas áreas de escape em faixas azuis e vermelhas.'),
+  mugello: I('Scarperia', 2020, 15, 'Arrabbiata', 'Circuito da Ferrari, famoso na MotoGP, cheio de curvas rápidas nas colinas da Toscana.'),
 };
