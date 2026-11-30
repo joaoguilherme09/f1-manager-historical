@@ -17,4 +17,5 @@ export const TRACK_INFO: Record<string, TrackInfo> = {
   sepang: I('Sepang', 1999, 15, 'Curva 15', 'Calor, umidade e temporais tropicais. Duas retas enormes são ligadas por um grampo.'),
   shanghai: I('Xangai', 2004, 16, 'Curva 1 em caracol', 'O traçado é inspirado no caractere chinês "shang". A primeira curva fecha cada vez mais.'),
   catalunya: I('Montmeló', 1991, 16, 'Curva 3', 'Sede tradicional de testes, por isso as equipes conhecem cada metro do asfalto.'),
+  monaco: I('Monte Carlo', 1950, 19, 'Grampo do hotel', 'O circuito mais estreito e lento do calendário. Largar na frente vale quase tudo.'),
 };
