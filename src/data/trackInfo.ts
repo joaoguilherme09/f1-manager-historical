@@ -36,4 +36,5 @@ export const TRACK_INFO: Record<string, TrackInfo> = {
   cota: I('Austin', 2012, 20, 'Subida da Curva 1', 'A freada da Curva 1 fica no alto de uma ladeira, e os esses do primeiro setor lembram Silverstone e Suzuka.'),
   red_bull_ring: I('Spielberg', 1970, undefined, 'Curva 3', 'Curto e montanhoso, nasceu como Österreichring e foi refeito ao longo das décadas.'),
   sochi: I('Sóchi', 2014, 18, 'Curva 3', 'Construído ao redor do parque olímpico dos Jogos de Inverno de 2014.'),
+  hermanos_rodriguez: I('Cidade do México', 1963, 17, 'Foro Sol', 'A mais de 2.200 m de altitude, o ar rarefeito reduz a pressão aerodinâmica e o resfriamento.'),
 };
