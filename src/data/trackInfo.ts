@@ -20,4 +20,5 @@ export const TRACK_INFO: Record<string, TrackInfo> = {
   monaco: I('Monte Carlo', 1950, 19, 'Grampo do hotel', 'O circuito mais estreito e lento do calendário. Largar na frente vale quase tudo.'),
   istanbul: I('Istambul', 2005, 14, 'Curva 8', 'A Curva 8, longa e com múltiplas tangências, castiga os pneus e o pescoço dos pilotos.'),
   montreal: I('Montreal', 1978, 14, 'Muro dos Campeões', 'Fica na ilha de Notre-Dame. O muro da última chicane ganhou o apelido em 1999, após as batidas de campeões mundiais.'),
+  valencia: I('Valência', 2008, 25, 'Ponte móvel do porto', 'Traçado urbano na zona portuária, com os carros cruzando uma ponte sobre a água.'),
 };
