@@ -5,6 +5,7 @@ import TrackMap, { hasRealLayout } from './TrackMap';
 const TRACK_IMAGES = new Set<string>([
   'bahrain_end',
   'sepang',
+  'shanghai',
 ]);
 
 export const isSchematic = (id: string) => !hasRealLayout(id) && !TRACK_IMAGES.has(id);
