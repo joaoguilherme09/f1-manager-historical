@@ -19,4 +19,5 @@ export const TRACK_INFO: Record<string, TrackInfo> = {
   catalunya: I('Montmeló', 1991, 16, 'Curva 3', 'Sede tradicional de testes, por isso as equipes conhecem cada metro do asfalto.'),
   monaco: I('Monte Carlo', 1950, 19, 'Grampo do hotel', 'O circuito mais estreito e lento do calendário. Largar na frente vale quase tudo.'),
   istanbul: I('Istambul', 2005, 14, 'Curva 8', 'A Curva 8, longa e com múltiplas tangências, castiga os pneus e o pescoço dos pilotos.'),
+  montreal: I('Montreal', 1978, 14, 'Muro dos Campeões', 'Fica na ilha de Notre-Dame. O muro da última chicane ganhou o apelido em 1999, após as batidas de campeões mundiais.'),
 };
