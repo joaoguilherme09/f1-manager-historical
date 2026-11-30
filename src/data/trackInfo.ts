@@ -24,4 +24,5 @@ export const TRACK_INFO: Record<string, TrackInfo> = {
   silverstone: I('Silverstone', 1950, 18, 'Maggotts–Becketts', 'Palco da primeira corrida do Mundial de F1, em 1950, em um antigo aeródromo militar.'),
   hockenheim: I('Hockenheim', 1970, 17, 'Motodrom', 'As longas retas na floresta sumiram na reforma de 2002. O estádio final foi preservado.'),
   nurburgring: I('Nürburg', 1951, 15, 'Arena', 'O traçado moderno foi aberto em 1984, ao lado do lendário Nordschleife.'),
+  hungaroring: I('Mogyoród', 1986, 14, 'Curva 4', 'Levou a F1 para trás da Cortina de Ferro. Sinuoso, é comparado a uma pista de kart.'),
 };
