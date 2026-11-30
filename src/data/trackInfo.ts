@@ -31,4 +31,5 @@ export const TRACK_INFO: Record<string, TrackInfo> = {
   suzuka: I('Suzuka', 1987, 18, '130R', 'Raro circuito em formato de oito: a pista passa por cima de si mesma.'),
   yeongam: I('Yeongam', 2010, 18, 'Reta longa do setor 1', 'Circuito anti-horário que mistura retas longas e um setor final cercado por muros.'),
   interlagos: I('São Paulo', 1973, 15, 'S do Senna', 'Anti-horário, em terreno ondulado e com clima imprevisível. Já decidiu vários títulos.'),
+  yas_marina: I('Abu Dhabi', 2009, 21, 'Saída dos boxes em túnel', 'A corrida começa no fim da tarde e termina à noite, sob refletores.'),
 };
