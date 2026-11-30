@@ -15,6 +15,7 @@ const TRACK_IMAGES = new Set<string>([
   'hungaroring',
   'spa',
   'monza',
+  'marina_bay',
 ]);
 
 export const isSchematic = (id: string) => !hasRealLayout(id) && !TRACK_IMAGES.has(id);

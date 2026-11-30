@@ -27,4 +27,5 @@ export const TRACK_INFO: Record<string, TrackInfo> = {
   hungaroring: I('Mogyoród', 1986, 14, 'Curva 4', 'Levou a F1 para trás da Cortina de Ferro. Sinuoso, é comparado a uma pista de kart.'),
   spa: I('Stavelot', 1950, 19, 'Eau Rouge e Raidillon', 'Longo a ponto de chover em um setor e fazer sol em outro.'),
   monza: I('Monza', 1950, 11, 'Parabolica', 'O Templo da Velocidade, construído em 1922. Asas mínimas e muito tempo de aceleração plena.'),
+  marina_bay: I('Singapura', 2008, 23, 'Trecho da baía', 'Palco da primeira corrida noturna da F1. O calor e os muros exigem muito dos pilotos.'),
 };
