@@ -16,4 +16,5 @@ export const TRACK_INFO: Record<string, TrackInfo> = {
   albert_park: I('Melbourne', 1996, 16, 'Curvas 11 e 12', 'A pista contorna o lago de um parque público e usa ruas abertas ao trânsito no resto do ano.'),
   sepang: I('Sepang', 1999, 15, 'Curva 15', 'Calor, umidade e temporais tropicais. Duas retas enormes são ligadas por um grampo.'),
   shanghai: I('Xangai', 2004, 16, 'Curva 1 em caracol', 'O traçado é inspirado no caractere chinês "shang". A primeira curva fecha cada vez mais.'),
+  catalunya: I('Montmeló', 1991, 16, 'Curva 3', 'Sede tradicional de testes, por isso as equipes conhecem cada metro do asfalto.'),
 };
