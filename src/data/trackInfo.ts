@@ -41,4 +41,5 @@ export const TRACK_INFO: Record<string, TrackInfo> = {
   paul_ricard: I('Le Castellet', 1971, 15, 'Signes', 'Conhecido pelas áreas de escape em faixas azuis e vermelhas.'),
   mugello: I('Scarperia', 2020, 15, 'Arrabbiata', 'Circuito da Ferrari, famoso na MotoGP, cheio de curvas rápidas nas colinas da Toscana.'),
   portimao: I('Portimão', 2020, 15, 'Última curva', 'Uma montanha-russa: subidas, descidas e curvas cegas.'),
+  imola: I('Ímola', 1980, undefined, 'Acque Minerali', 'Estreito, clássico e anti-horário. Sediou por anos o GP de San Marino.'),
 };
