@@ -35,4 +35,5 @@ export const TRACK_INFO: Record<string, TrackInfo> = {
   buddh: I('Greater Noida', 2011, 16, 'Curvas 10 e 11', 'Primeiro circuito de F1 da Índia, com grandes variações de relevo.'),
   cota: I('Austin', 2012, 20, 'Subida da Curva 1', 'A freada da Curva 1 fica no alto de uma ladeira, e os esses do primeiro setor lembram Silverstone e Suzuka.'),
   red_bull_ring: I('Spielberg', 1970, undefined, 'Curva 3', 'Curto e montanhoso, nasceu como Österreichring e foi refeito ao longo das décadas.'),
+  sochi: I('Sóchi', 2014, 18, 'Curva 3', 'Construído ao redor do parque olímpico dos Jogos de Inverno de 2014.'),
 };
