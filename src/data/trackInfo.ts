@@ -11,4 +11,5 @@ const I = (city: string, since: number, corners: number | undefined, spot: strin
 
 export const TRACK_INFO: Record<string, TrackInfo> = {
   bahrain: I('Sakhir', 2004, 15, 'Curva 1', 'Primeiro circuito do Oriente Médio a receber a Fórmula 1. A areia do deserto pode invadir o asfalto e mudar a aderência.'),
+  bahrain_end: I('Sakhir', 2004, undefined, 'Trecho Endurance', 'Versão alongada usada pela F1 apenas em 2010, com um trecho extra lento e travado.'),
 };
