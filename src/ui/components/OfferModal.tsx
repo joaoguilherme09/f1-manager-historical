@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { DRIVERS } from '../../data/drivers';
 import { LAST_YEAR } from '../../data/seasons';
-import { playerSeatsNext, signDriver } from '../../engine/career';
-import { evaluateDriverOffer, isEligible, ratingsOf, teamDrivers } from '../../engine/people';
+import { playerSeatsNext, signDriver, signReserve } from '../../engine/career';
+import { contractTeam, evaluateDriverOffer, isEligible, ratingsOf, reserveDriver, teamDrivers } from '../../engine/people';
 import { getTalk, hasAgreedFee, marketValue, offerTransfer } from '../../engine/transfer';
 import { useGame } from '../../store/game';
 import { useCareer } from '../App';
@@ -14,6 +14,7 @@ export default function OfferModal({ driverId, onClose }: { driverId: string | n
   const [salary, setSalary] = useState(1);
   const [years, setYears] = useState(1);
   const [when, setWhen] = useState<'now' | 'next'>('next');
+  const [asReserve, setAsReserve] = useState(false);
   const [fee, setFee] = useState(1);
   const [msg, setMsg] = useState<string | null>(null);
   useEffect(() => {
@@ -21,7 +22,8 @@ export default function OfferModal({ driverId, onClose }: { driverId: string | n
     setSalary(Math.max(0.3, Math.ceil((evaluateDriverOffer(c, driverId, 0, 1).needed ?? 1) * 10) / 10));
     setYears(1);
     setMsg(null);
-    const own = c.drivers[driverId].teamId === c.playerTeamId;
+    setAsReserve(false);
+    const own = contractTeam(c.drivers[driverId]) === c.playerTeamId;
     setWhen(!own && teamDrivers(c, c.playerTeamId).length < 2 && isEligible(DRIVERS[driverId], c.year) ? 'now' : 'next');
   }, [driverId]); // eslint-disable-line react-hooks/exhaustive-deps
   const talk = driverId ? getTalk(c, driverId, when) : null;
@@ -32,13 +34,21 @@ export default function OfferModal({ driverId, onClose }: { driverId: string | n
   const d = DRIVERS[driverId];
   const st = c.drivers[driverId];
   const r = ratingsOf(c, driverId);
-  const own = st.teamId === c.playerTeamId;
-  const seller = st.teamId && !own ? c.teams[st.teamId] : null;
+  const owner = contractTeam(st);
+  const ownReserve = st.reserveOf === c.playerTeamId;
+  const own = owner === c.playerTeamId;
+  const seller = owner && !own ? c.teams[owner] : null;
   const needsFee = !!seller && !mv.free;
   const agreed = needsFee ? hasAgreedFee(c, driverId, when) : 0;
   const balance = c.teams[c.playerTeamId].balance;
   const canNow = !own && teamDrivers(c, c.playerTeamId).length < 2 && isEligible(d, c.year);
   const canNext = c.year < LAST_YEAR && (own || playerSeatsNext(c) < 2);
+  const canReserve = !owner && !reserveDriver(c, c.playerTeamId) && isEligible(d, c.year);
+  const needed = evaluateDriverOffer(c, driverId, 0, years, asReserve || ownReserve).needed ?? 0;
+  const pickRole = (reserve: boolean, w: 'now' | 'next') => {
+    setAsReserve(reserve); setWhen(w); setMsg(null);
+    if (reserve !== asReserve) setSalary(Math.max(0.3, evaluateDriverOffer(c, driverId, 0, years, reserve).needed ?? 1));
+  };
   const feeMax = Math.max(5, Math.ceil((talk?.ask ?? mv.value) * 1.5));
 
   const sendFee = (v: number) => {
@@ -49,7 +59,7 @@ export default function OfferModal({ driverId, onClose }: { driverId: string | n
     else if (res.agreed) toast(res.msg, 'ok');
   };
   const submit = () => {
-    const res = mutate((cc) => signDriver(cc, driverId, salary, years, when));
+    const res = mutate((cc) => (asReserve ? signReserve(cc, driverId, salary, years) : signDriver(cc, driverId, salary, years, when)));
     if (!res) return;
     setMsg(res.msg);
     if (res.ok) { toast(res.msg, 'ok'); onClose(); }
@@ -61,15 +71,16 @@ export default function OfferModal({ driverId, onClose }: { driverId: string | n
         <div className="text-3xl">{d.nat}</div>
         <div className="flex-1 min-w-0">
           <div className="font-bold">{d.name}</div>
-          <div className="text-xs text-muted">{c.year - d.born} anos · {st.teamId ? c.teams[st.teamId]?.name : 'Sem equipe'} · contrato até {st.teamId ? st.contractEnd : '—'}{st.teamId ? ` · salário ${fmtM(st.salary)}/ano` : ''}</div>
+          <div className="text-xs text-muted">{c.year - d.born} anos · {owner ? `${c.teams[owner]?.name}${st.reserveOf ? ' (reserva)' : ''}` : 'Sem equipe'} · contrato até {owner ? st.contractEnd : '—'}{owner ? ` · salário ${fmtM(st.salary)}/ano` : ''}</div>
         </div>
         <Rating v={r.overall} />
       </div>
       {d.pay && <p className="text-xs text-[#30d158] mb-2">Traz patrocínio pessoal de ~{fmtM(d.pay)}/ano.</p>}
       {!own && (
-        <div className="grid grid-cols-2 gap-2 mb-3">
-          <button disabled={!canNow} onClick={() => setWhen('now')} className={`rounded-lg p-2 border text-left ${when === 'now' ? 'border-accent bg-accent/10' : 'border-line bg-panel2'} disabled:opacity-40`}><div className="font-bold text-sm">Imediato</div><div className="text-[11px] text-muted">Corre já no próximo GP (precisa de vaga aberta)</div></button>
-          <button disabled={!canNext} onClick={() => setWhen('next')} className={`rounded-lg p-2 border text-left ${when === 'next' ? 'border-accent bg-accent/10' : 'border-line bg-panel2'} disabled:opacity-40`}><div className="font-bold text-sm">Pré-contrato {c.year + 1}</div><div className="text-[11px] text-muted">Chega na próxima temporada</div></button>
+        <div className={`grid gap-2 mb-3 ${owner ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'}`}>
+          <button disabled={!canNow} onClick={() => pickRole(false, 'now')} className={`rounded-lg p-2 border text-left ${when === 'now' && !asReserve ? 'border-accent bg-accent/10' : 'border-line bg-panel2'} disabled:opacity-40`}><div className="font-bold text-sm">Imediato</div><div className="text-[11px] text-muted">Corre já no próximo GP (precisa de vaga aberta)</div></button>
+          <button disabled={!canNext} onClick={() => pickRole(false, 'next')} className={`rounded-lg p-2 border text-left ${when === 'next' && !asReserve ? 'border-accent bg-accent/10' : 'border-line bg-panel2'} disabled:opacity-40`}><div className="font-bold text-sm">Pré-contrato {c.year + 1}</div><div className="text-[11px] text-muted">Chega na próxima temporada</div></button>
+          {!owner && <button disabled={!canReserve} onClick={() => pickRole(true, 'now')} className={`rounded-lg p-2 border text-left ${asReserve ? 'border-accent bg-accent/10' : 'border-line bg-panel2'} disabled:opacity-40`}><div className="font-bold text-sm">Piloto reserva</div><div className="text-[11px] text-muted">Salário menor; precisa do posto de reserva vago</div></button>}
         </div>
       )}
 
@@ -146,14 +157,14 @@ export default function OfferModal({ driverId, onClose }: { driverId: string | n
         <label className="block text-sm">Salário anual (US$ mi): <b className="num">{salary.toFixed(1)}</b>
           <input type="range" min={0.3} max={50} step={0.1} value={salary} onChange={(e) => setSalary(Number(e.target.value))} className="w-full accent-[#e10600] h-8" />
         </label>
-        <div className="text-xs text-muted -mt-1 mb-3">Pretensão estimada do piloto: {fmtM(evaluateDriverOffer(c, driverId, 0, years).needed ?? 0)}/ano (já considera a atratividade da sua equipe).</div>
+        <div className="text-xs text-muted -mt-1 mb-3">Pretensão estimada do piloto: {fmtM(needed)}/ano (já considera a atratividade da sua equipe).</div>
         <div className="text-sm mb-1">Duração</div>
         <div className="grid grid-cols-3 gap-2 mb-3">
           {[1, 2, 3].map((y) => <button key={y} onClick={() => setYears(y)} className={`btn btn-sm ${years === y ? 'bg-accent' : 'bg-panel2 border border-line'}`}>{y} ano{y > 1 ? 's' : ''}</button>)}
         </div>
         {!!agreed && <p className="text-sm text-[#ff9f0a] mb-2">Custo total da contratação: {fmtM(agreed)} de transferência + {fmtM(salary)}/ano de salário.</p>}
         {msg && <p className="text-sm text-accent-soft mb-2">{msg}</p>}
-        <button className="btn-primary w-full" disabled={(!own && when === 'now' && !canNow) || (when === 'next' && !canNext) || (needsFee && agreed == null)} onClick={submit}>
+        <button className="btn-primary w-full" disabled={asReserve ? !canReserve : (!own && when === 'now' && !canNow) || (when === 'next' && !canNext) || (needsFee && agreed == null)} onClick={submit}>
           {own ? 'Propor renovação' : needsFee && agreed == null ? 'Feche a transferência primeiro' : 'Enviar proposta ao piloto'}
         </button>
       </div>

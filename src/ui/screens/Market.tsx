@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { DRIVERS } from '../../data/drivers';
 import { standings } from '../../engine/career';
-import { driverAsk, isEligible, ratingsOf } from '../../engine/people';
+import { contractTeam, driverAsk, isEligible, ratingsOf } from '../../engine/people';
 import { marketValue } from '../../engine/transfer';
 import { useCareer } from '../App';
 import OfferModal from '../components/OfferModal';
@@ -19,20 +19,22 @@ export default function Market() {
   const pts = useMemo(() => new Map(!c.results.length ? [] : standings(c).drivers.map((x, i) => [x.d, { pts: x.pts, pos: i + 1 }])), [c]); // eslint-disable-line react-hooks/exhaustive-deps
   const list = useMemo(() => Object.values(DRIVERS)
     .filter((d) => isEligible(d, c.year) || isEligible(d, c.year + 1))
-    .filter((d) => c.drivers[d.id]?.teamId !== c.playerTeamId)
+    .filter((d) => contractTeam(c.drivers[d.id]) !== c.playerTeamId)
     .filter((d) => {
       const st = c.drivers[d.id];
-      if (filter === 'free') return !st.teamId;
-      if (filter === 'contracted') return !!st.teamId;
-      if (filter === 'expiring') return st.teamId && st.contractEnd <= c.year;
+      const owner = contractTeam(st);
+      if (filter === 'free') return !owner;
+      if (filter === 'contracted') return !!owner;
+      if (filter === 'expiring') return owner && st.contractEnd <= c.year;
       return true;
     })
     .filter((d) => !q || d.name.toLowerCase().includes(q.toLowerCase()))
     .map((d) => {
       const st = c.drivers[d.id];
       // valor de mercado só existe para quem tem contrato; usa a transferência imediata como referência
-      const mv = st.teamId ? marketValue(c, d.id, 'now').value : 0;
-      return { d, r: ratingsOf(c, d.id), st, mv, p: pts.get(d.id) };
+      const owner = contractTeam(st);
+      const mv = owner ? marketValue(c, d.id, 'now').value : 0;
+      return { d, r: ratingsOf(c, d.id), st, owner, mv, p: pts.get(d.id) };
     })
     .sort((a, b) => sort === 'value' ? b.mv - a.mv : sort === 'pts' ? (b.p?.pts ?? -1) - (a.p?.pts ?? -1) : b.r.overall - a.r.overall), [c, filter, q, sort, pts]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -51,19 +53,19 @@ export default function Market() {
           <table className="tbl">
             <thead><tr><th>Piloto</th><th className="text-center">Idade</th><th>Equipe</th><th className="text-center">Geral</th><th className="text-center hidden md:table-cell">Volta</th><th className="text-center hidden md:table-cell">Corrida</th><th className="text-center hidden md:table-cell">Chuva</th><th className="text-center">Pts {c.year}</th><th className="text-right">Valor de mercado</th><th className="text-right">Pretensão</th><th></th></tr></thead>
             <tbody>
-              {list.map(({ d, r, st, mv, p }) => (
+              {list.map(({ d, r, st, owner, mv, p }) => (
                 <tr key={d.id}>
                   <td><span className="font-semibold">{d.nat} {d.name}</span>{d.pay ? <span className="chip bg-[#30d158]/15 text-[#30d158] ml-1">$</span> : null}</td>
                   <td className="num text-center">{c.year - d.born}</td>
-                  <td>{!isEligible(d, c.year) ? <span className="text-[#ffd60a] text-xs">Disponível em {c.year + 1}</span> : st.teamId ? <span className="inline-flex items-center gap-1.5"><TeamDot color={c.teams[st.teamId].color} />{c.teams[st.teamId].short} <span className="text-muted text-xs">até {st.contractEnd}</span></span> : <span className="text-muted">Livre</span>}</td>
+                  <td>{!isEligible(d, c.year) ? <span className="text-[#ffd60a] text-xs">Disponível em {c.year + 1}</span> : owner ? <span className="inline-flex items-center gap-1.5"><TeamDot color={c.teams[owner].color} />{c.teams[owner].short}{st.reserveOf && <span className="text-xs">(reserva)</span>} <span className="text-muted text-xs">até {st.contractEnd}</span></span> : <span className="text-muted">Livre</span>}</td>
                   <td className="text-center"><Rating v={r.overall} /></td>
                   <td className="text-center hidden md:table-cell"><Rating v={r.pace} /></td>
                   <td className="text-center hidden md:table-cell"><Rating v={r.racecraft} /></td>
                   <td className="text-center hidden md:table-cell"><Rating v={r.wet} /></td>
                   <td className="num text-center">{p ? <>{p.pts}<span className="text-muted text-xs"> ({p.pos}º)</span></> : '—'}</td>
-                  <td className="num text-right">{st.teamId ? fmtM(mv) : <span className="text-muted">—</span>}</td>
+                  <td className="num text-right">{owner ? fmtM(mv) : <span className="text-muted">—</span>}</td>
                   <td className="num text-right">{fmtM(driverAsk(c, d.id))}<span className="text-muted text-xs">/ano</span></td>
-                  <td><button className="btn-primary btn-sm" onClick={() => setOffer(d.id)}>{st.teamId ? 'Negociar' : 'Proposta'}</button></td>
+                  <td><button className="btn-primary btn-sm" onClick={() => setOffer(d.id)}>{owner ? 'Negociar' : 'Proposta'}</button></td>
                 </tr>
               ))}
             </tbody>
