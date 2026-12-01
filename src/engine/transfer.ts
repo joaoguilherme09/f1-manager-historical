@@ -4,7 +4,7 @@
 // dona do contrato só o libera mediante uma taxa de transferência negociada.
 import { DRIVERS } from '../data/drivers';
 import { news, playerTeam, standings } from './career';
-import { driverAge, ratingsOf, teamDrivers } from './people';
+import { contractTeam, driverAge, ratingsOf, teamDrivers } from './people';
 import { clamp, round1 } from './rng';
 import type { Career, TransferTalk } from './types';
 
@@ -68,7 +68,7 @@ export function marketValue(career: Career, id: string, when: 'now' | 'next'): M
   const keyMult = perf.teamLeader && perf.racesDone ? 1.1 : 1;
   const midMult = when === 'now' && perf.racesDone > 0 && seasonLeft > 0 ? 1.1 : 1; // perder o piloto no meio do ano
   const residual = st.salary * Math.max(0, yearsLeft) * 0.1;
-  const free = !st.teamId || (when === 'next' && st.contractEnd <= career.year);
+  const free = !contractTeam(st) || (when === 'next' && st.contractEnd <= career.year);
   const value = free ? 0 : round1(Math.max(0.8, (talent + results) * ageMult * contractMult * lockMult * keyMult * midMult + residual));
 
   const pct = (m: number) => `${m >= 1 ? '+' : '−'}${Math.round(Math.abs(m - 1) * 100)}%`;
@@ -97,14 +97,15 @@ function noise(s: string) {
 export function teamReservePrice(career: Career, id: string, when: 'now' | 'next') {
   const st = career.drivers[id];
   const mv = marketValue(career, id, when);
-  if (mv.free || !st.teamId) return 0;
-  const team = career.teams[st.teamId];
-  let k = 0.92 + noise(`${id}|${st.teamId}|${career.year}`) * 0.25;
+  const owner = contractTeam(st);
+  if (mv.free || !owner) return 0;
+  const team = career.teams[owner];
+  let k = 0.92 + noise(`${id}|${owner}|${career.year}`) * 0.25;
   const order = standings(career).constructors.map((x) => x.t);
-  const gap = Math.abs(order.indexOf(st.teamId) - order.indexOf(career.playerTeamId));
+  const gap = Math.abs(order.indexOf(owner) - order.indexOf(career.playerTeamId));
   if (career.results.length && gap <= 1) k += 0.12; // não querem fortalecer um rival direto
   if (team.balance < 8) k -= 0.12; // equipe com caixa apertado aceita vender mais barato
-  if (teamDrivers(career, st.teamId).length <= 1) k += 0.1;
+  if (st.teamId && teamDrivers(career, st.teamId).length <= 1) k += 0.1;
   if (career.difficulty === 'dificil') k += 0.08;
   if (career.difficulty === 'facil') k -= 0.08;
   return round1(mv.value * clamp(k, 0.75, 1.5));
@@ -115,24 +116,25 @@ const START_PATIENCE = (c: Career) => (c.difficulty === 'facil' ? 5 : c.difficul
 /** Retorna (criando se necessário) a negociação ativa com a equipe do piloto. */
 export function getTalk(career: Career, id: string, when: 'now' | 'next'): TransferTalk | null {
   const st = career.drivers[id];
-  if (!st.teamId || st.teamId === career.playerTeamId) return null;
+  const owner = contractTeam(st);
+  if (!owner || owner === career.playerTeamId) return null;
   if (marketValue(career, id, when).free) return null;
   const cur = career.talks?.[id];
   const reserve = teamReservePrice(career, id, when);
-  if (cur && cur.year === career.year && cur.teamId === st.teamId) {
+  if (cur && cur.year === career.year && cur.teamId === owner) {
     if (cur.when !== when) return { ...cur, when, ask: round1(reserve * 1.2), agreed: undefined, agreedRound: undefined, log: [] };
     // acordo de um GP anterior expirou: a pedida volta a valer
     const expired = cur.agreed != null && cur.agreedRound !== career.round;
     // após bons resultados, a pedida nunca fica abaixo do novo mínimo
     return { ...cur, ask: Math.max(cur.ask, reserve), ...(expired ? { agreed: undefined, agreedRound: undefined } : {}) };
   }
-  return { driverId: id, teamId: st.teamId, year: career.year, when, patience: START_PATIENCE(career), ask: round1(reserve * 1.2), log: [] };
+  return { driverId: id, teamId: owner, year: career.year, when, patience: START_PATIENCE(career), ask: round1(reserve * 1.2), log: [] };
 }
 
 export function hasAgreedFee(career: Career, id: string, when: 'now' | 'next') {
   const t = career.talks?.[id];
   const st = career.drivers[id];
-  return !!t && t.agreed != null && t.year === career.year && t.when === when && t.teamId === st.teamId && t.agreedRound === career.round ? t.agreed : null;
+  return !!t && t.agreed != null && t.year === career.year && t.when === when && t.teamId === contractTeam(st) && t.agreedRound === career.round ? t.agreed : null;
 }
 
 function save(career: Career, t: TransferTalk) {

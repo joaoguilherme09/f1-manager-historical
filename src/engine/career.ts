@@ -1,12 +1,13 @@
-import { DRIVERS } from '../data/drivers';
+import { DRIVERS, registerCustomDrivers } from '../data/drivers';
 import { getRegs } from '../data/regulations';
 import { LAST_YEAR, SEASONS, historicalContractEnd } from '../data/seasons';
 import { aiDevelop, aiStaffMarket } from './ai';
 import { computeAttrs, facilityUpkeep, initialParts, overallScore, progressFacility, progressProjects, staffRating } from './car';
 import {
-  TEAM_ROLES, driverRatings, ensureDriverState, evaluateDriverOffer, freeAgents, generateStaffPool, isEligible,
-  makeStaff, ratingsOf, salaryFor, staffAsk, teamDrivers,
+  TEAM_ROLES, contractTeam, driverAsk, driverRatings, ensureDriverState, evaluateDriverOffer, freeAgents, generateStaffPool, isEligible,
+  makeStaff, ratingsOf, reserveAsk, reserveDriver, salaryFor, staffAsk, teamDrivers,
 } from './people';
+import { makeCustomDriver, type CustomDriverInput } from './customDriver';
 import { Rng, clamp, round1 } from './rng';
 import { clearOldTalks, hasAgreedFee } from './transfer';
 import type {
@@ -67,6 +68,7 @@ function setObjective(career: Career) {
 
 function seatDriver(career: Career, d: string, teamId: string, endYear: number) {
   const st = ensureDriverState(career, d);
+  st.reserveOf = null;
   const r = driverRatings(DRIVERS[d], career.year, st.form);
   const def = DRIVERS[d];
   st.teamId = teamId;
@@ -74,12 +76,20 @@ function seatDriver(career: Career, d: string, teamId: string, endYear: number) 
   st.salary = round1(Math.max(0.3, salaryFor(r.overall) - (def.pay ?? 0) * 0.4));
 }
 
+function seatReserve(career: Career, d: string, teamId: string, endYear: number) {
+  const st = ensureDriverState(career, d);
+  st.teamId = null;
+  st.reserveOf = teamId;
+  st.contractEnd = endYear;
+  st.salary = reserveAsk(career, d);
+}
+
 function bestFreeAgent(career: Career, budget: number, exclude: Set<string>): string | null {
   const fa = freeAgents(career).filter((d) => !exclude.has(d));
   if (!fa.length) {
     const any = Object.values(DRIVERS).filter((d) => {
       const age = career.year - d.born;
-      return age >= 18 && age <= 40 && !career.drivers[d.id]?.teamId && !exclude.has(d.id);
+      return age >= 18 && age <= 40 && !career.drivers[d.id]?.teamId && !career.drivers[d.id]?.reserveOf && !exclude.has(d.id);
     }).map((d) => d.id);
     return any.sort((a, b) => ratingsOf(career, b).overall - ratingsOf(career, a).overall)[0] ?? null;
   }
@@ -92,7 +102,7 @@ function bestFreeAgent(career: Career, budget: number, exclude: Set<string>): st
 }
 
 // ---------- Criação ----------
-export interface NewCareerOpts { name: string; year: number; teamId: string; difficulty: Difficulty; simMode: SimMode; slot: string }
+export interface NewCareerOpts { name: string; year: number; teamId: string; difficulty: Difficulty; simMode: SimMode; slot: string; customDriver?: CustomDriverInput | null }
 
 export function createCareer(o: NewCareerOpts): Career {
   const seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
@@ -105,6 +115,8 @@ export function createCareer(o: NewCareerOpts): Career {
     history: [], news: [], phase: 'season', board: { objective: 5, satisfaction: 60, warnings: 0 },
     stats: { races: 0, wins: 0, podiums: 0, poles: 0, titles: 0, cTitles: 0 },
   };
+  if (o.customDriver) career.customDrivers = [makeCustomDriver(o.customDriver, o.year)];
+  registerCustomDrivers(career.customDrivers);
   Object.keys(DRIVERS).forEach((d) => ensureDriverState(career, d));
   for (const t of def.teams) {
     const team = buildTeam(t, o.year, rng);
@@ -112,6 +124,8 @@ export function createCareer(o: NewCareerOpts): Career {
     staffTeam(career, team, rng);
     t.drivers.forEach((d) => seatDriver(career, d, t.id, historicalContractEnd(d, t.id, o.year)));
   }
+  const createdTeam = o.customDriver?.teamId;
+  for (const d of career.customDrivers ?? []) if (createdTeam && career.teams[createdTeam]) seatReserve(career, d.id, createdTeam, o.year + 1);
   // posição "anterior" estimada por prestígio (para prêmios e restrições)
   [...def.teams].sort((a, b) => b.prestige - a.prestige).forEach((t, i) => (career.teams[t.id].lastConstructorPos = i + 1));
   generateStaffPool(career, rng);
@@ -181,7 +195,8 @@ export function raceFinance(career: Career, team: TeamState) {
   if (regs.budgetCap) opsAnnual = Math.min(opsAnnual, regs.budgetCap * 0.5);
   const ops = opsAnnual / races;
   const staff = Object.values(career.staff).filter((s) => s.teamId === team.id).reduce((a, s) => a + s.salary, 0) / races;
-  const drv = drivers.reduce((a, d) => a + career.drivers[d].salary, 0) / races;
+  const reserve = reserveDriver(career, team.id);
+  const drv = [...drivers, ...(reserve ? [reserve] : [])].reduce((a, d) => a + career.drivers[d].salary, 0) / races;
   const engine = team.works ? 0 : (regs.engineType === 'V8' ? 8 : 16) / races;
   const upkeep = facilityUpkeep(team);
   const income = sponsors + prize + owner;
@@ -371,7 +386,7 @@ export function startNextSeason(career: Career, newTeamId?: string) {
   for (const id of Object.keys(oldTeams)) {
     if (!teams[id]) {
       Object.values(career.staff).forEach((s) => { if (s.teamId === id) s.teamId = null; });
-      Object.values(career.drivers).forEach((d) => { if (d.teamId === id) d.teamId = null; });
+      Object.values(career.drivers).forEach((d) => { if (d.teamId === id) d.teamId = null; if (d.reserveOf === id) d.reserveOf = null; });
       news(career, 'market', `${oldTeams[id].name} encerrou as atividades na Fórmula 1.`);
     }
   }
@@ -380,14 +395,24 @@ export function startNextSeason(career: Career, newTeamId?: string) {
 
   // ---- pilotos ----
   const reserved = new Set<string>();
+  const createdAt = new Map<string, string>(); // pilotos criados ligados a equipes da IA
   for (const st of Object.values(career.drivers)) {
     if (st.nextTeamId) {
       if (teams[st.nextTeamId]) {
-        st.teamId = st.nextTeamId; st.salary = st.nextSalary ?? st.salary; st.contractEnd = st.nextContractEnd ?? Y;
+        st.teamId = st.nextTeamId; st.reserveOf = null; st.salary = st.nextSalary ?? st.salary; st.contractEnd = st.nextContractEnd ?? Y;
       }
       st.nextTeamId = undefined; st.nextSalary = undefined; st.nextContractEnd = undefined;
     }
-    if (st.teamId === pt && st.contractEnd >= Y && teams[pt]) reserved.add(st.id);
+    const owner = contractTeam(st);
+    if (DRIVERS[st.id].custom && owner && owner !== pt) createdAt.set(st.id, owner);
+    if (st.reserveOf) {
+      const stays = st.reserveOf === pt && st.contractEnd >= Y && isEligible(DRIVERS[st.id], Y);
+      if (stays) reserved.add(st.id);
+      else {
+        if (st.reserveOf === pt) news(career, 'market', `${DRIVERS[st.id].name} deixou o posto de reserva ao fim do contrato.`);
+        st.reserveOf = null;
+      }
+    } else if (st.teamId === pt && st.contractEnd >= Y && teams[pt]) reserved.add(st.id);
     else if (st.teamId === pt && st.contractEnd < Y) {
       news(career, 'market', `${DRIVERS[st.id].name} deixou a equipe ao fim do contrato.`);
       st.teamId = null;
@@ -397,7 +422,7 @@ export function startNextSeason(career: Career, newTeamId?: string) {
   }
   // se o jogador mudou de equipe, os pilotos antigos ficam livres
   if (newTeamId && newTeamId !== playerOld) {
-    for (const st of Object.values(career.drivers)) if (reserved.has(st.id) && st.teamId !== pt) reserved.delete(st.id);
+    for (const st of Object.values(career.drivers)) if (reserved.has(st.id) && contractTeam(st) !== pt) reserved.delete(st.id);
   }
   // equipes da IA recebem as duplas históricas
   const aiTeams = def.teams.filter((t) => t.id !== pt).sort((a, b) => b.prestige - a.prestige);
@@ -406,6 +431,28 @@ export function startNextSeason(career: Career, newTeamId?: string) {
       const st = ensureDriverState(career, h);
       if (reserved.has(h) || st.teamId) continue;
       seatDriver(career, h, t.id, historicalContractEnd(h, t.id, Y));
+    }
+  }
+  // piloto criado em equipe da IA: vira titular se superar o pior da dupla; senão, segue como reserva
+  for (const [d, t] of createdAt) {
+    if (!isEligible(DRIVERS[d], Y)) continue;
+    const seats = teamDrivers(career, t).sort((a, b) => ratingsOf(career, a).overall - ratingsOf(career, b).overall);
+    if (seats.length < 2 || ratingsOf(career, d).overall > ratingsOf(career, seats[0]).overall) {
+      if (seats.length >= 2) career.drivers[seats[0]].teamId = null;
+      seatDriver(career, d, t, Y + 1);
+      news(career, 'market', `${DRIVERS[d].name} será titular da ${teams[t].name} em ${Y}.`);
+    } else seatReserve(career, d, t, Y + 1);
+  }
+  // piloto criado livre: a equipe de maior prestígio em que ele seja claramente melhor o contrata
+  for (const { id } of career.customDrivers ?? []) {
+    if (contractTeam(career.drivers[id]) || createdAt.has(id) || !isEligible(DRIVERS[id], Y)) continue;
+    for (const t of aiTeams) {
+      const seats = teamDrivers(career, t.id).sort((a, b) => ratingsOf(career, a).overall - ratingsOf(career, b).overall);
+      if (seats.length >= 2 && ratingsOf(career, id).overall < ratingsOf(career, seats[0]).overall + 2) continue;
+      if (seats.length >= 2) career.drivers[seats[0]].teamId = null;
+      seatDriver(career, id, t.id, Y + 1);
+      news(career, 'market', `${DRIVERS[id].name} assina com a ${t.name} para ${Y}.`);
+      break;
     }
   }
   for (const t of aiTeams) {
@@ -476,11 +523,12 @@ export function playerSeatsNext(career: Career) {
 
 export function releaseDriver(career: Career, d: string): string | null {
   const st = career.drivers[d];
-  if (st.teamId !== career.playerTeamId) return 'Piloto não pertence à sua equipe.';
+  if (contractTeam(st) !== career.playerTeamId) return 'Piloto não pertence à sua equipe.';
   const comp = round1(st.salary * 0.5 * (st.contractEnd - career.year + 1));
   const team = playerTeam(career);
   team.balance = round1(team.balance - comp);
   st.teamId = null;
+  st.reserveOf = null;
   news(career, 'market', `${DRIVERS[d].name} foi dispensado (indenização de US$ ${comp.toFixed(1)} mi).`);
   return null;
 }
@@ -490,19 +538,20 @@ export function signDriver(career: Career, d: string, salary: number, years: num
   const team = playerTeam(career);
   const st = career.drivers[d];
   if (!isEligible(DRIVERS[d], career.year) && !(when === 'next' && isEligible(DRIVERS[d], career.year + 1))) return { ok: false, msg: 'Piloto indisponível nesta época.' };
-  if (st.teamId === pt && when === 'now') return { ok: false, msg: 'Piloto já está na sua equipe.' };
+  const owner = contractTeam(st);
+  if (owner === pt && when === 'now') return { ok: false, msg: 'Piloto já está na sua equipe.' };
   if (when === 'now' && teamDrivers(career, pt).length >= 2) return { ok: false, msg: 'Você já tem dois pilotos. Dispense um antes de contratar para agora.' };
   if (when === 'next') {
     if (career.year >= LAST_YEAR) return { ok: false, msg: 'Não há temporada seguinte na era histórica.' };
-    if (playerSeatsNext(career) >= 2 && st.teamId !== pt) return { ok: false, msg: 'Suas duas vagas para a próxima temporada já estão ocupadas.' };
+    if (playerSeatsNext(career) >= 2 && owner !== pt) return { ok: false, msg: 'Suas duas vagas para a próxima temporada já estão ocupadas.' };
   }
   const ev = evaluateDriverOffer(career, d, salary, years);
   if (!ev.ok) return ev;
-  const seller = st.teamId && st.teamId !== pt ? st.teamId : null;
+  const seller = owner && owner !== pt ? owner : null;
   const needsFee = !!seller && (when === 'now' || st.contractEnd > career.year);
   const fee = needsFee ? hasAgreedFee(career, d, when) : 0;
   if (fee === null) return { ok: false, msg: `Acerte primeiro a taxa de transferência com a ${career.teams[seller!].name}.` };
-  if (team.balance < fee) return { ok: false, msg: `Saldo insuficiente para a taxa de transferência (US$ ${fee.toFixed(1)} mi).` };
+  if (fee > 0 && team.balance < fee) return { ok: false, msg: `Saldo insuficiente para a taxa de transferência (US$ ${fee.toFixed(1)} mi).` };
   team.balance = round1(team.balance - fee);
   if (fee && seller && career.teams[seller]) career.teams[seller].balance = round1(career.teams[seller].balance + fee);
   if (career.talks) delete career.talks[d];
@@ -510,19 +559,65 @@ export function signDriver(career: Career, d: string, salary: number, years: num
   const rng = rngOf(career);
   if (when === 'now') {
     const oldTeam = st.teamId;
-    st.teamId = pt; st.salary = salary; st.contractEnd = career.year + years - 1;
+    st.teamId = pt; st.reserveOf = null; st.salary = salary; st.contractEnd = career.year + years - 1;
     if (oldTeam && oldTeam !== pt && career.teams[oldTeam]) {
-      const fa = bestFreeAgent(career, career.teams[oldTeam].budget, new Set([d]));
+      const fa = reserveDriver(career, oldTeam) ?? bestFreeAgent(career, career.teams[oldTeam].budget, new Set([d]));
       if (fa) { seatDriver(career, fa, oldTeam, career.year); news(career, 'market', `${career.teams[oldTeam].name} contrata ${DRIVERS[fa].name} como substituto.`); }
     }
     news(career, 'market', `${DRIVERS[d].name} assina com a ${team.name} até ${st.contractEnd}${buy ? ` (transferência: US$ ${buy.toFixed(1)} mi pagos à ${career.teams[seller!]?.name ?? 'equipe anterior'})` : ''}.`);
   } else {
-    if (st.teamId === pt) { st.contractEnd = career.year + years; st.salary = salary; }
+    if (owner === pt) { st.contractEnd = career.year + years; st.salary = salary; }
     else { st.nextTeamId = pt; st.nextSalary = salary; st.nextContractEnd = career.year + years; }
     news(career, 'market', `${DRIVERS[d].name} acertou com a ${team.name} para ${career.year + 1}${years > 1 ? `–${career.year + years}` : ''}${buy ? ` (transferência: US$ ${buy.toFixed(1)} mi)` : ''}.`);
   }
   commit(career, rng);
   return { ok: true, msg: ev.msg };
+}
+
+// ---------- Piloto reserva ----------
+export function signReserve(career: Career, d: string, salary: number, years: number): { ok: boolean; msg: string } {
+  const pt = career.playerTeamId;
+  const st = career.drivers[d];
+  if (!isEligible(DRIVERS[d], career.year)) return { ok: false, msg: 'Piloto indisponível nesta época.' };
+  if (contractTeam(st)) return { ok: false, msg: 'Somente pilotos livres podem ser contratados como reserva.' };
+  if (reserveDriver(career, pt)) return { ok: false, msg: 'Você já tem um piloto reserva.' };
+  const ev = evaluateDriverOffer(career, d, salary, years, true);
+  if (!ev.ok) return ev;
+  st.reserveOf = pt; st.salary = salary; st.contractEnd = career.year + years - 1;
+  news(career, 'market', `${DRIVERS[d].name} assina como piloto reserva da ${playerTeam(career).name} até ${st.contractEnd}.`);
+  return { ok: true, msg: ev.msg };
+}
+
+/** Salário do reserva ao virar titular (nunca menor que o atual). */
+export function promotionSalary(career: Career, d: string) {
+  return Math.max(career.drivers[d].salary, driverAsk(career, d));
+}
+
+/** Promove o reserva do jogador; o titular escolhido vira o novo reserva. Com vaga aberta, starterId é null. */
+export function promoteReserve(career: Career, starterId: string | null): { ok: boolean; msg: string } {
+  const pt = career.playerTeamId;
+  const id = reserveDriver(career, pt);
+  if (!id) return { ok: false, msg: 'Sua equipe não tem piloto reserva.' };
+  if (career.weekend) return { ok: false, msg: 'Termine o fim de semana de GP antes de trocar os titulares.' };
+  if (!isEligible(DRIVERS[id], career.year)) return { ok: false, msg: 'Piloto indisponível nesta época.' };
+  const starters = teamDrivers(career, pt);
+  if (starterId ? !starters.includes(starterId) : starters.length >= 2) return { ok: false, msg: 'Escolha um dos titulares para virar reserva.' };
+  const up = career.drivers[id];
+  up.salary = promotionSalary(career, id);
+  up.teamId = pt; up.reserveOf = null;
+  up.morale = clamp(up.morale + 10, 20, 95);
+  if (starterId) {
+    const down = career.drivers[starterId];
+    down.teamId = null; down.reserveOf = pt;
+    down.morale = clamp(down.morale - 10, 20, 95);
+    // os motores pertencem ao carro: quem assume herda o uso e as punições
+    const team = playerTeam(career);
+    team.engineUses[id] = team.engineUses[starterId] ?? 1;
+    team.enginePenaltyPending[id] = team.enginePenaltyPending[starterId] ?? 0;
+  }
+  const msg = `${DRIVERS[id].name} foi promovido a titular${starterId ? `; ${DRIVERS[starterId].name} passa a ser o reserva` : ''}.`;
+  news(career, 'market', msg);
+  return { ok: true, msg };
 }
 
 // ---------- Mercado: funcionários ----------

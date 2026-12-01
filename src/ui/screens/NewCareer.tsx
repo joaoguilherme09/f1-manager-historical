@@ -3,11 +3,13 @@ import { DRIVERS } from '../../data/drivers';
 import { REGS, eraName } from '../../data/regulations';
 import { SEASONS, YEARS } from '../../data/seasons';
 import { engineSpec } from '../../engine/car';
+import type { CustomDriverInput } from '../../engine/customDriver';
 import { driverRatings } from '../../engine/people';
 import type { Difficulty, SimMode } from '../../engine/types';
 import { useGame } from '../../store/game';
 import { SLOTS, cloudList, listLocal } from '../../store/persist';
 import CarSvg from '../components/CarSvg';
+import CustomDriverModal from '../components/CustomDriverModal';
 import { Rating, fmtM } from '../components/ui';
 
 export default function NewCareer() {
@@ -18,6 +20,8 @@ export default function NewCareer() {
   const [name, setName] = useState('');
   const [difficulty, setDifficulty] = useState<Difficulty>('realista');
   const [simMode, setSimMode] = useState<SimMode>('hibrido');
+  const [custom, setCustom] = useState<CustomDriverInput | null>(null);
+  const [customOpen, setCustomOpen] = useState(false);
   const [used, setUsed] = useState<string[]>([]);
   useEffect(() => {
     (async () => {
@@ -36,7 +40,7 @@ export default function NewCareer() {
   const start = () => {
     const slot = SLOTS.find((s) => !used.includes(s));
     if (!slot) { toast('Sem espaço livre: apague uma carreira.', 'err'); return; }
-    newCareer({ name: name.trim() || `Carreira ${sel!.name} ${year}`, year, teamId: team!, difficulty, simMode, slot });
+    newCareer({ name: name.trim() || `Carreira ${sel!.name} ${year}`, year, teamId: team!, difficulty, simMode, slot, customDriver: custom });
   };
 
   return (
@@ -53,7 +57,11 @@ export default function NewCareer() {
         <>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
             {YEARS.map((y) => (
-              <button key={y} onClick={() => { setYear(y); setTeam(null); }} className={`panel text-left p-3 transition ${y === year ? 'border-accent ring-1 ring-accent' : 'hover:border-muted'}`}>
+              <button key={y} onClick={() => {
+                setYear(y); setTeam(null);
+                // a equipe escolhida para o piloto criado pode não existir no outro ano
+                if (custom?.teamId && !SEASONS[y].teams.some((t) => t.id === custom.teamId)) setCustom({ ...custom, teamId: null });
+              }} className={`panel text-left p-3 transition ${y === year ? 'border-accent ring-1 ring-accent' : 'hover:border-muted'}`}>
                 <div className="text-2xl font-black num">{y}</div>
                 <div className="text-[11px] text-muted">{eraName(y)} · {SEASONS[y].calendar.length} GPs · {SEASONS[y].teams.length} equipes</div>
               </button>
@@ -106,7 +114,10 @@ export default function NewCareer() {
               </button>
             ))}
           </div>
-          <div className="sticky bottom-3 mt-4 flex justify-end"><button className="btn-primary px-8 shadow-2xl" disabled={!team} onClick={() => setStep(3)}>Continuar →</button></div>
+          <div className="sticky bottom-3 mt-4 flex flex-wrap justify-end gap-2">
+            <button className="btn-ghost shadow-2xl" onClick={() => setCustomOpen(true)}>{custom ? `✏️ ${custom.nat} ${custom.name} · ${custom.overall}/${custom.potential}` : '＋ Criar piloto'}</button>
+            <button className="btn-primary px-8 shadow-2xl" disabled={!team} onClick={() => setStep(3)}>Continuar →</button>
+          </div>
         </>
       )}
 
@@ -148,9 +159,14 @@ export default function NewCareer() {
               <div className="flex justify-between"><span className="text-muted">Orçamento anual</span><span className="num">{fmtM(sel.budget)}</span></div>
               {sel.drivers.map((d) => <div key={d} className="flex justify-between"><span className="text-muted">{DRIVERS[d].nat} {DRIVERS[d].name}</span><Rating v={driverRatings(DRIVERS[d], year).overall} /></div>)}
             </div>
+            {custom && <div className="mt-3 pt-3 border-t border-line text-sm"><div className="flex justify-between"><span className="text-muted">Piloto criado: {custom.nat} {custom.name}</span><Rating v={custom.overall} /></div><div className="text-xs text-muted">{custom.teamId ? `Reserva da ${season.teams.find((t) => t.id === custom.teamId)?.name}` : 'Livre no mercado'} · potencial {custom.potential}</div></div>}
             <button className="btn-primary w-full mt-4 text-base" onClick={start}>Começar carreira 🏁</button>
           </div>
         </div>
+      )}
+      {customOpen && (
+        <CustomDriverModal year={year} playerTeamId={team} value={custom} onClose={() => setCustomOpen(false)}
+          onSave={(d) => { setCustom(d); setCustomOpen(false); }} onRemove={() => { setCustom(null); setCustomOpen(false); }} />
       )}
     </div>
   );

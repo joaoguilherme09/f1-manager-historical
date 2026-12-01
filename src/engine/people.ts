@@ -2,19 +2,32 @@ import { DRIVERS } from '../data/drivers';
 import { FIRST, FLAGS, LAST } from '../data/names';
 import { computeAttrs, overallScore } from './car';
 import { Rng, clamp, round1 } from './rng';
-import type { Career, DriverDef, DriverRatings, StaffMember, StaffRole, TeamState } from './types';
+import type { Career, DriverDef, DriverRatings, DriverState, StaffMember, StaffRole, TeamState } from './types';
 
 // ---------- Pilotos ----------
+// Evolução do piloto criado: cresce até o potencial por volta dos 28 anos (mínimo de 3 temporadas)
+// e, depois dos 33, perde ritmo como os demais.
+function customOverall(def: DriverDef, year: number) {
+  const { startYear, overall, potential } = def.custom!;
+  const startAge = startYear - def.born;
+  const t = clamp((year - startYear) / Math.max(3, 28 - startAge), 0, 1);
+  const decline = Math.max(0, year - def.born - Math.max(33, startAge)) * 1.1;
+  return overall + (potential - overall) * (1 - Math.pow(1 - t, 1.5)) - decline;
+}
+
 export function driverRatings(def: DriverDef, year: number, form = 0): DriverRatings {
   const age = year - def.born;
-  let o = def.peak;
-  if (age < 23) o -= (23 - age) * 1.5;
-  if (age > 33) o -= (age - 33) * 1.1;
-  const first = def.avail[0][0];
-  const exp = year - first;
-  if (exp <= 0) o -= 3; else if (exp === 1) o -= 1.5;
+  let o = def.custom ? customOverall(def, year) : def.peak;
+  if (!def.custom) {
+    if (age < 23) o -= (23 - age) * 1.5;
+    if (age > 33) o -= (age - 33) * 1.1;
+    const first = def.avail[0][0];
+    const exp = year - first;
+    if (exp <= 0) o -= 3; else if (exp === 1) o -= 1.5;
+  }
   o += def.yearAdj?.[year] ?? 0;
   o += form;
+  if (def.custom) o = Math.min(o, def.custom.potential);
   const c = (v: number) => round1(clamp(v, 40, 99));
   return {
     overall: c(o),
@@ -59,16 +72,22 @@ export function driverAsk(career: Career, id: string) {
   return round1(ask);
 }
 
+/** Salário de reserva: uma fração do que pediria como titular. */
+export function reserveAsk(career: Career, id: string) {
+  return round1(Math.max(0.3, driverAsk(career, id) * 0.35));
+}
+
 export interface OfferResult { ok: boolean; msg: string; needed?: number }
 
-export function evaluateDriverOffer(career: Career, id: string, salary: number, years: number): OfferResult {
+export function evaluateDriverOffer(career: Career, id: string, salary: number, years: number, asReserve = career.drivers[id].reserveOf === career.playerTeamId): OfferResult {
   const player = career.teams[career.playerTeamId];
   const st = career.drivers[id];
   const r = ratingsOf(career, id);
-  const ask = driverAsk(career, id);
+  const ask = asReserve ? reserveAsk(career, id) : driverAsk(career, id);
+  const owner = contractTeam(st);
   const mine = teamAttractiveness(career, player);
-  const cur = st.teamId ? teamAttractiveness(career, career.teams[st.teamId]) : 25;
-  const diff = st.teamId === career.playerTeamId ? 10 : mine - cur;
+  const cur = owner ? teamAttractiveness(career, career.teams[owner]) : 25;
+  const diff = owner === career.playerTeamId ? 10 : mine - cur;
   let needed = ask * clamp(1 - diff * 0.012, 0.6, 1.8);
   if (r.overall >= 90 && mine < 55) needed *= 1.6;
   if (years >= 3 && driverAge(id, career.year) > 33) needed *= 1.1;
@@ -82,9 +101,18 @@ export function teamDrivers(career: Career, teamId: string) {
   return Object.values(career.drivers).filter((d) => d.teamId === teamId).map((d) => d.id);
 }
 
+/** Equipe dona do contrato do piloto, como titular ou reserva. */
+export function contractTeam(st: DriverState): string | null {
+  return st.teamId ?? st.reserveOf ?? null;
+}
+
+export function reserveDriver(career: Career, teamId: string): string | null {
+  return Object.values(career.drivers).find((d) => d.reserveOf === teamId)?.id ?? null;
+}
+
 export function freeAgents(career: Career) {
   return Object.values(DRIVERS)
-    .filter((d) => isEligible(d, career.year) && career.drivers[d.id] && !career.drivers[d.id].teamId)
+    .filter((d) => isEligible(d, career.year) && career.drivers[d.id] && !contractTeam(career.drivers[d.id]))
     .map((d) => d.id);
 }
 
