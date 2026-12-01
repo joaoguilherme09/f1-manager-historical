@@ -539,7 +539,7 @@ export function signDriver(career: Career, d: string, salary: number, years: num
   const needsFee = !!seller && (when === 'now' || st.contractEnd > career.year);
   const fee = needsFee ? hasAgreedFee(career, d, when) : 0;
   if (fee === null) return { ok: false, msg: `Acerte primeiro a taxa de transferência com a ${career.teams[seller!].name}.` };
-  if (team.balance < fee) return { ok: false, msg: `Saldo insuficiente para a taxa de transferência (US$ ${fee.toFixed(1)} mi).` };
+  if (fee > 0 && team.balance < fee) return { ok: false, msg: `Saldo insuficiente para a taxa de transferência (US$ ${fee.toFixed(1)} mi).` };
   team.balance = round1(team.balance - fee);
   if (fee && seller && career.teams[seller]) career.teams[seller].balance = round1(career.teams[seller].balance + fee);
   if (career.talks) delete career.talks[d];
