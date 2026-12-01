@@ -82,4 +82,10 @@ export const DRIVERS: Record<string, DriverDef> = Object.fromEntries([
   D('pfittipaldi', 'Pietro Fittipaldi', 'FIT', '🇧🇷', 1996, 73, [[2020, 2020]]),
 ].map((d) => [d.id, d]));
 
+/** Troca os pilotos criados em DRIVERS pelos da carreira atual (a base histórica não muda). */
+export function registerCustomDrivers(list: DriverDef[] = []) {
+  for (const id of Object.keys(DRIVERS)) if (DRIVERS[id].custom) delete DRIVERS[id];
+  for (const d of list) DRIVERS[d.id] = d;
+}
+
 export const getDriverDef = (id: string) => DRIVERS[id];

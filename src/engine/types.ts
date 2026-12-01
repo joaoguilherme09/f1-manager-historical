@@ -107,6 +107,8 @@ export interface DriverDef {
   avail: [number, number][];
   pay?: number; // patrocínio pessoal (M US$/ano)
   yearAdj?: Record<number, number>;
+  /** Piloto criado pelo jogador: evolui de overall até potential. */
+  custom?: { startYear: number; overall: number; potential: number };
 }
 
 // ---------- Estado dinâmico ----------
@@ -362,6 +364,8 @@ export interface Career {
   teams: Record<string, TeamState>;
   teamOrder: string[];
   drivers: Record<string, DriverState>;
+  /** Pilotos criados pelo jogador nesta carreira. */
+  customDrivers?: DriverDef[];
   staff: Record<string, StaffMember>;
   calendar: CalendarEntry[];
   round: number; // índice do próximo evento

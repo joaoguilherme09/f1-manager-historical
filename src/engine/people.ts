@@ -5,14 +5,26 @@ import { Rng, clamp, round1 } from './rng';
 import type { Career, DriverDef, DriverRatings, DriverState, StaffMember, StaffRole, TeamState } from './types';
 
 // ---------- Pilotos ----------
+// Evolução do piloto criado: cresce até o potencial por volta dos 28 anos (mínimo de 3 temporadas)
+// e, depois dos 33, perde ritmo como os demais.
+function customOverall(def: DriverDef, year: number) {
+  const { startYear, overall, potential } = def.custom!;
+  const startAge = startYear - def.born;
+  const t = clamp((year - startYear) / Math.max(3, 28 - startAge), 0, 1);
+  const decline = Math.max(0, year - def.born - Math.max(33, startAge)) * 1.1;
+  return overall + (potential - overall) * (1 - Math.pow(1 - t, 1.5)) - decline;
+}
+
 export function driverRatings(def: DriverDef, year: number, form = 0): DriverRatings {
   const age = year - def.born;
-  let o = def.peak;
-  if (age < 23) o -= (23 - age) * 1.5;
-  if (age > 33) o -= (age - 33) * 1.1;
-  const first = def.avail[0][0];
-  const exp = year - first;
-  if (exp <= 0) o -= 3; else if (exp === 1) o -= 1.5;
+  let o = def.custom ? customOverall(def, year) : def.peak;
+  if (!def.custom) {
+    if (age < 23) o -= (23 - age) * 1.5;
+    if (age > 33) o -= (age - 33) * 1.1;
+    const first = def.avail[0][0];
+    const exp = year - first;
+    if (exp <= 0) o -= 3; else if (exp === 1) o -= 1.5;
+  }
   o += def.yearAdj?.[year] ?? 0;
   o += form;
   const c = (v: number) => round1(clamp(v, 40, 99));
