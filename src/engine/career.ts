@@ -386,7 +386,7 @@ export function startNextSeason(career: Career, newTeamId?: string) {
   for (const id of Object.keys(oldTeams)) {
     if (!teams[id]) {
       Object.values(career.staff).forEach((s) => { if (s.teamId === id) s.teamId = null; });
-      Object.values(career.drivers).forEach((d) => { if (d.teamId === id) d.teamId = null; });
+      Object.values(career.drivers).forEach((d) => { if (d.teamId === id) d.teamId = null; if (d.reserveOf === id) d.reserveOf = null; });
       news(career, 'market', `${oldTeams[id].name} encerrou as atividades na Fórmula 1.`);
     }
   }
@@ -395,14 +395,24 @@ export function startNextSeason(career: Career, newTeamId?: string) {
 
   // ---- pilotos ----
   const reserved = new Set<string>();
+  const createdAt = new Map<string, string>(); // pilotos criados ligados a equipes da IA
   for (const st of Object.values(career.drivers)) {
     if (st.nextTeamId) {
       if (teams[st.nextTeamId]) {
-        st.teamId = st.nextTeamId; st.salary = st.nextSalary ?? st.salary; st.contractEnd = st.nextContractEnd ?? Y;
+        st.teamId = st.nextTeamId; st.reserveOf = null; st.salary = st.nextSalary ?? st.salary; st.contractEnd = st.nextContractEnd ?? Y;
       }
       st.nextTeamId = undefined; st.nextSalary = undefined; st.nextContractEnd = undefined;
     }
-    if (st.teamId === pt && st.contractEnd >= Y && teams[pt]) reserved.add(st.id);
+    const owner = contractTeam(st);
+    if (DRIVERS[st.id].custom && owner && owner !== pt) createdAt.set(st.id, owner);
+    if (st.reserveOf) {
+      const stays = st.reserveOf === pt && st.contractEnd >= Y && isEligible(DRIVERS[st.id], Y);
+      if (stays) reserved.add(st.id);
+      else {
+        if (st.reserveOf === pt) news(career, 'market', `${DRIVERS[st.id].name} deixou o posto de reserva ao fim do contrato.`);
+        st.reserveOf = null;
+      }
+    } else if (st.teamId === pt && st.contractEnd >= Y && teams[pt]) reserved.add(st.id);
     else if (st.teamId === pt && st.contractEnd < Y) {
       news(career, 'market', `${DRIVERS[st.id].name} deixou a equipe ao fim do contrato.`);
       st.teamId = null;
@@ -412,7 +422,7 @@ export function startNextSeason(career: Career, newTeamId?: string) {
   }
   // se o jogador mudou de equipe, os pilotos antigos ficam livres
   if (newTeamId && newTeamId !== playerOld) {
-    for (const st of Object.values(career.drivers)) if (reserved.has(st.id) && st.teamId !== pt) reserved.delete(st.id);
+    for (const st of Object.values(career.drivers)) if (reserved.has(st.id) && contractTeam(st) !== pt) reserved.delete(st.id);
   }
   // equipes da IA recebem as duplas históricas
   const aiTeams = def.teams.filter((t) => t.id !== pt).sort((a, b) => b.prestige - a.prestige);
@@ -422,6 +432,16 @@ export function startNextSeason(career: Career, newTeamId?: string) {
       if (reserved.has(h) || st.teamId) continue;
       seatDriver(career, h, t.id, historicalContractEnd(h, t.id, Y));
     }
+  }
+  // piloto criado em equipe da IA: vira titular se superar o pior da dupla; senão, segue como reserva
+  for (const [d, t] of createdAt) {
+    if (!isEligible(DRIVERS[d], Y)) continue;
+    const seats = teamDrivers(career, t).sort((a, b) => ratingsOf(career, a).overall - ratingsOf(career, b).overall);
+    if (seats.length < 2 || ratingsOf(career, d).overall > ratingsOf(career, seats[0]).overall) {
+      if (seats.length >= 2) career.drivers[seats[0]].teamId = null;
+      seatDriver(career, d, t, Y + 1);
+      news(career, 'market', `${DRIVERS[d].name} será titular da ${teams[t].name} em ${Y}.`);
+    } else seatReserve(career, d, t, Y + 1);
   }
   for (const t of aiTeams) {
     while (teamDrivers(career, t.id).length < 2) {
