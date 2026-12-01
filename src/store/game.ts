@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { registerCustomDrivers } from '../data/drivers';
 import { SAVE_VERSION, createCareer, type NewCareerOpts } from '../engine/career';
 import type { Career } from '../engine/types';
 import { cloudSave, getCloudCode, saveLocal } from './persist';
@@ -53,6 +54,7 @@ export const useGame = create<GameState>((setState, getState) => ({
     void getState().saveNow();
   },
   loadCareer: (c) => {
+    registerCustomDrivers(c.customDrivers);
     if (c.version !== SAVE_VERSION) c.version = SAVE_VERSION;
     setState({ career: c, rev: getState().rev + 1, screen: c.weekend ? 'weekend' : c.phase === 'season' ? 'hq' : 'season' });
   },

@@ -1,12 +1,13 @@
-import { DRIVERS } from '../data/drivers';
+import { DRIVERS, registerCustomDrivers } from '../data/drivers';
 import { getRegs } from '../data/regulations';
 import { LAST_YEAR, SEASONS, historicalContractEnd } from '../data/seasons';
 import { aiDevelop, aiStaffMarket } from './ai';
 import { computeAttrs, facilityUpkeep, initialParts, overallScore, progressFacility, progressProjects, staffRating } from './car';
 import {
   TEAM_ROLES, driverRatings, ensureDriverState, evaluateDriverOffer, freeAgents, generateStaffPool, isEligible,
-  makeStaff, ratingsOf, salaryFor, staffAsk, teamDrivers,
+  makeStaff, ratingsOf, reserveAsk, salaryFor, staffAsk, teamDrivers,
 } from './people';
+import { makeCustomDriver, type CustomDriverInput } from './customDriver';
 import { Rng, clamp, round1 } from './rng';
 import { clearOldTalks, hasAgreedFee } from './transfer';
 import type {
@@ -75,6 +76,14 @@ function seatDriver(career: Career, d: string, teamId: string, endYear: number) 
   st.salary = round1(Math.max(0.3, salaryFor(r.overall) - (def.pay ?? 0) * 0.4));
 }
 
+function seatReserve(career: Career, d: string, teamId: string, endYear: number) {
+  const st = ensureDriverState(career, d);
+  st.teamId = null;
+  st.reserveOf = teamId;
+  st.contractEnd = endYear;
+  st.salary = reserveAsk(career, d);
+}
+
 function bestFreeAgent(career: Career, budget: number, exclude: Set<string>): string | null {
   const fa = freeAgents(career).filter((d) => !exclude.has(d));
   if (!fa.length) {
@@ -93,7 +102,7 @@ function bestFreeAgent(career: Career, budget: number, exclude: Set<string>): st
 }
 
 // ---------- Criação ----------
-export interface NewCareerOpts { name: string; year: number; teamId: string; difficulty: Difficulty; simMode: SimMode; slot: string }
+export interface NewCareerOpts { name: string; year: number; teamId: string; difficulty: Difficulty; simMode: SimMode; slot: string; customDriver?: CustomDriverInput | null }
 
 export function createCareer(o: NewCareerOpts): Career {
   const seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
@@ -106,6 +115,8 @@ export function createCareer(o: NewCareerOpts): Career {
     history: [], news: [], phase: 'season', board: { objective: 5, satisfaction: 60, warnings: 0 },
     stats: { races: 0, wins: 0, podiums: 0, poles: 0, titles: 0, cTitles: 0 },
   };
+  if (o.customDriver) career.customDrivers = [makeCustomDriver(o.customDriver, o.year)];
+  registerCustomDrivers(career.customDrivers);
   Object.keys(DRIVERS).forEach((d) => ensureDriverState(career, d));
   for (const t of def.teams) {
     const team = buildTeam(t, o.year, rng);
@@ -113,6 +124,8 @@ export function createCareer(o: NewCareerOpts): Career {
     staffTeam(career, team, rng);
     t.drivers.forEach((d) => seatDriver(career, d, t.id, historicalContractEnd(d, t.id, o.year)));
   }
+  const createdTeam = o.customDriver?.teamId;
+  for (const d of career.customDrivers ?? []) if (createdTeam && career.teams[createdTeam]) seatReserve(career, d.id, createdTeam, o.year + 1);
   // posição "anterior" estimada por prestígio (para prêmios e restrições)
   [...def.teams].sort((a, b) => b.prestige - a.prestige).forEach((t, i) => (career.teams[t.id].lastConstructorPos = i + 1));
   generateStaffPool(career, rng);

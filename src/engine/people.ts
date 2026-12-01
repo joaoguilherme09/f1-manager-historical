@@ -71,6 +71,11 @@ export function driverAsk(career: Career, id: string) {
   return round1(ask);
 }
 
+/** Salário de reserva: uma fração do que pediria como titular. */
+export function reserveAsk(career: Career, id: string) {
+  return round1(Math.max(0.3, driverAsk(career, id) * 0.35));
+}
+
 export interface OfferResult { ok: boolean; msg: string; needed?: number }
 
 export function evaluateDriverOffer(career: Career, id: string, salary: number, years: number): OfferResult {
