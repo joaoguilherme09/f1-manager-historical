@@ -443,6 +443,18 @@ export function startNextSeason(career: Career, newTeamId?: string) {
       news(career, 'market', `${DRIVERS[d].name} será titular da ${teams[t].name} em ${Y}.`);
     } else seatReserve(career, d, t, Y + 1);
   }
+  // piloto criado livre: a equipe de maior prestígio em que ele seja claramente melhor o contrata
+  for (const { id } of career.customDrivers ?? []) {
+    if (contractTeam(career.drivers[id]) || createdAt.has(id) || !isEligible(DRIVERS[id], Y)) continue;
+    for (const t of aiTeams) {
+      const seats = teamDrivers(career, t.id).sort((a, b) => ratingsOf(career, a).overall - ratingsOf(career, b).overall);
+      if (seats.length >= 2 && ratingsOf(career, id).overall < ratingsOf(career, seats[0]).overall + 2) continue;
+      if (seats.length >= 2) career.drivers[seats[0]].teamId = null;
+      seatDriver(career, id, t.id, Y + 1);
+      news(career, 'market', `${DRIVERS[id].name} assina com a ${t.name} para ${Y}.`);
+      break;
+    }
+  }
   for (const t of aiTeams) {
     while (teamDrivers(career, t.id).length < 2) {
       const fa = bestFreeAgent(career, t.budget, reserved);
