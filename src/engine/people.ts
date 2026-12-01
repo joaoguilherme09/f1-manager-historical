@@ -27,6 +27,7 @@ export function driverRatings(def: DriverDef, year: number, form = 0): DriverRat
   }
   o += def.yearAdj?.[year] ?? 0;
   o += form;
+  if (def.custom) o = Math.min(o, def.custom.potential);
   const c = (v: number) => round1(clamp(v, 40, 99));
   return {
     overall: c(o),
