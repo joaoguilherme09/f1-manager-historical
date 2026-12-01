@@ -2,7 +2,7 @@ import { DRIVERS } from '../data/drivers';
 import { FIRST, FLAGS, LAST } from '../data/names';
 import { computeAttrs, overallScore } from './car';
 import { Rng, clamp, round1 } from './rng';
-import type { Career, DriverDef, DriverRatings, StaffMember, StaffRole, TeamState } from './types';
+import type { Career, DriverDef, DriverRatings, DriverState, StaffMember, StaffRole, TeamState } from './types';
 
 // ---------- Pilotos ----------
 export function driverRatings(def: DriverDef, year: number, form = 0): DriverRatings {
@@ -82,9 +82,18 @@ export function teamDrivers(career: Career, teamId: string) {
   return Object.values(career.drivers).filter((d) => d.teamId === teamId).map((d) => d.id);
 }
 
+/** Equipe dona do contrato do piloto, como titular ou reserva. */
+export function contractTeam(st: DriverState): string | null {
+  return st.teamId ?? st.reserveOf ?? null;
+}
+
+export function reserveDriver(career: Career, teamId: string): string | null {
+  return Object.values(career.drivers).find((d) => d.reserveOf === teamId)?.id ?? null;
+}
+
 export function freeAgents(career: Career) {
   return Object.values(DRIVERS)
-    .filter((d) => isEligible(d, career.year) && career.drivers[d.id] && !career.drivers[d.id].teamId)
+    .filter((d) => isEligible(d, career.year) && career.drivers[d.id] && !contractTeam(career.drivers[d.id]))
     .map((d) => d.id);
 }
 

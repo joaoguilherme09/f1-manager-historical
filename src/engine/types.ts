@@ -122,6 +122,8 @@ export interface DriverRatings {
 export interface DriverState {
   id: string;
   teamId: string | null;
+  /** Equipe em que é piloto reserva (nunca junto com teamId, que indica titular). */
+  reserveOf?: string | null;
   salary: number;
   contractEnd: number;
   nextTeamId?: string | null; // pré-contrato para a próxima temporada

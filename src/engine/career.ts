@@ -67,6 +67,7 @@ function setObjective(career: Career) {
 
 function seatDriver(career: Career, d: string, teamId: string, endYear: number) {
   const st = ensureDriverState(career, d);
+  st.reserveOf = null;
   const r = driverRatings(DRIVERS[d], career.year, st.form);
   const def = DRIVERS[d];
   st.teamId = teamId;
@@ -79,7 +80,7 @@ function bestFreeAgent(career: Career, budget: number, exclude: Set<string>): st
   if (!fa.length) {
     const any = Object.values(DRIVERS).filter((d) => {
       const age = career.year - d.born;
-      return age >= 18 && age <= 40 && !career.drivers[d.id]?.teamId && !exclude.has(d.id);
+      return age >= 18 && age <= 40 && !career.drivers[d.id]?.teamId && !career.drivers[d.id]?.reserveOf && !exclude.has(d.id);
     }).map((d) => d.id);
     return any.sort((a, b) => ratingsOf(career, b).overall - ratingsOf(career, a).overall)[0] ?? null;
   }
