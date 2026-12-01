@@ -4,8 +4,8 @@ import { LAST_YEAR, SEASONS, historicalContractEnd } from '../data/seasons';
 import { aiDevelop, aiStaffMarket } from './ai';
 import { computeAttrs, facilityUpkeep, initialParts, overallScore, progressFacility, progressProjects, staffRating } from './car';
 import {
-  TEAM_ROLES, driverRatings, ensureDriverState, evaluateDriverOffer, freeAgents, generateStaffPool, isEligible,
-  makeStaff, ratingsOf, reserveAsk, salaryFor, staffAsk, teamDrivers,
+  TEAM_ROLES, contractTeam, driverAsk, driverRatings, ensureDriverState, evaluateDriverOffer, freeAgents, generateStaffPool, isEligible,
+  makeStaff, ratingsOf, reserveAsk, reserveDriver, salaryFor, staffAsk, teamDrivers,
 } from './people';
 import { makeCustomDriver, type CustomDriverInput } from './customDriver';
 import { Rng, clamp, round1 } from './rng';
@@ -195,7 +195,8 @@ export function raceFinance(career: Career, team: TeamState) {
   if (regs.budgetCap) opsAnnual = Math.min(opsAnnual, regs.budgetCap * 0.5);
   const ops = opsAnnual / races;
   const staff = Object.values(career.staff).filter((s) => s.teamId === team.id).reduce((a, s) => a + s.salary, 0) / races;
-  const drv = drivers.reduce((a, d) => a + career.drivers[d].salary, 0) / races;
+  const reserve = reserveDriver(career, team.id);
+  const drv = [...drivers, ...(reserve ? [reserve] : [])].reduce((a, d) => a + career.drivers[d].salary, 0) / races;
   const engine = team.works ? 0 : (regs.engineType === 'V8' ? 8 : 16) / races;
   const upkeep = facilityUpkeep(team);
   const income = sponsors + prize + owner;
@@ -490,11 +491,12 @@ export function playerSeatsNext(career: Career) {
 
 export function releaseDriver(career: Career, d: string): string | null {
   const st = career.drivers[d];
-  if (st.teamId !== career.playerTeamId) return 'Piloto não pertence à sua equipe.';
+  if (contractTeam(st) !== career.playerTeamId) return 'Piloto não pertence à sua equipe.';
   const comp = round1(st.salary * 0.5 * (st.contractEnd - career.year + 1));
   const team = playerTeam(career);
   team.balance = round1(team.balance - comp);
   st.teamId = null;
+  st.reserveOf = null;
   news(career, 'market', `${DRIVERS[d].name} foi dispensado (indenização de US$ ${comp.toFixed(1)} mi).`);
   return null;
 }
@@ -504,15 +506,16 @@ export function signDriver(career: Career, d: string, salary: number, years: num
   const team = playerTeam(career);
   const st = career.drivers[d];
   if (!isEligible(DRIVERS[d], career.year) && !(when === 'next' && isEligible(DRIVERS[d], career.year + 1))) return { ok: false, msg: 'Piloto indisponível nesta época.' };
-  if (st.teamId === pt && when === 'now') return { ok: false, msg: 'Piloto já está na sua equipe.' };
+  const owner = contractTeam(st);
+  if (owner === pt && when === 'now') return { ok: false, msg: 'Piloto já está na sua equipe.' };
   if (when === 'now' && teamDrivers(career, pt).length >= 2) return { ok: false, msg: 'Você já tem dois pilotos. Dispense um antes de contratar para agora.' };
   if (when === 'next') {
     if (career.year >= LAST_YEAR) return { ok: false, msg: 'Não há temporada seguinte na era histórica.' };
-    if (playerSeatsNext(career) >= 2 && st.teamId !== pt) return { ok: false, msg: 'Suas duas vagas para a próxima temporada já estão ocupadas.' };
+    if (playerSeatsNext(career) >= 2 && owner !== pt) return { ok: false, msg: 'Suas duas vagas para a próxima temporada já estão ocupadas.' };
   }
   const ev = evaluateDriverOffer(career, d, salary, years);
   if (!ev.ok) return ev;
-  const seller = st.teamId && st.teamId !== pt ? st.teamId : null;
+  const seller = owner && owner !== pt ? owner : null;
   const needsFee = !!seller && (when === 'now' || st.contractEnd > career.year);
   const fee = needsFee ? hasAgreedFee(career, d, when) : 0;
   if (fee === null) return { ok: false, msg: `Acerte primeiro a taxa de transferência com a ${career.teams[seller!].name}.` };
@@ -524,19 +527,65 @@ export function signDriver(career: Career, d: string, salary: number, years: num
   const rng = rngOf(career);
   if (when === 'now') {
     const oldTeam = st.teamId;
-    st.teamId = pt; st.salary = salary; st.contractEnd = career.year + years - 1;
+    st.teamId = pt; st.reserveOf = null; st.salary = salary; st.contractEnd = career.year + years - 1;
     if (oldTeam && oldTeam !== pt && career.teams[oldTeam]) {
-      const fa = bestFreeAgent(career, career.teams[oldTeam].budget, new Set([d]));
+      const fa = reserveDriver(career, oldTeam) ?? bestFreeAgent(career, career.teams[oldTeam].budget, new Set([d]));
       if (fa) { seatDriver(career, fa, oldTeam, career.year); news(career, 'market', `${career.teams[oldTeam].name} contrata ${DRIVERS[fa].name} como substituto.`); }
     }
     news(career, 'market', `${DRIVERS[d].name} assina com a ${team.name} até ${st.contractEnd}${buy ? ` (transferência: US$ ${buy.toFixed(1)} mi pagos à ${career.teams[seller!]?.name ?? 'equipe anterior'})` : ''}.`);
   } else {
-    if (st.teamId === pt) { st.contractEnd = career.year + years; st.salary = salary; }
+    if (owner === pt) { st.contractEnd = career.year + years; st.salary = salary; }
     else { st.nextTeamId = pt; st.nextSalary = salary; st.nextContractEnd = career.year + years; }
     news(career, 'market', `${DRIVERS[d].name} acertou com a ${team.name} para ${career.year + 1}${years > 1 ? `–${career.year + years}` : ''}${buy ? ` (transferência: US$ ${buy.toFixed(1)} mi)` : ''}.`);
   }
   commit(career, rng);
   return { ok: true, msg: ev.msg };
+}
+
+// ---------- Piloto reserva ----------
+export function signReserve(career: Career, d: string, salary: number, years: number): { ok: boolean; msg: string } {
+  const pt = career.playerTeamId;
+  const st = career.drivers[d];
+  if (!isEligible(DRIVERS[d], career.year)) return { ok: false, msg: 'Piloto indisponível nesta época.' };
+  if (contractTeam(st)) return { ok: false, msg: 'Somente pilotos livres podem ser contratados como reserva.' };
+  if (reserveDriver(career, pt)) return { ok: false, msg: 'Você já tem um piloto reserva.' };
+  const ev = evaluateDriverOffer(career, d, salary, years, true);
+  if (!ev.ok) return ev;
+  st.reserveOf = pt; st.salary = salary; st.contractEnd = career.year + years - 1;
+  news(career, 'market', `${DRIVERS[d].name} assina como piloto reserva da ${playerTeam(career).name} até ${st.contractEnd}.`);
+  return { ok: true, msg: ev.msg };
+}
+
+/** Salário do reserva ao virar titular (nunca menor que o atual). */
+export function promotionSalary(career: Career, d: string) {
+  return Math.max(career.drivers[d].salary, driverAsk(career, d));
+}
+
+/** Promove o reserva do jogador; o titular escolhido vira o novo reserva. Com vaga aberta, starterId é null. */
+export function promoteReserve(career: Career, starterId: string | null): { ok: boolean; msg: string } {
+  const pt = career.playerTeamId;
+  const id = reserveDriver(career, pt);
+  if (!id) return { ok: false, msg: 'Sua equipe não tem piloto reserva.' };
+  if (career.weekend) return { ok: false, msg: 'Termine o fim de semana de GP antes de trocar os titulares.' };
+  if (!isEligible(DRIVERS[id], career.year)) return { ok: false, msg: 'Piloto indisponível nesta época.' };
+  const starters = teamDrivers(career, pt);
+  if (starterId ? !starters.includes(starterId) : starters.length >= 2) return { ok: false, msg: 'Escolha um dos titulares para virar reserva.' };
+  const up = career.drivers[id];
+  up.salary = promotionSalary(career, id);
+  up.teamId = pt; up.reserveOf = null;
+  up.morale = clamp(up.morale + 10, 20, 95);
+  if (starterId) {
+    const down = career.drivers[starterId];
+    down.teamId = null; down.reserveOf = pt;
+    down.morale = clamp(down.morale - 10, 20, 95);
+    // os motores pertencem ao carro: quem assume herda o uso e as punições
+    const team = playerTeam(career);
+    team.engineUses[id] = team.engineUses[starterId] ?? 1;
+    team.enginePenaltyPending[id] = team.enginePenaltyPending[starterId] ?? 0;
+  }
+  const msg = `${DRIVERS[id].name} foi promovido a titular${starterId ? `; ${DRIVERS[starterId].name} passa a ser o reserva` : ''}.`;
+  news(career, 'market', msg);
+  return { ok: true, msg };
 }
 
 // ---------- Mercado: funcionários ----------

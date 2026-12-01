@@ -78,14 +78,15 @@ export function reserveAsk(career: Career, id: string) {
 
 export interface OfferResult { ok: boolean; msg: string; needed?: number }
 
-export function evaluateDriverOffer(career: Career, id: string, salary: number, years: number): OfferResult {
+export function evaluateDriverOffer(career: Career, id: string, salary: number, years: number, asReserve = career.drivers[id].reserveOf === career.playerTeamId): OfferResult {
   const player = career.teams[career.playerTeamId];
   const st = career.drivers[id];
   const r = ratingsOf(career, id);
-  const ask = driverAsk(career, id);
+  const ask = asReserve ? reserveAsk(career, id) : driverAsk(career, id);
+  const owner = contractTeam(st);
   const mine = teamAttractiveness(career, player);
-  const cur = st.teamId ? teamAttractiveness(career, career.teams[st.teamId]) : 25;
-  const diff = st.teamId === career.playerTeamId ? 10 : mine - cur;
+  const cur = owner ? teamAttractiveness(career, career.teams[owner]) : 25;
+  const diff = owner === career.playerTeamId ? 10 : mine - cur;
   let needed = ask * clamp(1 - diff * 0.012, 0.6, 1.8);
   if (r.overall >= 90 && mine < 55) needed *= 1.6;
   if (years >= 3 && driverAge(id, career.year) > 33) needed *= 1.1;
