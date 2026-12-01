@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { DRIVERS } from '../../data/drivers';
 import { releaseDriver, standings } from '../../engine/career';
-import { ratingsOf, teamDrivers } from '../../engine/people';
+import { ratingsOf, reserveDriver, teamDrivers } from '../../engine/people';
 import { useGame } from '../../store/game';
 import { useCareer } from '../App';
 import OfferModal from '../components/OfferModal';
+import ReservePanel from '../components/ReservePanel';
 import { Meter, PageTitle, Panel, Rating, fmtM, ord } from '../components/ui';
 
 export default function Drivers() {
@@ -13,12 +14,13 @@ export default function Drivers() {
   const [offer, setOffer] = useState<string | null>(null);
   const ids = teamDrivers(c, c.playerTeamId);
   const st = standings(c);
+  const reserve = reserveDriver(c, c.playerTeamId);
   const incoming = Object.values(c.drivers).filter((d) => d.nextTeamId === c.playerTeamId);
 
   const release = async (d: string) => {
     const s = c.drivers[d];
     const comp = s.salary * 0.5 * (s.contractEnd - c.year + 1);
-    if (!(await useGame.getState().askConfirm(`Dispensar ${DRIVERS[d].name}? Indenização: ${fmtM(comp)}. Você precisará contratar um substituto antes do próximo GP.`))) return;
+    if (!(await useGame.getState().askConfirm(`Dispensar ${DRIVERS[d].name}? Indenização: ${fmtM(comp)}.${d === reserve ? '' : ' Você precisará de um substituto antes do próximo GP.'}`))) return;
     mutate((cc) => releaseDriver(cc, d));
     toast(`${DRIVERS[d].name} dispensado.`, 'ok');
   };
@@ -48,7 +50,7 @@ export default function Drivers() {
                 <Meter label="Gestão de pneus" value={r.tyre} />
                 <Meter label="Moral" value={s.morale} color="#0a84ff" />
               </div>
-              <div className="text-xs text-muted mt-3">Carreira: {s.career.starts} GPs · {s.career.wins} vitórias · {s.career.podiums} pódios · {s.career.poles} poles · {s.career.titles} títulos{def.pay ? ` · patrocínio pessoal ${fmtM(def.pay)}/ano` : ''}</div>
+              <div className="text-xs text-muted mt-3">Carreira: {s.career.starts} GPs · {s.career.wins} vitórias · {s.career.podiums} pódios · {s.career.poles} poles · {s.career.titles} títulos{def.pay ? ` · patrocínio pessoal ${fmtM(def.pay)}/ano` : ''}{def.custom ? ` · potencial ${def.custom.potential}` : ''}</div>
               <div className="flex gap-2 mt-3">
                 <button className="btn-ghost btn-sm" onClick={() => setOffer(d)}>Renovar contrato</button>
                 <button className="btn-ghost btn-sm text-accent-soft" onClick={() => release(d)}>Dispensar</button>
@@ -60,10 +62,12 @@ export default function Drivers() {
           <Panel title="Vaga aberta"><p className="text-sm text-muted">Você precisa de dois pilotos para disputar o próximo GP.</p><button className="btn-primary mt-3" onClick={() => setScreen('market')}>Contratar no mercado</button></Panel>
         )}
       </div>
+      <ReservePanel onRenew={setOffer} onRelease={release} />
       <Panel title={`Pilotos para ${c.year + 1}`}>
         <ul className="text-sm space-y-1">
           {ids.filter((d) => c.drivers[d].contractEnd > c.year).map((d) => <li key={d}>✅ {DRIVERS[d].name} — contrato até {c.drivers[d].contractEnd}</li>)}
           {ids.filter((d) => c.drivers[d].contractEnd <= c.year).map((d) => <li key={d} className="text-[#ff9f0a]">⚠️ {DRIVERS[d].name} — contrato termina em {c.year} (renove ou contrate outro)</li>)}
+          {reserve && <li className={c.drivers[reserve].contractEnd > c.year ? '' : 'text-[#ff9f0a]'}>{c.drivers[reserve].contractEnd > c.year ? '✅' : '⚠️'} {DRIVERS[reserve].name} (reserva) — contrato {c.drivers[reserve].contractEnd > c.year ? `até ${c.drivers[reserve].contractEnd}` : `termina em ${c.year}`}</li>}
           {incoming.map((d) => <li key={d.id}>🆕 {DRIVERS[d.id].name} — pré-contrato até {d.nextContractEnd}</li>)}
         </ul>
         <p className="text-xs text-muted mt-2">Vagas não preenchidas são completadas automaticamente na virada da temporada (prioridade para a dupla histórica da equipe).</p>
