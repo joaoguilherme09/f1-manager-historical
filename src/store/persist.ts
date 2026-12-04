@@ -12,15 +12,19 @@ export interface SlotMeta {
   difficulty: string;
   updatedAt: number;
   phase: string;
+  /** 'main' = carreira principal; 'alt' = carreira alternativa (ausente em saves antigos). */
+  kind?: 'main' | 'alt';
+  parentName?: string;
 }
 
-export const SLOTS = ['slot1', 'slot2', 'slot3', 'slot4', 'slot5'];
+export const SLOTS = Array.from({ length: 10 }, (_, i) => `slot${i + 1}`);
 
 export function metaOf(c: Career): SlotMeta {
   const t = c.teams[c.playerTeamId];
   return {
     slot: c.slot, name: c.name, team: t?.name ?? '', teamColor: t?.color ?? '#e10600', year: c.year, round: c.round,
     totalRounds: c.calendar.length, difficulty: c.difficulty, updatedAt: c.updatedAt, phase: c.phase,
+    kind: c.save?.kind ?? 'main', parentName: c.save?.parentName,
   };
 }
 

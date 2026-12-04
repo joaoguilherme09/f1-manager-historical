@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto';
 // DELETE /api/saves?code=...&slot=slot1                → apaga
 
 const CODE_RE = /^[A-HJ-NP-Z2-9]{4}(-[A-HJ-NP-Z2-9]{4}){3}$/;
-const SLOTS = ['slot1', 'slot2', 'slot3', 'slot4', 'slot5'];
+const SLOTS = Array.from({ length: 10 }, (_, i) => `slot${i + 1}`);
 const MAX_BYTES = 3_500_000;
 
 function prefix(code: string) {
