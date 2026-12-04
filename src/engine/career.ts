@@ -66,7 +66,7 @@ function setObjective(career: Career) {
   career.board.objective = clamp(d === 'facil' ? exp + 1 : d === 'dificil' ? exp - 1 : exp, 1, career.teamOrder.length);
 }
 
-function seatDriver(career: Career, d: string, teamId: string, endYear: number) {
+export function seatDriver(career: Career, d: string, teamId: string, endYear: number) {
   const st = ensureDriverState(career, d);
   st.reserveOf = null;
   const r = driverRatings(DRIVERS[d], career.year, st.form);
