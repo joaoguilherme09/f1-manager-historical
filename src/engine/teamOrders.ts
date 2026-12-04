@@ -213,3 +213,35 @@ export function resolvePitPriority(race: RaceState, calls: PitCall[], rng: Rng):
   radio(race, `📻 Box: "Parada dupla! ${first(p.c.d)} primeiro, ${first(other.c.d)} espera atrás."`);
   return [p, other, ...rest];
 }
+
+/** O escudeiro só protege se estiver logo atrás do companheiro (ordem do início da volta). */
+export function defending(race: RaceState, d: string) {
+  const o = race.orders;
+  if (!o?.defend || o.defend.helper !== d) return false;
+  const mate = mateOf(race, d);
+  return !!mate && race.order.indexOf(d) === race.order.indexOf(mate.d) + 1;
+}
+
+/** Linhas defensivas custam tempo ao escudeiro. */
+export function defendLapCost(race: RaceState, c: CarRun) {
+  return defending(race, c.d) ? 0.15 : 0;
+}
+
+/** Multiplicador da chance de um rival (x) passar o carro a. */
+export function defendFactor(race: RaceState, x: CarRun, a: CarRun) {
+  return x.t !== a.t && defending(race, a.d) ? 0.6 : 1;
+}
+
+/** Fim da volta: conta o prazo da defesa e avisa quando acaba ou perde o efeito. */
+export function tickDefend(race: RaceState) {
+  const o = race.orders;
+  if (!o?.defend) return;
+  const h = o.defend.helper, mate = mateOf(race, h);
+  o.defend.lapsLeft--;
+  if (o.defend.lapsLeft <= 0) {
+    radio(race, `📻 Para ${first(h)}: "Ótimo trabalho segurando o pelotão. Volte ao seu ritmo."`);
+    o.defend = null;
+  } else if (mate && race.order.indexOf(h) !== race.order.indexOf(mate.d) + 1 && race.order.indexOf(h) > race.order.indexOf(mate.d)) {
+    if (o.defend.lapsLeft === DEFEND_LAPS - 1) radio(race, `📻 ${first(h)}: "Não estou colado no ${first(mate.d)}, vou tentar me aproximar."`);
+  }
+}

@@ -3,7 +3,7 @@ import { getRegs } from '../data/regulations';
 import { getTrack } from '../data/tracks';
 import { computeAttrs, staffRating, trackScore } from './car';
 import { ratingsOf } from './people';
-import { applySwap, holdBlocks, resolvePitPriority, type PitCall } from './teamOrders';
+import { applySwap, defendFactor, defendLapCost, holdBlocks, resolvePitPriority, tickDefend, type PitCall } from './teamOrders';
 import { Rng, clamp, round1 } from './rng';
 import type { CarRun, Career, Compound, DriveMode, PracticeState, RaceEntryResult, RaceEvent, RaceState, Regulations, TrackDef } from './types';
 
@@ -268,6 +268,7 @@ export function stepLap(career: Career, race: RaceState) {
     t += base * 0.1 * race.wetness - (c.k.wet - 85) * 0.012 * race.wetness * (base / 90);
     t += c.mode === 'push' ? -0.22 : c.mode === 'save' ? 0.35 : 0;
     t += c.damage;
+    t += defendLapCost(race, c);
     if (lap === 1) t += base * 0.04 + rng.normal(0, 0.35) - (c.k.rc - 85) * 0.02;
     t += rng.normal(0, 0.12 + (100 - c.k.cons) * 0.01);
     // combustível
@@ -328,6 +329,7 @@ export function stepLap(career: Career, race: RaceState) {
       if (regs.kers || regs.ers) p += 0.03;
       p += (x.k.rc - a.k.rc) * 0.008;
       p *= race.wetness > 0.3 ? 0.9 : 1;
+      p *= defendFactor(race, x, a);
       p = clamp(p, 0.02, 0.92);
       if (rng.chance(p)) {
         // risco de colisão
@@ -369,6 +371,7 @@ export function stepLap(career: Career, race: RaceState) {
   const dnfs = race.cars.filter((c) => c.status !== 'run').map((c) => c.d);
   race.order = [...still.map((c) => c.d), ...race.order.filter((d) => dnfs.includes(d))];
   still.forEach((c, i) => c.posHistory.push(i + 1));
+  tickDefend(race);
 
   // --- safety car ---
   if (race.sc) {
