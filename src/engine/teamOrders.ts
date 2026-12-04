@@ -245,3 +245,27 @@ export function tickDefend(race: RaceState) {
     if (o.defend.lapsLeft === DEFEND_LAPS - 1) radio(race, `📻 ${first(h)}: "Não estou colado no ${first(mate.d)}, vou tentar me aproximar."`);
   }
 }
+
+/**
+ * Rádio contextual: quando os dois carros do jogador andam colados e o de trás
+ * está mais rápido, o engenheiro (ou o próprio piloto) avisa — no máximo a
+ * cada 8 voltas. Sem ordem ativa, a corrida pausa para a decisão (se a pausa
+ * automática estiver ligada).
+ */
+export function teammateRadio(career: Career, race: RaceState, neutralized: boolean) {
+  if (!ordersAvailable(race) || neutralized || race.totalLaps - race.lap <= 3 || race.lap < 3) return;
+  if (race.lap - (race.radioLap ?? -99) < 8) return;
+  const [a, b] = playerCars(race);
+  if (race.order.indexOf(b.d) !== race.order.indexOf(a.d) + 1) return;
+  const gap = b.cum - a.cum, faster = a.lastLap - b.lastLap;
+  if (gap > 1.2 || faster < 0.25) return;
+  const o = ordersOf(race);
+  if (o.swap) return;
+  race.radioLap = race.lap;
+  if (o.fight === 'hold') {
+    radio(race, `📻 ${first(b.d)}: "Estou ${faster.toFixed(1)}s mais rápido que o ${first(a.d)}. Me deixem passar!"`);
+    return;
+  }
+  radio(race, `📻 Engenheiro: "${last(b.d)} está a ${gap.toFixed(1)}s do ${last(a.d)} e ${faster.toFixed(1)}s mais rápido por volta. Inverter ou deixar disputar?"`);
+  if (career.autoPause) race.pausedFor = `${last(b.d)} está mais rápido e colado em ${last(a.d)} — use as ordens de equipe se quiser intervir.`;
+}

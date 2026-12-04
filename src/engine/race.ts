@@ -3,7 +3,7 @@ import { getRegs } from '../data/regulations';
 import { getTrack } from '../data/tracks';
 import { computeAttrs, staffRating, trackScore } from './car';
 import { ratingsOf } from './people';
-import { applySwap, defendFactor, defendLapCost, holdBlocks, resolvePitPriority, tickDefend, type PitCall } from './teamOrders';
+import { applySwap, defendFactor, defendLapCost, holdBlocks, resolvePitPriority, teammateRadio, tickDefend, tidyOrders, type PitCall } from './teamOrders';
 import { Rng, clamp, round1 } from './rng';
 import type { CarRun, Career, Compound, DriveMode, PracticeState, RaceEntryResult, RaceEvent, RaceState, Regulations, TrackDef } from './types';
 
@@ -389,6 +389,9 @@ export function stepLap(career: Career, race: RaceState) {
     if (race.wetness >= 0.95 && race.rain > 0.65 && !race.events.some((e) => e.type === 'red' && e.text.includes('Chuva')) && rng.chance(0.25)) redFlag(career, race, still, 'rain', regs, track, rng, left);
     else if (pCrashRed && rng.chance(pCrashRed)) redFlag(career, race, still, 'crash', regs, track, rng, left);
   }
+
+  tidyOrders(race);
+  teammateRadio(career, race, !!race.sc || !!race.red);
 
   if (lap >= race.totalLaps || still.length === 0) {
     race.finished = true;
