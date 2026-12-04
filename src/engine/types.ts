@@ -317,6 +317,8 @@ export interface TeamOrders {
   pitPriority: string | null;
   /** Piloto que segura os rivais para proteger o companheiro à frente. */
   defend: { helper: string; lapsLeft: number } | null;
+  /** Piloto que já desobedeceu a ordem de manter posição nesta corrida. */
+  rebel?: string | null;
 }
 
 export interface RaceState {
