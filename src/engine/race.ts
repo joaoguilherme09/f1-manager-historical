@@ -3,6 +3,7 @@ import { getRegs } from '../data/regulations';
 import { getTrack } from '../data/tracks';
 import { computeAttrs, staffRating, trackScore } from './car';
 import { ratingsOf } from './people';
+import { holdBlocks } from './teamOrders';
 import { Rng, clamp, round1 } from './rng';
 import type { CarRun, Career, Compound, DriveMode, PracticeState, RaceEntryResult, RaceEvent, RaceState, Regulations, TrackDef } from './types';
 
@@ -310,6 +311,7 @@ export function stepLap(career: Career, race: RaceState) {
       if (a.inPitThisLap && !x.inPitThisLap) { idx--; continue; }
       if (sc || (x.inPitThisLap && a.inPitThisLap)) { newCum.set(x.d, ac + (sc ? 0.4 : 0.3)); break; }
       if (passes >= 2) { newCum.set(x.d, ac + rng.range(0.2, 0.5)); break; }
+      if (holdBlocks(career, race, x, a, rng)) { newCum.set(x.d, ac + rng.range(0.3, 0.6)); break; }
       const delta = ac - xc;
       let p = (0.12 + delta * 0.55) * (0.35 + track.overtaking * 1.1) * regs.overtakeMult;
       if (regs.drs && lap > 2 && (gapsBefore.get(x.d) ?? 9) < 1.0) p += 0.18 * track.overtaking + 0.06;

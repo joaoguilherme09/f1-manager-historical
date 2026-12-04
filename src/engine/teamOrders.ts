@@ -117,3 +117,26 @@ export function tidyOrders(race: RaceState) {
   if (o.swap || o.defend) radio(race, '📻 Engenheiro: "Ordens de equipe canceladas — só temos um carro na pista."');
   o.swap = null; o.defend = null; o.fight = 'free';
 }
+
+function morale(career: Career, d: string, delta: number) {
+  const st = career.drivers[d];
+  if (st) st.morale = clamp(Math.round(st.morale + delta), 20, 95);
+}
+
+/**
+ * Manter posições: decide se o piloto x (mais rápido nesta volta) desiste de
+ * atacar o companheiro a. A rebeldia é rara a cada volta, mas cresce se ele
+ * ficar preso atrás por muito tempo; depois de desobedecer, corre livre.
+ */
+export function holdBlocks(career: Career, race: RaceState, x: CarRun, a: CarRun, rng: Rng): boolean {
+  const o = race.orders;
+  if (!o || o.fight !== 'hold' || !x.k.player || x.t !== a.t) return false;
+  if (o.swap?.yield === a.d || o.rebel === x.d) return false;
+  const pDisobey = (1 - obeyChance(career, race, x.d, a.d)) * 0.25;
+  if (!rng.chance(pDisobey)) return true;
+  o.rebel = x.d;
+  radio(race, `📻 ${first(x.d)}: "Ele está lento demais, eu vou passar!" — ${last(x.d)} ignora a ordem de manter posição.`);
+  morale(career, x.d, -2);
+  morale(career, a.d, -3);
+  return false;
+}
