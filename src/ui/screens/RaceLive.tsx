@@ -6,6 +6,7 @@ import { fmtLap, requestPit, setAuto, setMode, stepLap, tyreModel, tyreWearPct }
 import type { Compound, DriveMode, RaceState } from '../../engine/types';
 import { useGame } from '../../store/game';
 import { useCareer } from '../App';
+import TeamOrdersPanel from '../components/TeamOrdersPanel';
 import TrackMap, { type MapCar } from '../components/TrackMap';
 import { Panel, TeamDot, Tyre } from '../components/ui';
 
@@ -145,11 +146,12 @@ export default function RaceLive({ race, onFinish }: { race: RaceState; onFinish
               );
             })}
           </div>
+          <TeamOrdersPanel race={race} />
           <div className="panel p-2"><TrackMap seed={track.seed} trackId={track.id} cars={mapCars} sc={race.red ? 'RED' : race.sc?.type} className="w-full max-h-[340px]" /></div>
           <Panel title="Direção de prova">
             <ul className="space-y-1 max-h-64 overflow-y-auto text-sm">
               {[...race.events].reverse().slice(0, 60).map((e, i) => (
-                <li key={i} className={`flex gap-2 ${e.player ? 'text-white font-semibold' : 'text-muted'}`}>
+                <li key={i} className={`flex gap-2 ${e.type === 'radio' ? 'text-[#64b5ff] font-semibold' : e.player ? 'text-white font-semibold' : 'text-muted'}`}>
                   <span className="num text-xs w-8 shrink-0 pt-0.5">V{e.lap}</span>
                   <span>{e.type === 'red' ? '🟥 ' : e.type === 'sc' || e.type === 'vsc' ? '🟨 ' : e.type === 'dnf' ? '🛑 ' : e.type === 'crash' ? '💥 ' : e.type === 'pit' ? '🔧 ' : e.type === 'penalty' ? '⚖️ ' : e.type === 'weather' ? '🌧️ ' : e.type === 'overtake' ? '↗ ' : e.type === 'flag' ? '🏁 ' : ''}{e.text}</span>
                 </li>
