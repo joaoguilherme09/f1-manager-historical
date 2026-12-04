@@ -1,7 +1,7 @@
 import { DRIVERS } from '../data/drivers';
 import { ratingsOf } from './people';
 import { Rng, clamp } from './rng';
-import type { CarRun, Career, RaceState, TeamOrders } from './types';
+import type { CarRun, Career, Compound, RaceState, TeamOrders } from './types';
 
 // Ordens de equipe do jogador. Todas são opcionais e nenhuma é garantida:
 // o piloto pode desobedecer conforme a moral, o ritmo e o momento da corrida.
@@ -184,4 +184,32 @@ export function applySwap(career: Career, race: RaceState, still: CarRun[], newC
     radio(race, `📻 Engenheiro: "Não deu para inverter ${last(y)} e ${last(mate.d)} — mantenham as posições."`);
     o.swap = null;
   }
+}
+
+export interface PitCall { c: CarRun; target: Compound; manual: boolean; delay?: number }
+
+function urgentStop(race: RaceState, c: CarRun) {
+  const dry = c.tyre === 'S' || c.tyre === 'M' || c.tyre === 'H';
+  return c.damage >= 0.3 || (dry && race.wetness >= 0.15) || (!dry && race.wetness < 0.13);
+}
+
+/**
+ * Prioridade de box: se os dois carros do jogador forem parar na mesma volta,
+ * o piloto prioritário entra primeiro. O outro fica mais uma volta na pista;
+ * se a parada dele for urgente ou pedida manualmente, ele para logo atrás e
+ * espera o companheiro sair (parada dupla, alguns segundos a mais).
+ */
+export function resolvePitPriority(race: RaceState, calls: PitCall[], rng: Rng): PitCall[] {
+  const prio = race.orders?.pitPriority;
+  const p = calls.find((x) => x.c.d === prio && x.c.k.player);
+  const other = p && calls.find((x) => x.c.k.player && x.c.t === p.c.t && x.c.d !== p.c.d);
+  if (!p || !other) return calls;
+  const rest = calls.filter((x) => x !== p && x !== other);
+  if (!other.manual && !urgentStop(race, other.c)) {
+    radio(race, `📻 Box: "${first(other.c.d)}, fique fora! Box para ${first(p.c.d)} primeiro."`);
+    return [p, ...rest];
+  }
+  other.delay = rng.range(2.5, 4.5);
+  radio(race, `📻 Box: "Parada dupla! ${first(p.c.d)} primeiro, ${first(other.c.d)} espera atrás."`);
+  return [p, other, ...rest];
 }

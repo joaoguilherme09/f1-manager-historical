@@ -3,7 +3,7 @@ import { getRegs } from '../data/regulations';
 import { getTrack } from '../data/tracks';
 import { computeAttrs, staffRating, trackScore } from './car';
 import { ratingsOf } from './people';
-import { applySwap, holdBlocks } from './teamOrders';
+import { applySwap, holdBlocks, resolvePitPriority, type PitCall } from './teamOrders';
 import { Rng, clamp, round1 } from './rng';
 import type { CarRun, Career, Compound, DriveMode, PracticeState, RaceEntryResult, RaceEvent, RaceState, Regulations, TrackDef } from './types';
 
@@ -236,12 +236,22 @@ export function stepLap(career: Career, race: RaceState) {
 
   // --- decisões de box ---
   const redRestart = !!race.red;
+  // com prioridade de box definida, as paradas da volta são resolvidas juntas
+  const priority = !!race.orders?.pitPriority && !redRestart;
+  const calls: PitCall[] = [];
   for (const c of running) {
     c.inPitThisLap = false;
     let target: Compound | null = null;
+    const manual = !!c.pitRequest;
     if (c.pitRequest) { target = c.pitRequest; c.pitRequest = null; }
     else if (c.auto) target = autoPit(race, c, regs, track, tm, rng, left);
-    if (target) doPit(career, race, c, target, regs, track, rng, sc?.type ?? null, redRestart);
+    if (!target) continue;
+    if (priority) calls.push({ c, target, manual });
+    else doPit(career, race, c, target, regs, track, rng, sc?.type ?? null, redRestart);
+  }
+  for (const call of priority ? resolvePitPriority(race, calls, rng) : []) {
+    doPit(career, race, call.c, call.target, regs, track, rng, sc?.type ?? null);
+    if (call.delay) call.c.lastLap += call.delay;
   }
   if (redRestart) { race.red = null; pushEv(race, lap, 'sc', 'Corrida retomada: relargada atrás do Safety Car.'); }
 
