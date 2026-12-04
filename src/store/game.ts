@@ -6,7 +6,7 @@ import { cloudSave, getCloudCode, saveLocal } from './persist';
 
 export type Screen =
   | 'home' | 'new' | 'load' | 'hq' | 'weekend' | 'drivers' | 'staff' | 'car' | 'facilities' | 'finance'
-  | 'market' | 'calendar' | 'standings' | 'history' | 'news' | 'settings' | 'season';
+  | 'market' | 'calendar' | 'standings' | 'history' | 'news' | 'settings' | 'season' | 'lineups';
 
 export type SyncStatus = 'idle' | 'saving' | 'saved' | 'local' | 'error';
 
