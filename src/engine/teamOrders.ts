@@ -140,3 +140,48 @@ export function holdBlocks(career: Career, race: RaceState, x: CarRun, a: CarRun
   morale(career, a.d, -3);
   return false;
 }
+
+/**
+ * Troca de posições: quando o piloto que deve ceder está logo à frente do
+ * companheiro (até 3s), ele tira o pé e perde alguns décimos. Pode recusar;
+ * após duas recusas ou o prazo acabar, a ordem é cancelada.
+ * Reordena `still` (carros na pista, ordenados pelo tempo) e ajusta newCum.
+ */
+export function applySwap(career: Career, race: RaceState, still: CarRun[], newCum: Map<string, number>, rng: Rng, neutralized: boolean) {
+  const o = race.orders;
+  if (!o?.swap) return;
+  const y = o.swap.yield;
+  const mate = mateOf(race, y);
+  const yi = still.findIndex((c) => c.d === y), bi = mate ? still.findIndex((c) => c.d === mate.d) : -1;
+  if (!mate || yi < 0 || bi < 0) { o.swap = null; return; }
+  if (bi < yi) {
+    radio(race, `📻 ${first(mate.d)} já está à frente de ${first(y)}. Troca concluída.`);
+    o.swap = null;
+    return;
+  }
+  if (neutralized) return; // sem trocas com SC/VSC: espera a bandeira verde
+  const gap = newCum.get(mate.d)! - newCum.get(y)!;
+  if (bi === yi + 1 && gap < 3) {
+    if (rng.chance(obeyChance(career, race, y, mate.d))) {
+      const lead = newCum.get(y)!;
+      newCum.set(mate.d, Math.min(newCum.get(mate.d)!, lead - 0.1));
+      newCum.set(y, lead + rng.range(0.4, 0.9));
+      still.sort((a, b) => newCum.get(a.d)! - newCum.get(b.d)!);
+      radio(race, `📻 ${first(y)}: "Entendido." — ${last(y)} abre passagem e ${last(mate.d)} assume a posição.`);
+      morale(career, y, -3);
+      morale(career, mate.d, 1);
+      o.swap = null;
+      return;
+    }
+    o.swap.refusals++;
+    radio(race, o.swap.refusals >= 2
+      ? `📻 ${first(y)} se recusa outra vez a ceder a posição. A equipe desiste da troca.`
+      : `📻 ${first(y)}: "Por quê? Eu também estou rápido!" — ${last(y)} não abre passagem.`);
+    if (o.swap.refusals >= 2) { morale(career, y, -2); morale(career, mate.d, -3); o.swap = null; return; }
+  }
+  o.swap.lapsLeft--;
+  if (o.swap && o.swap.lapsLeft <= 0) {
+    radio(race, `📻 Engenheiro: "Não deu para inverter ${last(y)} e ${last(mate.d)} — mantenham as posições."`);
+    o.swap = null;
+  }
+}

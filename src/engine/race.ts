@@ -3,7 +3,7 @@ import { getRegs } from '../data/regulations';
 import { getTrack } from '../data/tracks';
 import { computeAttrs, staffRating, trackScore } from './car';
 import { ratingsOf } from './people';
-import { holdBlocks } from './teamOrders';
+import { applySwap, holdBlocks } from './teamOrders';
 import { Rng, clamp, round1 } from './rng';
 import type { CarRun, Career, Compound, DriveMode, PracticeState, RaceEntryResult, RaceEvent, RaceState, Regulations, TrackDef } from './types';
 
@@ -336,6 +336,7 @@ export function stepLap(career: Career, race: RaceState) {
   }
   const still = resolved.filter((c) => c.status === 'run');
   still.sort((a, b) => newCum.get(a.d)! - newCum.get(b.d)!);
+  applySwap(career, race, still, newCum, rng, !!sc);
 
   // Safety car comprime o pelotão
   if (sc && sc.type === 'SC') {
