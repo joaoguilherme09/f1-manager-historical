@@ -23,6 +23,7 @@ export default function NewCareer() {
   const [custom, setCustom] = useState<CustomDriverInput | null>(null);
   const [customOpen, setCustomOpen] = useState(false);
   const [used, setUsed] = useState<string[]>([]);
+  const [alt, setAlt] = useState(false);
   useEffect(() => {
     (async () => {
       const l = (await listLocal()).map((m) => m.slot);
@@ -40,7 +41,8 @@ export default function NewCareer() {
   const start = () => {
     const slot = SLOTS.find((s) => !used.includes(s));
     if (!slot) { toast('Sem espaço livre: apague uma carreira.', 'err'); return; }
-    newCareer({ name: name.trim() || `Carreira ${sel!.name} ${year}`, year, teamId: team!, difficulty, simMode, slot, customDriver: custom });
+    newCareer({ name: name.trim() || `Carreira ${sel!.name} ${year}`, year, teamId: team!, difficulty, simMode, slot, customDriver: custom, alt });
+    if (alt) setScreen('lineups');
   };
 
   return (
@@ -143,6 +145,16 @@ export default function NewCareer() {
               <div className="grid grid-cols-2 gap-2">
                 {([['hibrido', 'Híbrida ★', 'Acompanhe a corrida volta a volta e tome as decisões-chave (box, pneus, ritmo, SC, chuva).'], ['rapido', 'Rápida', 'Resultado instantâneo; o engenheiro decide a estratégia.']] as const).map(([id, l, d]) => (
                   <button key={id} onClick={() => setSimMode(id)} className={`rounded-lg p-3 text-left border ${simMode === id ? 'border-accent bg-accent/10' : 'border-line bg-panel2'}`}>
+                    <div className="font-bold text-sm">{l}</div><div className="text-[11px] text-muted">{d}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <div className="text-sm text-muted mb-1">Tipo de carreira</div>
+              <div className="grid grid-cols-2 gap-2">
+                {([[false, 'Principal ★', `Temporada ${year} com as duplas históricas.`], [true, 'Alternativa', 'Universo paralelo: monte livremente as duplas de pilotos de todas as equipes antes do primeiro GP.']] as const).map(([id, l, d]) => (
+                  <button key={l} onClick={() => setAlt(id)} className={`rounded-lg p-3 text-left border ${alt === id ? 'border-accent bg-accent/10' : 'border-line bg-panel2'}`}>
                     <div className="font-bold text-sm">{l}</div><div className="text-[11px] text-muted">{d}</div>
                   </button>
                 ))}
