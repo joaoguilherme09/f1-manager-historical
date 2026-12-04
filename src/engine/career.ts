@@ -102,14 +102,14 @@ function bestFreeAgent(career: Career, budget: number, exclude: Set<string>): st
 }
 
 // ---------- Criação ----------
-export interface NewCareerOpts { name: string; year: number; teamId: string; difficulty: Difficulty; simMode: SimMode; slot: string; customDriver?: CustomDriverInput | null }
+export interface NewCareerOpts { name: string; year: number; teamId: string; difficulty: Difficulty; simMode: SimMode; slot: string; customDriver?: CustomDriverInput | null; alt?: boolean }
 
 export function createCareer(o: NewCareerOpts): Career {
   const seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
   const rng = new Rng(seed);
   const def = SEASONS[o.year];
   const career: Career = {
-    version: SAVE_VERSION, id: rng.id('c'), slot: o.slot, name: o.name || 'Minha carreira', createdAt: Date.now(), updatedAt: Date.now(),
+    version: SAVE_VERSION, save: { kind: o.alt ? 'alt' : 'main' }, id: rng.id('c'), slot: o.slot, name: o.name || 'Minha carreira', createdAt: Date.now(), updatedAt: Date.now(),
     difficulty: o.difficulty, simMode: o.simMode, autoPause: true, playerTeamId: o.teamId, startYear: o.year, year: o.year, rng: 0,
     teams: {}, teamOrder: def.teams.map((t) => t.id), drivers: {}, staff: {}, calendar: def.calendar, round: 0, results: [], weekend: null,
     history: [], news: [], phase: 'season', board: { objective: 5, satisfaction: 60, warnings: 0 },
