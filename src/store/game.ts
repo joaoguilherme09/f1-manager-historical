@@ -2,7 +2,8 @@ import { create } from 'zustand';
 import { registerCustomDrivers } from '../data/drivers';
 import { SAVE_VERSION, createCareer, type NewCareerOpts } from '../engine/career';
 import type { Career } from '../engine/types';
-import { cloudSave, getCloudCode, saveLocal } from './persist';
+import { cloneCareer, renameCareer } from '../engine/saves';
+import { SLOTS, cloudSave, getCloudCode, saveLocal, storeCareer, usedSlots } from './persist';
 
 export type Screen =
   | 'home' | 'new' | 'load' | 'hq' | 'weekend' | 'drivers' | 'staff' | 'car' | 'facilities' | 'finance'
@@ -32,6 +33,10 @@ interface GameState {
   quit: () => void;
   toast: (text: string, kind?: Toast['kind']) => void;
   setCloudCode: (c: string) => void;
+  /** Cria uma carreira alternativa a partir de `src` (o original não é alterado). */
+  duplicateCareer: (src: Career, name?: string) => Promise<Career>;
+  /** Renomeia um save que não está aberto (o aberto é renomeado via mutate). */
+  renameStored: (c: Career, name: string) => Promise<void>;
 }
 
 let localTimer: ReturnType<typeof setTimeout> | null = null;
@@ -81,6 +86,20 @@ export const useGame = create<GameState>((setState, getState) => ({
     setTimeout(() => setState({ toasts: getState().toasts.filter((t) => t.id !== id) }), 4200);
   },
   setCloudCode: (cloudCode) => setState({ cloudCode }),
+  duplicateCareer: async (src, name) => {
+    const code = getState().cloudCode;
+    const used = await usedSlots(code);
+    const slot = SLOTS.find((s) => !used.includes(s));
+    if (!slot) throw new Error(`Os ${SLOTS.length} espaços estão ocupados — apague uma carreira antes de duplicar.`);
+    const copy = cloneCareer(src, slot, name);
+    await storeCareer(code, copy);
+    return copy;
+  },
+  renameStored: async (c, name) => {
+    const err = renameCareer(c, name);
+    if (err) throw new Error(err);
+    await storeCareer(getState().cloudCode, c);
+  },
 }));
 
 function scheduleSave(getState: () => GameState) {

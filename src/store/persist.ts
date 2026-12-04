@@ -87,3 +87,18 @@ export async function cloudList(code: string): Promise<SlotMeta[]> { return (awa
 export async function cloudLoad(code: string, slot: string): Promise<Career> { return (await api('GET', { code, slot })).data; }
 export async function cloudSave(code: string, c: Career) { return api('PUT', {}, { code, slot: c.slot, meta: metaOf(c), data: c }); }
 export async function cloudDelete(code: string, slot: string) { return api('DELETE', { code, slot }); }
+
+// --- Saves paralelos ---
+/** Espaços ocupados neste aparelho ou na nuvem. */
+export async function usedSlots(code: string): Promise<string[]> {
+  const l = (await listLocal()).map((m) => m.slot);
+  let c: string[] = [];
+  try { c = (await cloudList(code)).map((m) => m.slot); } catch { /* offline */ }
+  return [...new Set([...l, ...c])];
+}
+
+/** Grava a carreira no aparelho e tenta enviar para a nuvem. */
+export async function storeCareer(code: string, c: Career) {
+  await saveLocal(c);
+  try { await cloudSave(code, c); } catch { /* fica só no aparelho */ }
+}
