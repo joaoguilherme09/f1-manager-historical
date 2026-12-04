@@ -394,6 +394,7 @@ export function startNextSeason(career: Career, newTeamId?: string) {
   career.teamOrder = def.teams.map((t) => t.id);
 
   // ---- pilotos ----
+  const keepLineups = career.save?.kind === 'alt' && !!career.save.keepLineups;
   const reserved = new Set<string>();
   const createdAt = new Map<string, string>(); // pilotos criados ligados a equipes da IA
   for (const st of Object.values(career.drivers)) {
@@ -413,6 +414,9 @@ export function startNextSeason(career: Career, newTeamId?: string) {
         st.reserveOf = null;
       }
     } else if (st.teamId === pt && st.contractEnd >= Y && teams[pt]) reserved.add(st.id);
+    else if (keepLineups && st.teamId && st.teamId !== pt && teams[st.teamId] && isEligible(DRIVERS[st.id], Y)) {
+      st.contractEnd = Math.max(st.contractEnd, Y); // carreira alternativa: a dupla personalizada continua
+    }
     else if (st.teamId === pt && st.contractEnd < Y) {
       news(career, 'market', `${DRIVERS[st.id].name} deixou a equipe ao fim do contrato.`);
       st.teamId = null;
@@ -428,6 +432,7 @@ export function startNextSeason(career: Career, newTeamId?: string) {
   const aiTeams = def.teams.filter((t) => t.id !== pt).sort((a, b) => b.prestige - a.prestige);
   for (const t of aiTeams) {
     for (const h of t.drivers) {
+      if (teamDrivers(career, t.id).length >= 2) break; // dupla mantida (carreira alternativa)
       const st = ensureDriverState(career, h);
       if (reserved.has(h) || st.teamId) continue;
       seatDriver(career, h, t.id, historicalContractEnd(h, t.id, Y));
