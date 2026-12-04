@@ -440,7 +440,7 @@ export function startNextSeason(career: Career, newTeamId?: string) {
   }
   // piloto criado em equipe da IA: vira titular se superar o pior da dupla; senão, segue como reserva
   for (const [d, t] of createdAt) {
-    if (!isEligible(DRIVERS[d], Y)) continue;
+    if (!isEligible(DRIVERS[d], Y) || career.drivers[d].teamId === t) continue; // já mantido como titular
     const seats = teamDrivers(career, t).sort((a, b) => ratingsOf(career, a).overall - ratingsOf(career, b).overall);
     if (seats.length < 2 || ratingsOf(career, d).overall > ratingsOf(career, seats[0]).overall) {
       if (seats.length >= 2) career.drivers[seats[0]].teamId = null;
