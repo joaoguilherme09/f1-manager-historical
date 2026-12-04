@@ -132,7 +132,7 @@ export function holdBlocks(career: Career, race: RaceState, x: CarRun, a: CarRun
   const o = race.orders;
   if (!o || o.fight !== 'hold' || !x.k.player || x.t !== a.t) return false;
   if (o.swap?.yield === a.d || o.rebel === x.d) return false;
-  const pDisobey = (1 - obeyChance(career, race, x.d, a.d)) * 0.25;
+  const pDisobey = (1 - obeyChance(career, race, x.d, a.d)) * 0.08;
   if (!rng.chance(pDisobey)) return true;
   o.rebel = x.d;
   radio(race, `📻 ${first(x.d)}: "Ele está lento demais, eu vou passar!" — ${last(x.d)} ignora a ordem de manter posição.`);
