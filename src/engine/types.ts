@@ -302,9 +302,21 @@ export interface CarRun {
 
 export interface RaceEvent {
   lap: number;
-  type: 'info' | 'sc' | 'vsc' | 'red' | 'crash' | 'dnf' | 'pit' | 'overtake' | 'penalty' | 'weather' | 'flag' | 'fl';
+  type: 'info' | 'sc' | 'vsc' | 'red' | 'crash' | 'dnf' | 'pit' | 'overtake' | 'penalty' | 'weather' | 'flag' | 'fl' | 'radio';
   text: string;
   player?: boolean;
+}
+
+/** Ordens de equipe do jogador durante a corrida (todas opcionais). */
+export interface TeamOrders {
+  /** 'hold': os dois pilotos mantêm as posições e não atacam um ao outro. */
+  fight: 'free' | 'hold';
+  /** Piloto que deve abrir passagem para o companheiro (logo atrás dele). */
+  swap: { yield: string; lapsLeft: number; refusals: number } | null;
+  /** Piloto com prioridade nas paradas: o outro não para na mesma volta. */
+  pitPriority: string | null;
+  /** Piloto que segura os rivais para proteger o companheiro à frente. */
+  defend: { helper: string; lapsLeft: number } | null;
 }
 
 export interface RaceState {
@@ -332,6 +344,10 @@ export interface RaceState {
   leaderLapTime: number;
   pitLoss: number;
   rainPlan: { start: number; end: number; peak: number } | null;
+  /** Ordens de equipe do jogador (ausente em corridas antigas). */
+  orders?: TeamOrders;
+  /** Última volta em que o rádio comentou a disputa entre companheiros. */
+  radioLap?: number;
 }
 
 export interface TransferTalk {
@@ -347,8 +363,22 @@ export interface TransferTalk {
   log: { by: 'you' | 'team'; fee: number; text: string }[];
 }
 
+/** Identificação do save: principal ou carreira alternativa (universo paralelo). */
+export interface SaveInfo {
+  kind: 'main' | 'alt';
+  /** id e nome da carreira de origem, quando duplicada. */
+  parentId?: string;
+  parentName?: string;
+  /** Mantém as escalações personalizadas na virada de temporada. */
+  keepLineups?: boolean;
+  /** Número de alterações de escalação feitas neste save. */
+  edits?: number;
+}
+
 export interface Career {
   version: number;
+  /** Ausente em saves antigos: tratado como save principal. */
+  save?: SaveInfo;
   id: string;
   slot: string;
   name: string;
