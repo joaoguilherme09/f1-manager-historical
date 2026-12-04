@@ -3,7 +3,7 @@ import { getRegs } from '../data/regulations';
 import { getTrack } from '../data/tracks';
 import { computeAttrs, staffRating, trackScore } from './car';
 import { ratingsOf } from './people';
-import { applySwap, defendFactor, defendLapCost, holdBlocks, resolvePitPriority, teammateRadio, tickDefend, tidyOrders, type PitCall } from './teamOrders';
+import { applySwap, defendFactor, defendLapCost, holdBlocks, resolvePitPriority, swapLapCost, teammateRadio, tickDefend, tidyOrders, type PitCall } from './teamOrders';
 import { Rng, clamp, round1 } from './rng';
 import type { CarRun, Career, Compound, DriveMode, PracticeState, RaceEntryResult, RaceEvent, RaceState, Regulations, TrackDef } from './types';
 
@@ -268,7 +268,7 @@ export function stepLap(career: Career, race: RaceState) {
     t += base * 0.1 * race.wetness - (c.k.wet - 85) * 0.012 * race.wetness * (base / 90);
     t += c.mode === 'push' ? -0.22 : c.mode === 'save' ? 0.35 : 0;
     t += c.damage;
-    t += defendLapCost(race, c);
+    t += defendLapCost(race, c) + swapLapCost(race, c);
     if (lap === 1) t += base * 0.04 + rng.normal(0, 0.35) - (c.k.rc - 85) * 0.02;
     t += rng.normal(0, 0.12 + (100 - c.k.cons) * 0.01);
     // combustível

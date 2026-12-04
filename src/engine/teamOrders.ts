@@ -6,7 +6,7 @@ import type { CarRun, Career, Compound, RaceState, TeamOrders } from './types';
 // Ordens de equipe do jogador. Todas são opcionais e nenhuma é garantida:
 // o piloto pode desobedecer conforme a moral, o ritmo e o momento da corrida.
 
-export const SWAP_LAPS = 4;
+export const SWAP_LAPS = 5;
 export const DEFEND_LAPS = 6;
 
 const last = (d: string) => DRIVERS[d]?.name.split(' ').slice(-1)[0] ?? d;
@@ -142,6 +142,19 @@ export function holdBlocks(career: Career, race: RaceState, x: CarRun, a: CarRun
 }
 
 /**
+ * Quem deve ceder e está à frente do companheiro, mas longe dele, tira o pé
+ * para deixá-lo encostar (gap medido no início da volta).
+ */
+export function swapLapCost(race: RaceState, c: CarRun) {
+  const o = race.orders;
+  if (!o?.swap || o.swap.yield !== c.d || race.sc) return 0;
+  const mate = mateOf(race, c.d);
+  if (!mate || mate.status !== 'run' || race.order.indexOf(mate.d) !== race.order.indexOf(c.d) + 1) return 0;
+  const gap = mate.cum - c.cum;
+  return gap > 2.5 ? Math.min(2, (gap - 2) * 0.6) : 0;
+}
+
+/**
  * Troca de posições: quando o piloto que deve ceder está logo à frente do
  * companheiro (até 3s), ele tira o pé e perde alguns décimos. Pode recusar;
  * após duas recusas ou o prazo acabar, a ordem é cancelada.
@@ -167,10 +180,12 @@ export function applySwap(career: Career, race: RaceState, still: CarRun[], newC
       newCum.set(mate.d, Math.min(newCum.get(mate.d)!, lead - 0.1));
       newCum.set(y, lead + rng.range(0.4, 0.9));
       still.sort((a, b) => newCum.get(a.d)! - newCum.get(b.d)!);
-      radio(race, `📻 ${first(y)}: "Entendido." — ${last(y)} abre passagem e ${last(mate.d)} assume a posição.`);
+      radio(race, `📻 ${first(y)}: "Entendido." — ${last(y)} abre passagem e ${last(mate.d)} assume a posição. Equipe: "Agora mantenham as posições."`);
       morale(career, y, -3);
       morale(career, mate.d, 1);
       o.swap = null;
+      o.fight = 'hold'; // quem cedeu não pode devolver a ultrapassagem
+      o.rebel = null;
       return;
     }
     o.swap.refusals++;
@@ -224,12 +239,12 @@ export function defending(race: RaceState, d: string) {
 
 /** Linhas defensivas custam tempo ao escudeiro. */
 export function defendLapCost(race: RaceState, c: CarRun) {
-  return defending(race, c.d) ? 0.15 : 0;
+  return defending(race, c.d) ? 0.2 : 0;
 }
 
 /** Multiplicador da chance de um rival (x) passar o carro a. */
 export function defendFactor(race: RaceState, x: CarRun, a: CarRun) {
-  return x.t !== a.t && defending(race, a.d) ? 0.6 : 1;
+  return x.t !== a.t && defending(race, a.d) ? 0.45 : 1;
 }
 
 /** Fim da volta: conta o prazo da defesa e avisa quando acaba ou perde o efeito. */
