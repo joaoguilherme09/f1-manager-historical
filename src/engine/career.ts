@@ -66,7 +66,7 @@ function setObjective(career: Career) {
   career.board.objective = clamp(d === 'facil' ? exp + 1 : d === 'dificil' ? exp - 1 : exp, 1, career.teamOrder.length);
 }
 
-function seatDriver(career: Career, d: string, teamId: string, endYear: number) {
+export function seatDriver(career: Career, d: string, teamId: string, endYear: number) {
   const st = ensureDriverState(career, d);
   st.reserveOf = null;
   const r = driverRatings(DRIVERS[d], career.year, st.form);
@@ -102,14 +102,14 @@ function bestFreeAgent(career: Career, budget: number, exclude: Set<string>): st
 }
 
 // ---------- Criação ----------
-export interface NewCareerOpts { name: string; year: number; teamId: string; difficulty: Difficulty; simMode: SimMode; slot: string; customDriver?: CustomDriverInput | null }
+export interface NewCareerOpts { name: string; year: number; teamId: string; difficulty: Difficulty; simMode: SimMode; slot: string; customDriver?: CustomDriverInput | null; alt?: boolean }
 
 export function createCareer(o: NewCareerOpts): Career {
   const seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
   const rng = new Rng(seed);
   const def = SEASONS[o.year];
   const career: Career = {
-    version: SAVE_VERSION, id: rng.id('c'), slot: o.slot, name: o.name || 'Minha carreira', createdAt: Date.now(), updatedAt: Date.now(),
+    version: SAVE_VERSION, save: { kind: o.alt ? 'alt' : 'main' }, id: rng.id('c'), slot: o.slot, name: o.name || 'Minha carreira', createdAt: Date.now(), updatedAt: Date.now(),
     difficulty: o.difficulty, simMode: o.simMode, autoPause: true, playerTeamId: o.teamId, startYear: o.year, year: o.year, rng: 0,
     teams: {}, teamOrder: def.teams.map((t) => t.id), drivers: {}, staff: {}, calendar: def.calendar, round: 0, results: [], weekend: null,
     history: [], news: [], phase: 'season', board: { objective: 5, satisfaction: 60, warnings: 0 },
@@ -394,6 +394,7 @@ export function startNextSeason(career: Career, newTeamId?: string) {
   career.teamOrder = def.teams.map((t) => t.id);
 
   // ---- pilotos ----
+  const keepLineups = career.save?.kind === 'alt' && !!career.save.keepLineups;
   const reserved = new Set<string>();
   const createdAt = new Map<string, string>(); // pilotos criados ligados a equipes da IA
   for (const st of Object.values(career.drivers)) {
@@ -413,6 +414,9 @@ export function startNextSeason(career: Career, newTeamId?: string) {
         st.reserveOf = null;
       }
     } else if (st.teamId === pt && st.contractEnd >= Y && teams[pt]) reserved.add(st.id);
+    else if (keepLineups && st.teamId && st.teamId !== pt && teams[st.teamId] && isEligible(DRIVERS[st.id], Y)) {
+      st.contractEnd = Math.max(st.contractEnd, Y); // carreira alternativa: a dupla personalizada continua
+    }
     else if (st.teamId === pt && st.contractEnd < Y) {
       news(career, 'market', `${DRIVERS[st.id].name} deixou a equipe ao fim do contrato.`);
       st.teamId = null;
@@ -428,6 +432,7 @@ export function startNextSeason(career: Career, newTeamId?: string) {
   const aiTeams = def.teams.filter((t) => t.id !== pt).sort((a, b) => b.prestige - a.prestige);
   for (const t of aiTeams) {
     for (const h of t.drivers) {
+      if (teamDrivers(career, t.id).length >= 2) break; // dupla mantida (carreira alternativa)
       const st = ensureDriverState(career, h);
       if (reserved.has(h) || st.teamId) continue;
       seatDriver(career, h, t.id, historicalContractEnd(h, t.id, Y));
@@ -435,7 +440,7 @@ export function startNextSeason(career: Career, newTeamId?: string) {
   }
   // piloto criado em equipe da IA: vira titular se superar o pior da dupla; senão, segue como reserva
   for (const [d, t] of createdAt) {
-    if (!isEligible(DRIVERS[d], Y)) continue;
+    if (!isEligible(DRIVERS[d], Y) || career.drivers[d].teamId === t) continue; // já mantido como titular
     const seats = teamDrivers(career, t).sort((a, b) => ratingsOf(career, a).overall - ratingsOf(career, b).overall);
     if (seats.length < 2 || ratingsOf(career, d).overall > ratingsOf(career, seats[0]).overall) {
       if (seats.length >= 2) career.drivers[seats[0]].teamId = null;

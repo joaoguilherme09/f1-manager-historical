@@ -17,6 +17,7 @@ import History from './screens/History';
 import News from './screens/News';
 import Settings from './screens/Settings';
 import SeasonEnd from './screens/SeasonEnd';
+import Lineups from './screens/Lineups';
 
 export function useCareer() {
   useGame((s) => s.rev);
@@ -32,6 +33,7 @@ const NAV: { id: Screen; label: string; icon: string }[] = [
   { id: 'facilities', label: 'Instalações', icon: '🏭' },
   { id: 'finance', label: 'Finanças', icon: '💰' },
   { id: 'market', label: 'Mercado', icon: '🤝' },
+  { id: 'lineups', label: 'Personalizar equipes', icon: '🔀' },
   { id: 'calendar', label: 'Calendário', icon: '📅' },
   { id: 'standings', label: 'Campeonatos', icon: '🏆' },
   { id: 'history', label: 'Histórico', icon: '📜' },
@@ -99,7 +101,7 @@ function Shell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-3 px-3 sm:px-5 h-14">
             <TeamDot color={team.color} color2={team.color2} size={16} />
             <div className="min-w-0 flex-1">
-              <div className="font-bold leading-tight truncate">{team.name}</div>
+              <div className="font-bold leading-tight truncate flex items-center gap-2"><span className="truncate">{team.name}</span>{career.save?.kind === 'alt' && <span className="chip bg-[#bf5af2]/20 text-[#d4a5ff] text-[10px] shrink-0" title={career.save.parentName ? `Criada a partir de "${career.save.parentName}"` : 'Carreira alternativa'}>ALTERNATIVA</span>}</div>
               <div className="text-[11px] text-muted leading-tight truncate">
                 {career.year} · {career.phase === 'season' ? `Etapa ${Math.min(career.round + 1, career.calendar.length)}/${career.calendar.length}${ev ? ` · ${ev.gp}` : ''}` : 'Fim de temporada'}
               </div>
@@ -162,6 +164,7 @@ export default function App() {
       case 'news': return <News />;
       case 'settings': return <Settings />;
       case 'season': return <SeasonEnd />;
+      case 'lineups': return <Lineups />;
       default: return <HQ />;
     }
   })();

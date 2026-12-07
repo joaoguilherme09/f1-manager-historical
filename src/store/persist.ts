@@ -12,15 +12,19 @@ export interface SlotMeta {
   difficulty: string;
   updatedAt: number;
   phase: string;
+  /** 'main' = carreira principal; 'alt' = carreira alternativa (ausente em saves antigos). */
+  kind?: 'main' | 'alt';
+  parentName?: string;
 }
 
-export const SLOTS = ['slot1', 'slot2', 'slot3', 'slot4', 'slot5'];
+export const SLOTS = Array.from({ length: 10 }, (_, i) => `slot${i + 1}`);
 
 export function metaOf(c: Career): SlotMeta {
   const t = c.teams[c.playerTeamId];
   return {
     slot: c.slot, name: c.name, team: t?.name ?? '', teamColor: t?.color ?? '#e10600', year: c.year, round: c.round,
     totalRounds: c.calendar.length, difficulty: c.difficulty, updatedAt: c.updatedAt, phase: c.phase,
+    kind: c.save?.kind ?? 'main', parentName: c.save?.parentName,
   };
 }
 
@@ -83,3 +87,18 @@ export async function cloudList(code: string): Promise<SlotMeta[]> { return (awa
 export async function cloudLoad(code: string, slot: string): Promise<Career> { return (await api('GET', { code, slot })).data; }
 export async function cloudSave(code: string, c: Career) { return api('PUT', {}, { code, slot: c.slot, meta: metaOf(c), data: c }); }
 export async function cloudDelete(code: string, slot: string) { return api('DELETE', { code, slot }); }
+
+// --- Saves paralelos ---
+/** Espaços ocupados neste aparelho ou na nuvem. */
+export async function usedSlots(code: string): Promise<string[]> {
+  const l = (await listLocal()).map((m) => m.slot);
+  let c: string[] = [];
+  try { c = (await cloudList(code)).map((m) => m.slot); } catch { /* offline */ }
+  return [...new Set([...l, ...c])];
+}
+
+/** Grava a carreira no aparelho e tenta enviar para a nuvem. */
+export async function storeCareer(code: string, c: Career) {
+  await saveLocal(c);
+  try { await cloudSave(code, c); } catch { /* fica só no aparelho */ }
+}

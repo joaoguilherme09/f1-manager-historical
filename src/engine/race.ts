@@ -3,6 +3,7 @@ import { getRegs } from '../data/regulations';
 import { getTrack } from '../data/tracks';
 import { computeAttrs, staffRating, trackScore } from './car';
 import { ratingsOf } from './people';
+import { applySwap, defendFactor, defendLapCost, holdBlocks, resolvePitPriority, swapLapCost, teammateRadio, tickDefend, tidyOrders, type PitCall } from './teamOrders';
 import { Rng, clamp, round1 } from './rng';
 import type { CarRun, Career, Compound, DriveMode, PracticeState, RaceEntryResult, RaceEvent, RaceState, Regulations, TrackDef } from './types';
 
@@ -235,12 +236,22 @@ export function stepLap(career: Career, race: RaceState) {
 
   // --- decisões de box ---
   const redRestart = !!race.red;
+  // com prioridade de box definida, as paradas da volta são resolvidas juntas
+  const priority = !!race.orders?.pitPriority && !redRestart;
+  const calls: PitCall[] = [];
   for (const c of running) {
     c.inPitThisLap = false;
     let target: Compound | null = null;
+    const manual = !!c.pitRequest;
     if (c.pitRequest) { target = c.pitRequest; c.pitRequest = null; }
     else if (c.auto) target = autoPit(race, c, regs, track, tm, rng, left);
-    if (target) doPit(career, race, c, target, regs, track, rng, sc?.type ?? null, redRestart);
+    if (!target) continue;
+    if (priority) calls.push({ c, target, manual });
+    else doPit(career, race, c, target, regs, track, rng, sc?.type ?? null, redRestart);
+  }
+  for (const call of priority ? resolvePitPriority(race, calls, rng) : []) {
+    doPit(career, race, call.c, call.target, regs, track, rng, sc?.type ?? null);
+    if (call.delay) call.c.lastLap += call.delay;
   }
   if (redRestart) { race.red = null; pushEv(race, lap, 'sc', 'Corrida retomada: relargada atrás do Safety Car.'); }
 
@@ -257,6 +268,7 @@ export function stepLap(career: Career, race: RaceState) {
     t += base * 0.1 * race.wetness - (c.k.wet - 85) * 0.012 * race.wetness * (base / 90);
     t += c.mode === 'push' ? -0.22 : c.mode === 'save' ? 0.35 : 0;
     t += c.damage;
+    t += defendLapCost(race, c) + swapLapCost(race, c);
     if (lap === 1) t += base * 0.04 + rng.normal(0, 0.35) - (c.k.rc - 85) * 0.02;
     t += rng.normal(0, 0.12 + (100 - c.k.cons) * 0.01);
     // combustível
@@ -310,12 +322,14 @@ export function stepLap(career: Career, race: RaceState) {
       if (a.inPitThisLap && !x.inPitThisLap) { idx--; continue; }
       if (sc || (x.inPitThisLap && a.inPitThisLap)) { newCum.set(x.d, ac + (sc ? 0.4 : 0.3)); break; }
       if (passes >= 2) { newCum.set(x.d, ac + rng.range(0.2, 0.5)); break; }
+      if (holdBlocks(career, race, x, a, rng)) { newCum.set(x.d, ac + rng.range(0.3, 0.6)); break; }
       const delta = ac - xc;
       let p = (0.12 + delta * 0.55) * (0.35 + track.overtaking * 1.1) * regs.overtakeMult;
       if (regs.drs && lap > 2 && (gapsBefore.get(x.d) ?? 9) < 1.0) p += 0.18 * track.overtaking + 0.06;
       if (regs.kers || regs.ers) p += 0.03;
       p += (x.k.rc - a.k.rc) * 0.008;
       p *= race.wetness > 0.3 ? 0.9 : 1;
+      p *= defendFactor(race, x, a);
       p = clamp(p, 0.02, 0.92);
       if (rng.chance(p)) {
         // risco de colisão
@@ -334,6 +348,7 @@ export function stepLap(career: Career, race: RaceState) {
   }
   const still = resolved.filter((c) => c.status === 'run');
   still.sort((a, b) => newCum.get(a.d)! - newCum.get(b.d)!);
+  applySwap(career, race, still, newCum, rng, !!sc);
 
   // Safety car comprime o pelotão
   if (sc && sc.type === 'SC') {
@@ -356,6 +371,7 @@ export function stepLap(career: Career, race: RaceState) {
   const dnfs = race.cars.filter((c) => c.status !== 'run').map((c) => c.d);
   race.order = [...still.map((c) => c.d), ...race.order.filter((d) => dnfs.includes(d))];
   still.forEach((c, i) => c.posHistory.push(i + 1));
+  tickDefend(race);
 
   // --- safety car ---
   if (race.sc) {
@@ -373,6 +389,9 @@ export function stepLap(career: Career, race: RaceState) {
     if (race.wetness >= 0.95 && race.rain > 0.65 && !race.events.some((e) => e.type === 'red' && e.text.includes('Chuva')) && rng.chance(0.25)) redFlag(career, race, still, 'rain', regs, track, rng, left);
     else if (pCrashRed && rng.chance(pCrashRed)) redFlag(career, race, still, 'crash', regs, track, rng, left);
   }
+
+  tidyOrders(race);
+  teammateRadio(career, race, !!race.sc || !!race.red);
 
   if (lap >= race.totalLaps || still.length === 0) {
     race.finished = true;

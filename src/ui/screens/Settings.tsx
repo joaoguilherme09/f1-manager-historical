@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import type { Career } from '../../engine/types';
 import { useGame } from '../../store/game';
 import { useCareer } from '../App';
 import { PageTitle, Panel } from '../components/ui';
@@ -6,6 +8,28 @@ export default function Settings() {
   const c = useCareer();
   const mutate = useGame((s) => s.mutate), saveNow = useGame((s) => s.saveNow), quit = useGame((s) => s.quit), toast = useGame((s) => s.toast);
   const code = useGame((s) => s.cloudCode), sync = useGame((s) => s.sync), syncMsg = useGame((s) => s.syncMsg);
+  const loadCareer = useGame((s) => s.loadCareer), setScreen = useGame((s) => s.setScreen);
+  const [altName, setAltName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [created, setCreated] = useState<Career | null>(null);
+  const isAlt = c.save?.kind === 'alt';
+  const duplicate = async () => {
+    setBusy(true);
+    try {
+      await saveNow();
+      const copy = await useGame.getState().duplicateCareer(c, altName || `${c.name} (alternativa)`);
+      setCreated(copy); setAltName('');
+      toast(`Carreira alternativa "${copy.name}" criada. Esta carreira não foi alterada.`, 'ok');
+    } catch (e) { toast((e as Error).message, 'err'); }
+    setBusy(false);
+  };
+  const openCopy = async () => {
+    if (!created) return;
+    await saveNow();
+    loadCareer(created);
+    setCreated(null);
+    setScreen('lineups');
+  };
   const exportSave = () => {
     const blob = new Blob([JSON.stringify(c)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -30,6 +54,23 @@ export default function Settings() {
             <button className="btn-ghost" onClick={exportSave}>Exportar backup (.json)</button>
             <button className="btn-ghost" onClick={quit}>Sair para o menu</button>
           </div>
+        </Panel>
+        <Panel title="Carreiras paralelas">
+          <p className="text-sm">Este save: {isAlt
+            ? <><span className="chip bg-[#bf5af2]/20 text-[#d4a5ff]">ALTERNATIVA</span>{c.save?.parentName && <span className="text-muted text-xs"> · criada a partir de "{c.save.parentName}"</span>}</>
+            : <span className="chip bg-[#30d158]/15 text-[#30d158]">PRINCIPAL</span>}</p>
+          <p className="text-sm text-muted mt-2">Duplique esta carreira para criar um universo alternativo: uma cópia independente onde você pode personalizar as duplas de pilotos de todas as equipes. Resultados, contratos e histórico de cada save seguem separados — nada do que acontecer na cópia muda esta carreira.</p>
+          <div className="flex flex-wrap gap-2 mt-3">
+            <input className="input flex-1 min-w-[180px]" maxLength={40} placeholder={`${c.name} (alternativa)`.slice(0, 40)} value={altName} onChange={(e) => setAltName(e.target.value)} />
+            <button className="btn-primary" disabled={busy} onClick={duplicate}>⧉ Duplicar</button>
+          </div>
+          {created && (
+            <div className="mt-3 p-3 bg-panel2 rounded-lg text-sm flex flex-wrap items-center gap-2">
+              <span className="flex-1">"{created.name}" está pronta.</span>
+              <button className="btn-primary btn-sm" onClick={openCopy}>Abrir e personalizar equipes</button>
+            </div>
+          )}
+          {isAlt && <button className="btn-ghost w-full mt-3" onClick={() => setScreen('lineups')}>🔀 Personalizar equipes deste save</button>}
         </Panel>
         <Panel title="Jogo">
           <label className="block text-sm mb-3">Nome da carreira
