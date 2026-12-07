@@ -204,7 +204,7 @@ export function applySwap(career: Career, race: RaceState, still: CarRun[], newC
 export interface PitCall { c: CarRun; target: Compound; manual: boolean; delay?: number }
 
 function urgentStop(race: RaceState, c: CarRun) {
-  const dry = c.tyre === 'S' || c.tyre === 'M' || c.tyre === 'H';
+  const dry = c.tyre === 'SS' || c.tyre === 'S' || c.tyre === 'M' || c.tyre === 'H';
   return c.damage >= 0.3 || (dry && race.wetness >= 0.15) || (!dry && race.wetness < 0.13);
 }
 
