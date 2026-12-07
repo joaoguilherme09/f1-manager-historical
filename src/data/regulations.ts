@@ -3,6 +3,10 @@ import type { Compound, EngineSupplier, Regulations } from '../engine/types';
 const P10 = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
 const N2 = { SS: 'Supermacio', S: 'Opção (macio)', M: 'Médio', H: 'Prime (duro)', I: 'Intermediário', W: 'Chuva' } as Record<Compound, string>;
 const N3 = { SS: 'Supermacio', S: 'Macio', M: 'Médio', H: 'Duro', I: 'Intermediário', W: 'Chuva' } as Record<Compound, string>;
+// 2011: gama completa da Pirelli (quatro secos + intermediário + chuva extrema)
+const N4 = { SS: 'Supermacio', S: 'Macio', M: 'Médio', H: 'Duro', I: 'Intermediário', W: 'Chuva extrema' } as Record<Compound, string>;
+// Marcações Pirelli 2011: supermacio vermelho, macio amarelo, médio branco, duro prata
+const C2011: Partial<Record<Compound, string>> = { SS: '#ff3b30', S: '#ffd60a', M: '#f2f2f2', H: '#9ea3ad' };
 
 const base = (year: number, o: Partial<Regulations>): Regulations => ({
   year,
