@@ -83,6 +83,8 @@ export interface Regulations {
   tyreSupplier: 'Bridgestone' | 'Pirelli';
   dryCompounds: Compound[];
   compoundNames: Record<Compound, string>;
+  /** Cores próprias da temporada (ex.: marcações Pirelli 2011); o que faltar usa as cores padrão. */
+  compoundColors?: Partial<Record<Compound, string>>;
   degMult: number;
   overtakeMult: number;
   dirtyAir: number;
