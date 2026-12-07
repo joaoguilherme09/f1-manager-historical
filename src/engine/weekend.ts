@@ -95,19 +95,21 @@ export function runQualiSession(career: Career, w: WeekendState, rng: Rng) {
   const wetBase = qualiWetness(w);
   const sessionIdx = q.session + 1;
   const wet = clamp(wetBase + (wetBase > 0 ? rng.normal(0, 0.08) : 0), 0, 1);
+  const softest = regs.dryCompounds[0]; // 'S' em todas as temporadas, exceto 2011 ('SS')
   const tyreFor = (d: string): Compound => {
     if (wet >= 0.7) return 'W';
     if (wet >= 0.16) return 'I';
     if (sessionIdx === 2) {
       if (career.drivers[d].teamId === career.playerTeamId) return q.q2Tyre;
       const strongTeam = career.teamOrder.indexOf(career.drivers[d].teamId!) < 3;
-      return strongTeam && regs.dryCompounds.includes('M') && rng.chance(0.35) ? 'M' : 'S';
+      // tática do médio no Q2 só faz sentido com a regra de largada de 2014 em diante
+      return career.year >= 2014 && strongTeam && regs.dryCompounds.includes('M') && rng.chance(0.35) ? 'M' : softest;
     }
-    return 'S';
+    return softest;
   };
   const evo = sessionIdx * 0.15;
   let field: string[];
-  if (sessionIdx === 1) { field = all; q.results = all.map((d) => ({ d, tyre: 'S' as Compound })); }
+  if (sessionIdx === 1) { field = all; q.results = all.map((d) => ({ d, tyre: softest })); }
   else field = q.results.filter((r) => !r.elim).map((r) => r.d);
 
   for (const d of field) {
