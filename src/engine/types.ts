@@ -8,7 +8,7 @@ export type AttrId =
   | 'topSpeed' | 'acceleration' | 'downforce' | 'aeroEff'
   | 'cornering' | 'stability' | 'reliability' | 'tyreCare';
 
-export type Compound = 'S' | 'M' | 'H' | 'I' | 'W';
+export type Compound = 'SS' | 'S' | 'M' | 'H' | 'I' | 'W';
 export type DriveMode = 'push' | 'normal' | 'save';
 export type Difficulty = 'facil' | 'realista' | 'dificil';
 export type SimMode = 'hibrido' | 'rapido';
