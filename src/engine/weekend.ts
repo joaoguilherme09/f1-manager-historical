@@ -168,7 +168,7 @@ export function startTyresFromQuali(career: Career, w: WeekendState): Record<str
   const regs = getRegs(career.year);
   w.quali.results.filter((r) => !r.elim).forEach((r) => {
     if (career.year >= 2014) out[r.d] = r.tyre && ['S', 'M', 'H'].includes(r.tyre) ? r.tyre : regs.dryCompounds[0];
-    else out[r.d] = 'S';
+    else out[r.d] = regs.dryCompounds[0]; // o mais macio da gama ('SS' em 2011, 'S' nas demais)
   });
   return out;
 }
