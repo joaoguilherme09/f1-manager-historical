@@ -22,7 +22,7 @@ const base = (year: number, o: Partial<Regulations>): Regulations => ({
 export const REGS: Record<number, Regulations> = {
   2010: base(2010, { drs: false, kers: false, tyreSupplier: 'Bridgestone', degMult: 0.6, overtakeMult: 0.75, lapFactor: 1.0,
     notes: ['Motores V8 2.4L congelados', 'Fim do reabastecimento — largada com tanque cheio', 'Pneus Bridgestone duráveis', 'Sem DRS e sem KERS', 'Duto-F (F-duct) e difusor duplo'] }),
-  2011: base(2011, { degMult: 1.4, overtakeMult: 1.15, lapFactor: 1.0,
+  2011: base(2011, { dryCompounds: ['SS', 'S', 'M', 'H'], compoundNames: N4, compoundColors: C2011, degMult: 1.4, overtakeMult: 1.15, lapFactor: 1.0,
     notes: ['Introdução da asa traseira móvel (DRS)', 'Retorno do KERS', 'Chegada da Pirelli: pneus de alta degradação', 'Difusor duplo banido; escapamento soprado em alta'] }),
   2012: base(2012, { degMult: 1.3, overtakeMult: 1.15, lapFactor: 0.995, carryOver: 0.55,
     notes: ['Escapamento soprado limitado', 'Bicos em "degrau" na maioria dos carros', 'Pneus Pirelli mais sensíveis à temperatura'] }),
