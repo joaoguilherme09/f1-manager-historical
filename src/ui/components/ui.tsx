@@ -37,11 +37,12 @@ export function TeamDot({ color, color2, size = 12 }: { color: string; color2?: 
   return <span className="inline-block rounded-sm shrink-0 border border-black/30" style={{ width: size, height: size, background: color2 ? `linear-gradient(135deg, ${color} 60%, ${color2} 60%)` : color }} />;
 }
 
-const TYRE_COLORS: Record<Compound, string> = { S: '#ff3b30', M: '#ffd60a', H: '#f2f2f2', I: '#34c759', W: '#0a84ff' };
-export function Tyre({ c, size = 22, age }: { c: Compound; size?: number; age?: number }) {
+const TYRE_COLORS: Record<Compound, string> = { SS: '#ff3b30', S: '#ff3b30', M: '#ffd60a', H: '#f2f2f2', I: '#34c759', W: '#0a84ff' };
+export function Tyre({ c, size = 22, age, colors }: { c: Compound; size?: number; age?: number; colors?: Partial<Record<Compound, string>> }) {
+  const col = colors?.[c] ?? TYRE_COLORS[c];
   return (
     <span className="inline-flex items-center gap-1" title={age !== undefined ? `${age} voltas` : undefined}>
-      <span className="inline-grid place-items-center rounded-full font-bold num text-[10px] shrink-0" style={{ width: size, height: size, border: `3px solid ${TYRE_COLORS[c]}`, color: TYRE_COLORS[c], background: '#111' }}>{c}</span>
+      <span className="inline-grid place-items-center rounded-full font-bold num text-[10px] shrink-0" style={{ width: size, height: size, border: `3px solid ${col}`, color: col, background: '#111' }}>{c}</span>
       {age !== undefined && <span className="num text-xs text-muted">{age}</span>}
     </span>
   );
