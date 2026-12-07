@@ -1,8 +1,8 @@
 import type { Compound, EngineSupplier, Regulations } from '../engine/types';
 
 const P10 = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
-const N2 = { S: 'Opção (macio)', M: 'Médio', H: 'Prime (duro)', I: 'Intermediário', W: 'Chuva' } as Record<Compound, string>;
-const N3 = { S: 'Macio', M: 'Médio', H: 'Duro', I: 'Intermediário', W: 'Chuva' } as Record<Compound, string>;
+const N2 = { SS: 'Supermacio', S: 'Opção (macio)', M: 'Médio', H: 'Prime (duro)', I: 'Intermediário', W: 'Chuva' } as Record<Compound, string>;
+const N3 = { SS: 'Supermacio', S: 'Macio', M: 'Médio', H: 'Duro', I: 'Intermediário', W: 'Chuva' } as Record<Compound, string>;
 
 const base = (year: number, o: Partial<Regulations>): Regulations => ({
   year,
