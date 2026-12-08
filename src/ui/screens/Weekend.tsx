@@ -142,7 +142,7 @@ export default function Weekend() {
             <div className="text-xs text-muted mb-1">Previsão de vida útil dos pneus (antes da queda brusca):</div>
             <div className="flex flex-wrap gap-3">
               {regs.dryCompounds.map((cp) => (
-                <span key={cp} className="inline-flex items-center gap-2 text-sm"><Tyre c={cp} />{knowledge >= 0.45 ? <span className="num">~{Math.round(tm.cliff[cp])} voltas</span> : <span className="text-muted">faça simulação de corrida</span>}</span>
+                <span key={cp} className="inline-flex items-center gap-2 text-sm"><Tyre c={cp} colors={regs.compoundColors} />{knowledge >= 0.45 ? <span className="num">~{Math.round(tm.cliff[cp])} voltas</span> : <span className="text-muted">faça simulação de corrida</span>}</span>
               ))}
             </div>
           </Panel>
@@ -216,7 +216,7 @@ function Quali() {
                 <div className="text-xs text-muted mb-1">Pneu para o Q2 {c.year >= 2014 && !ev.sprint ? '(quem avança ao Q3 larga com ele)' : ''}</div>
                 <div className="flex gap-2">
                   {regs.dryCompounds.map((cp) => (
-                    <button key={cp} onClick={() => mutate((cc) => { cc.weekend!.quali.q2Tyre = cp as Compound; }, { save: false })} className={`rounded-lg px-3 py-2 border flex items-center gap-2 ${q.q2Tyre === cp ? 'border-accent bg-accent/10' : 'border-line bg-panel2'}`}><Tyre c={cp} />{regs.compoundNames[cp]}</button>
+                    <button key={cp} onClick={() => mutate((cc) => { cc.weekend!.quali.q2Tyre = cp as Compound; }, { save: false })} className={`rounded-lg px-3 py-2 border flex items-center gap-2 ${q.q2Tyre === cp ? 'border-accent bg-accent/10' : 'border-line bg-panel2'}`}><Tyre c={cp} colors={regs.compoundColors} />{regs.compoundNames[cp]}</button>
                   ))}
                 </div>
               </div>
@@ -251,7 +251,7 @@ function Quali() {
                   <td className="num font-bold">{q.session ? i + 1 : '—'}</td>
                   <td><span className="inline-flex items-center gap-2"><TeamDot color={c.teams[c.drivers[r.d].teamId!].color} />{DRIVERS[r.d].name}{r.elim && <span className="chip bg-panel2 text-[10px]">elim. Q{r.elim}</span>}</span></td>
                   <td className="num text-right">{r.q1 ? fmtLap(r.q1) : '—'}</td>
-                  <td className="num text-right">{r.q2 ? <span className="inline-flex items-center gap-1">{fmtLap(r.q2)}<Tyre c={r.tyre} size={16} /></span> : '—'}</td>
+                  <td className="num text-right">{r.q2 ? <span className="inline-flex items-center gap-1">{fmtLap(r.q2)}<Tyre c={r.tyre} size={16} colors={regs.compoundColors} /></span> : '—'}</td>
                   <td className="num text-right">{r.q3 ? fmtLap(r.q3) : '—'}</td>
                 </tr>
               ))}

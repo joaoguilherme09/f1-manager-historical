@@ -8,7 +8,7 @@ export type AttrId =
   | 'topSpeed' | 'acceleration' | 'downforce' | 'aeroEff'
   | 'cornering' | 'stability' | 'reliability' | 'tyreCare';
 
-export type Compound = 'S' | 'M' | 'H' | 'I' | 'W';
+export type Compound = 'SS' | 'S' | 'M' | 'H' | 'I' | 'W';
 export type DriveMode = 'push' | 'normal' | 'save';
 export type Difficulty = 'facil' | 'realista' | 'dificil';
 export type SimMode = 'hibrido' | 'rapido';
@@ -83,6 +83,8 @@ export interface Regulations {
   tyreSupplier: 'Bridgestone' | 'Pirelli';
   dryCompounds: Compound[];
   compoundNames: Record<Compound, string>;
+  /** Cores próprias da temporada (ex.: marcações Pirelli 2011); o que faltar usa as cores padrão. */
+  compoundColors?: Partial<Record<Compound, string>>;
   degMult: number;
   overtakeMult: number;
   dirtyAir: number;

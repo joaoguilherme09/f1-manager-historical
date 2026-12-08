@@ -1,8 +1,12 @@
 import type { Compound, EngineSupplier, Regulations } from '../engine/types';
 
 const P10 = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
-const N2 = { S: 'Opção (macio)', M: 'Médio', H: 'Prime (duro)', I: 'Intermediário', W: 'Chuva' } as Record<Compound, string>;
-const N3 = { S: 'Macio', M: 'Médio', H: 'Duro', I: 'Intermediário', W: 'Chuva' } as Record<Compound, string>;
+const N2 = { SS: 'Supermacio', S: 'Opção (macio)', M: 'Médio', H: 'Prime (duro)', I: 'Intermediário', W: 'Chuva' } as Record<Compound, string>;
+const N3 = { SS: 'Supermacio', S: 'Macio', M: 'Médio', H: 'Duro', I: 'Intermediário', W: 'Chuva' } as Record<Compound, string>;
+// 2011: gama completa da Pirelli (quatro secos + intermediário + chuva extrema)
+const N4 = { SS: 'Supermacio', S: 'Macio', M: 'Médio', H: 'Duro', I: 'Intermediário', W: 'Chuva extrema' } as Record<Compound, string>;
+// Marcações Pirelli 2011: supermacio vermelho, macio amarelo, médio branco, duro prata
+const C2011: Partial<Record<Compound, string>> = { SS: '#ff3b30', S: '#ffd60a', M: '#f2f2f2', H: '#9ea3ad' };
 
 const base = (year: number, o: Partial<Regulations>): Regulations => ({
   year,
@@ -18,7 +22,7 @@ const base = (year: number, o: Partial<Regulations>): Regulations => ({
 export const REGS: Record<number, Regulations> = {
   2010: base(2010, { drs: false, kers: false, tyreSupplier: 'Bridgestone', degMult: 0.6, overtakeMult: 0.75, lapFactor: 1.0,
     notes: ['Motores V8 2.4L congelados', 'Fim do reabastecimento — largada com tanque cheio', 'Pneus Bridgestone duráveis', 'Sem DRS e sem KERS', 'Duto-F (F-duct) e difusor duplo'] }),
-  2011: base(2011, { degMult: 1.4, overtakeMult: 1.15, lapFactor: 1.0,
+  2011: base(2011, { dryCompounds: ['SS', 'S', 'M', 'H'], compoundNames: N4, compoundColors: C2011, degMult: 1.4, overtakeMult: 1.15, lapFactor: 1.0,
     notes: ['Introdução da asa traseira móvel (DRS)', 'Retorno do KERS', 'Chegada da Pirelli: pneus de alta degradação', 'Difusor duplo banido; escapamento soprado em alta'] }),
   2012: base(2012, { degMult: 1.3, overtakeMult: 1.15, lapFactor: 0.995, carryOver: 0.55,
     notes: ['Escapamento soprado limitado', 'Bicos em "degrau" na maioria dos carros', 'Pneus Pirelli mais sensíveis à temperatura'] }),

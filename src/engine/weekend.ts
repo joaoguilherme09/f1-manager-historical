@@ -47,7 +47,7 @@ export function singleLap(career: Career, d: string, opts: { tyre: Compound; wet
   let t = base + base * (0.0013 * (100 - score) + 0.0008 * (100 - r.pace));
   if (team.id !== career.playerTeamId) t += career.difficulty === 'facil' ? 0.15 : career.difficulty === 'dificil' ? -0.1 : 0;
   t -= base * 0.0045 * opts.setup + base * 0.0012 * opts.prep + (staffRating(career, team.id, 'engineer') - 60) * 0.004;
-  t += { S: 0, M: 0.55, H: regs.dryCompounds.length === 2 ? 0.85 : 1.0, I: 0, W: 0 }[opts.tyre];
+  t += { SS: -0.5, S: 0, M: 0.55, H: regs.dryCompounds.length === 2 ? 0.85 : 1.0, I: 0, W: 0 }[opts.tyre];
   if (opts.wet > 0) t += base * 0.1 * opts.wet - (r.wet - 85) * 0.012 * opts.wet * (base / 90) + (opts.tyre === 'I' || opts.tyre === 'W' ? 0 : opts.wet * 20);
   t -= opts.evo;
   t += rng.normal(0, 0.1 + (100 - r.consistency) * 0.008);
@@ -95,19 +95,21 @@ export function runQualiSession(career: Career, w: WeekendState, rng: Rng) {
   const wetBase = qualiWetness(w);
   const sessionIdx = q.session + 1;
   const wet = clamp(wetBase + (wetBase > 0 ? rng.normal(0, 0.08) : 0), 0, 1);
+  const softest = regs.dryCompounds[0]; // 'S' em todas as temporadas, exceto 2011 ('SS')
   const tyreFor = (d: string): Compound => {
     if (wet >= 0.7) return 'W';
     if (wet >= 0.16) return 'I';
     if (sessionIdx === 2) {
       if (career.drivers[d].teamId === career.playerTeamId) return q.q2Tyre;
       const strongTeam = career.teamOrder.indexOf(career.drivers[d].teamId!) < 3;
-      return strongTeam && regs.dryCompounds.includes('M') && rng.chance(0.35) ? 'M' : 'S';
+      // tática do médio no Q2 só faz sentido com a regra de largada de 2014 em diante
+      return career.year >= 2014 && strongTeam && regs.dryCompounds.includes('M') && rng.chance(0.35) ? 'M' : softest;
     }
-    return 'S';
+    return softest;
   };
   const evo = sessionIdx * 0.15;
   let field: string[];
-  if (sessionIdx === 1) { field = all; q.results = all.map((d) => ({ d, tyre: 'S' as Compound })); }
+  if (sessionIdx === 1) { field = all; q.results = all.map((d) => ({ d, tyre: softest })); }
   else field = q.results.filter((r) => !r.elim).map((r) => r.d);
 
   for (const d of field) {
@@ -166,7 +168,7 @@ export function startTyresFromQuali(career: Career, w: WeekendState): Record<str
   const regs = getRegs(career.year);
   w.quali.results.filter((r) => !r.elim).forEach((r) => {
     if (career.year >= 2014) out[r.d] = r.tyre && ['S', 'M', 'H'].includes(r.tyre) ? r.tyre : regs.dryCompounds[0];
-    else out[r.d] = 'S';
+    else out[r.d] = regs.dryCompounds[0]; // o mais macio da gama ('SS' em 2011, 'S' nas demais)
   });
   return out;
 }

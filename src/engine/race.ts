@@ -11,12 +11,13 @@ import type { CarRun, Career, Compound, DriveMode, PracticeState, RaceEntryResul
 export function tyreModel(regs: Regulations, track: TrackDef) {
   const wear = regs.degMult * track.tyreWear;
   const two = regs.dryCompounds.length === 2;
-  const rate: Record<Compound, number> = { S: 0.075 * wear, M: 0.05 * wear, H: 0.032 * wear, I: 0.05, W: 0.04 };
+  // SS (supermacio, só na gama de 2011): o mais rápido, mas degrada mais e dura menos que o macio
+  const rate: Record<Compound, number> = { SS: 0.1 * wear, S: 0.075 * wear, M: 0.05 * wear, H: 0.032 * wear, I: 0.05, W: 0.04 };
   const f = Math.pow(wear, 0.8);
   const cliff: Record<Compound, number> = {
-    S: Math.max(7, (two ? 19 : 17) / f), M: Math.max(10, 27 / f), H: Math.max(14, (two ? 34 : 38) / f), I: 40, W: 40,
+    SS: Math.max(5, 11 / f), S: Math.max(7, (two ? 19 : 17) / f), M: Math.max(10, 27 / f), H: Math.max(14, (two ? 34 : 38) / f), I: 40, W: 40,
   };
-  const offset: Record<Compound, number> = { S: 0, M: 0.55, H: two ? 0.85 : 1.0, I: 0, W: 0 };
+  const offset: Record<Compound, number> = { SS: -0.5, S: 0, M: 0.55, H: two ? 0.85 : 1.0, I: 0, W: 0 };
   return { rate, cliff, offset };
 }
 
@@ -35,7 +36,7 @@ function weatherPenalty(c: Compound, w: number) {
   return w <= 0.12 ? 0 : (w - 0.12) * 45;
 }
 
-const isDry = (c: Compound) => c === 'S' || c === 'M' || c === 'H';
+const isDry = (c: Compound) => c === 'SS' || c === 'S' || c === 'M' || c === 'H';
 
 // ---------- Estratégia ----------
 interface Plan { stops: number[]; tyres: Compound[]; cost: number }

@@ -127,7 +127,7 @@ export default function RaceDetails({ c, round, onGo }: { c: Career; round: numb
             <div className="text-xs text-muted mb-2">Voltas até a queda brusca de rendimento</div>
             <div className="flex flex-wrap gap-4">
               {regs.dryCompounds.map((k) => (
-                <div key={k} className="flex items-center gap-2 text-sm"><Tyre c={k} /><span>{regs.compoundNames[k]}: <b className="num">{tm.cliff[k] >= track.laps ? 'corrida toda' : `~${Math.round(tm.cliff[k])}`}</b></span></div>
+                <div key={k} className="flex items-center gap-2 text-sm"><Tyre c={k} colors={regs.compoundColors} /><span>{regs.compoundNames[k]}: <b className="num">{tm.cliff[k] >= track.laps ? 'corrida toda' : `~${Math.round(tm.cliff[k])}`}</b></span></div>
               ))}
             </div>
           </div>
