@@ -123,3 +123,19 @@ export function seatHolder(career: Career, teamId: string, seat: 1 | 2, when: 'n
 }
 
 export const seatOf = (career: Career, d: string) => career.drivers[d]?.terms?.seat ?? null;
+
+/** Piloto que tem prioridade nos boxes por contrato (ou null). */
+export function contractPitPriority(career: Career, teamId: string): string | null {
+  const ds = teamDrivers(career, teamId);
+  if (ds.length < 2) return null;
+  for (const d of ds) {
+    const t = career.drivers[d].terms;
+    if (!t || t.pit === 'free') continue;
+    const want = t.pit === 'p1' ? 1 : 2;
+    const bySeat = ds.find((x) => career.drivers[x].terms?.seat === want);
+    if (bySeat) return bySeat;
+    const sorted = [...ds].sort((a, b) => ratingsOf(career, b).overall - ratingsOf(career, a).overall);
+    return want === 1 ? sorted[0] : sorted[1];
+  }
+  return null;
+}
