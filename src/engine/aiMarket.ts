@@ -63,3 +63,8 @@ function nextLineup(career: Career, teamId: string) {
 function aiTeams(career: Career, ctx: Ctx) {
   return Object.values(career.teams).filter((t) => t.id !== career.playerTeamId && ctx.nextTeams.has(t.id));
 }
+
+function feed(career: Career, o: Offer, outcome: MarketEvent['outcome'], note: string) {
+  const e: MarketEvent = { year: career.year, round: career.round, teamId: o.teamId, driverId: o.driverId, salary: o.salary, years: o.years, terms: o.terms, outcome, note };
+  career.marketFeed = [e, ...(career.marketFeed ?? [])].slice(0, 40);
+}
