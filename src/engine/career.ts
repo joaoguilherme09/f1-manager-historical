@@ -279,6 +279,7 @@ export function finishEvent(career: Career, w: WeekendState, race: RaceEntryResu
   career.weekend = null;
   career.round += 1;
   if (career.round >= career.calendar.length) career.phase = 'seasonEnd';
+  aiMarketTick(career);
   commit(career, rng);
 }
 
