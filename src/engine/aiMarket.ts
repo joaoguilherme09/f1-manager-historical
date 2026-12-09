@@ -142,3 +142,24 @@ function offerValue(career: Career, ctx: Ctx, o: Offer) {
   const ask = Math.max(0.3, driverAsk(career, o.driverId));
   return (ctx.attr.get(o.teamId) ?? 0) * 0.15 + (o.salary / ask) * 10 + (o.terms.seat === 1 ? 3 : 0) + hash01(`${o.teamId}|${o.driverId}`) * 2;
 }
+
+function execute(career: Career, o: Offer, m: NonNullable<Career['market']>) {
+  const st = career.drivers[o.driverId];
+  const team = career.teams[o.teamId];
+  const owner = contractTeam(st);
+  if (o.fee > 0 && owner && career.teams[owner]) {
+    team.balance = round1(team.balance - o.fee);
+    career.teams[owner].balance = round1(career.teams[owner].balance + o.fee);
+  }
+  st.nextTeamId = o.teamId;
+  st.nextSalary = o.salary;
+  st.nextContractEnd = career.year + o.years;
+  st.nextTerms = o.terms;
+  st.nextReplaces = o.replaces;
+  m.moves++;
+  m.teams.push(o.teamId);
+  const out = o.replaces ? ` ${DRIVERS[o.replaces].name} perde a vaga.` : '';
+  const fee = o.fee > 0 ? ` Taxa de US$ ${o.fee.toFixed(1)} mi paga à ${career.teams[owner!]?.short}.` : '';
+  news(career, 'market', `${team.name} fecha pré-contrato com ${DRIVERS[o.driverId].name} para ${career.year + 1} (${describeOffer(o)}).${fee}${out}`);
+  feed(career, o, 'aceita', `Pré-contrato para ${career.year + 1}.${out}`);
+}
