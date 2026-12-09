@@ -59,3 +59,7 @@ function nextLineup(career: Career, teamId: string) {
   const signed = Object.values(career.drivers).filter((s) => s.nextTeamId === teamId).map((s) => s.id);
   return [...new Set([...keep, ...signed])];
 }
+
+function aiTeams(career: Career, ctx: Ctx) {
+  return Object.values(career.teams).filter((t) => t.id !== career.playerTeamId && ctx.nextTeams.has(t.id));
+}
