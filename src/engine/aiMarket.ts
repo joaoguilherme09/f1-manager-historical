@@ -3,3 +3,11 @@
 // substituem pilotos fracos, disputam destaques, apostam em jovens e renovam quem fica.
 // Cada equipe tem um perfil (ponta, intermediária, pequena) e só gasta o que pode pagar.
 // O número de mudanças fora do roteiro histórico é limitado por temporada.
+import { DRIVERS } from '../data/drivers';
+import { LAST_YEAR, SEASONS } from '../data/seasons';
+import { expectedOrder, news, playerTeam, standings } from './career';
+import { driverDemands, evaluateContract, goalLabel, hash01, pitLabel, seatLabel, suggestGoal, teamTier } from './contracts';
+import { contractTeam, driverAge, driverAsk, isEligible, ratingsOf, reputation, teamAttractiveness } from './people';
+import { Rng, clamp, round1 } from './rng';
+import { marketValue } from './transfer';
+import type { Career, ContractTerms, MarketEvent, TeamState } from './types';
