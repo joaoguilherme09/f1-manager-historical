@@ -20,7 +20,7 @@ export default function TeamOrdersPanel({ race }: { race: RaceState }) {
     if (err) toast(err, 'err');
   };
   const btn = (on: boolean) => `btn btn-sm ${on ? 'bg-accent' : 'bg-panel2 border border-line text-muted'}`;
-  const active = [o?.fight === 'hold' && 'manter posições', o?.swap && 'troca', o?.pitPriority && 'prioridade de box', o?.defend && 'proteção'].filter(Boolean);
+  const active = [o?.fight === 'hold' && 'manter posições', o?.swap && 'troca', o?.pitPriority && (o.byContract ? 'prioridade de box (contrato)' : 'prioridade de box'), o?.defend && 'proteção'].filter(Boolean);
 
   return (
     <div className="panel p-3">
