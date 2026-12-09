@@ -33,3 +33,5 @@ function makeCtx(career: Career): Ctx {
   const nextTeams = new Set((SEASONS[career.year + 1]?.teams ?? []).map((t) => t.id));
   return { order: expectedOrder(career), pts, leader: st.drivers[0]?.pts ?? 0, attr, nextTeams };
 }
+
+const tierOf = (career: Career, ctx: Ctx, teamId: string) => teamTier(career, teamId, ctx.order);
