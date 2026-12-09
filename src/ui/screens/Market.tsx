@@ -11,6 +11,11 @@ import { PageTitle, Panel, Rating, Tabs, TeamDot, fmtM } from '../components/ui'
 type Filter = 'free' | 'contracted' | 'expiring' | 'all';
 type Sort = 'overall' | 'value' | 'pts';
 
+const OUTCOME: Record<string, string> = {
+  aceita: 'bg-[#30d158]/15 text-[#30d158]', recusada: 'bg-[#ff453a]/15 text-[#ff453a]', contraproposta: 'bg-[#ffd60a]/15 text-[#ffd60a]',
+  'renovação': 'bg-accent/15 text-accent-soft', proposta: 'bg-panel2 text-muted',
+};
+
 export default function Market() {
   const c = useCareer();
   const [filter, setFilter] = useState<Filter>('free');
