@@ -26,3 +26,20 @@ const others = (c: Career) => Object.keys(c.drivers).filter((d) => contractTeam(
   assert(e1.needed < e0.needed || e0.hard > 0, `assento 1 reduz a pretensão de ${star} (${e1.needed} x ${e0.needed})`);
   assert(evaluateContract(c, star, { salary: e1.needed * 1.2, years: 2, terms: terms({ seat: 1 }), when: 'next' }).ok, 'destaque aceita assento 1 com salário adequado');
 }
+
+// 2) Piloto exige assento 1: recusa sem ele, mesmo com salário alto, e aceita com ele
+{
+  const c = fresh();
+  const d = others(c).find((x) => driverDemands(c, x, PT, 'next').seat1);
+  assert(!!d, 'existe piloto que exige assento 1');
+  if (d) {
+    const no = evaluateContract(c, d, { salary: 60, years: 2, terms: noTerms(), when: 'next' });
+    assert(!no.ok && no.pending.some((p) => p.includes('primeiro piloto')) && no.counter?.terms.seat === 1, 'recusa sem assento 1 e contrapropõe assento 1');
+    assert(evaluateContract(c, d, { salary: 90, years: 2, terms: terms({ seat: 1, pit: 'p1' }), when: 'next' }).ok, 'aceita com assento 1');
+    // assento 1 já garantido a outro piloto bloqueia a proposta
+    const [a] = teamDrivers(c, PT);
+    c.drivers[a].terms = terms({ seat: 1 });
+    c.drivers[a].contractEnd = c.year + 1;
+    assert(evaluateContract(c, d, { salary: 60, years: 2, terms: terms({ seat: 1 }), when: 'next' }).blocked, 'assento 1 ocupado por contrato');
+  }
+}
