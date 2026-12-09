@@ -18,3 +18,5 @@ const MAX_RENEWALS = 4;
 const SHARE = { top: 0.22, mid: 0.14, small: 0.09 }; // fatia do orçamento para um salário
 
 interface Ctx { order: string[]; pts: Map<string, number>; leader: number; attr: Map<string, number>; nextTeams: Set<string> }
+
+interface Offer { teamId: string; driverId: string; salary: number; years: number; terms: ContractTerms; fee: number; replaces: string | null }
