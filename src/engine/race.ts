@@ -143,6 +143,9 @@ export function initRace(career: Career, round: number, init: RaceInit): RaceSta
     sc: null, scCount: 0, vscCount: 0, wetness, rain: startRain, rainTrend: 0, events: [], finished: false, pausedFor: null,
     fastest: null, baseLap, leaderLapTime: baseLap, pitLoss, rainPlan,
   };
+  // prioridade nos boxes definida em contrato já vale desde a largada
+  const prio = contractPitPriority(career, career.playerTeamId);
+  if (prio && cars.some((c) => c.d === prio)) race.orders = { ...emptyOrders(), pitPriority: prio, byContract: true };
 
   // Pneus de largada e plano
   for (const c of cars) {
