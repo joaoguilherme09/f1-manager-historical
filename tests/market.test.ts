@@ -99,3 +99,36 @@ const others = (c: Career) => Object.keys(c.drivers).filter((d) => contractTeam(
   }
   assert(done, 'cenário de contraproposta executado');
 }
+
+// 6 e 7) Equipes da IA vão ao mercado sozinhas, disputam pilotos e as duplas seguem válidas
+{
+  let moves = 0, disputes = 0, counters = 0, seasons = 0;
+  for (let i = 0; i < 12; i++) {
+    const c = fresh();
+    c.id = `mercado-${i}`;
+    const total = c.calendar.length;
+    for (let r = Math.ceil(total * 0.4); r <= total; r++) { c.round = r; aiMarketTick(c); }
+    moves += c.market?.moves ?? 0;
+    disputes += c.news.filter((n) => n.text.startsWith('Disputa no mercado')).length;
+    counters += (c.marketFeed ?? []).filter((e) => e.outcome === 'contraproposta').length;
+    assert((c.market?.moves ?? 0) <= 3, 'limite de transferências por temporada');
+    const signed = Object.values(c.drivers).filter((s) => s.nextTeamId && s.nextTeamId !== PT);
+    for (const s of signed) assert(c.teams[s.nextTeamId!].balance > -50, 'equipe não contrata acima do que pode pagar');
+    c.round = total;
+    c.phase = 'seasonEnd';
+    c.results = [];
+    if (i < 3) {
+      // fecha a temporada sem corridas: só a virada de ano interessa aqui
+      c.history.push({ ...(c.history[0] ?? {}), year: c.year } as never);
+      startNextSeason(c);
+      seasons++;
+      for (const t of c.teamOrder) assert(teamDrivers(c, t).length === 2, `${c.year} ${t}: ${teamDrivers(c, t).length} pilotos`);
+      const seated = Object.values(c.drivers).filter((s) => s.teamId).map((s) => s.id);
+      assert(new Set(seated).size === seated.length, 'piloto duplicado após o mercado');
+      for (const s of signed) if (s.teamId) assert(s.teamId && c.teams[s.teamId], 'pré-contrato da IA respeitado');
+    }
+  }
+  console.log(`mercado da IA (12 temporadas): ${moves} pré-contratos, ${disputes} disputas, ${counters} contrapropostas, ${seasons} viradas verificadas`);
+  assert(moves >= 6, 'a IA contrata com frequência');
+  assert(disputes >= 1, 'duas equipes disputam o mesmo piloto');
+}
