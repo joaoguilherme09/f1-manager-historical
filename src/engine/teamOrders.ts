@@ -96,6 +96,7 @@ export function setPitPriority(race: RaceState, d: string | null): string | null
   const o = ordersOf(race);
   if (d && !running(race, d)) return 'Piloto fora da prova.';
   o.pitPriority = d;
+  o.byContract = false;
   if (d) radio(race, `📻 Box: "Prioridade de parada para ${first(d)}. ${first(mateOf(race, d)!.d)} espera se as paradas coincidirem."`);
   else radio(race, '📻 Box: "Sem prioridade de parada — cada um segue o próprio plano."');
   return null;
