@@ -10,3 +10,7 @@ import type { Career, ContractGoal, ContractTerms, DriverState, GoalKind, PitTer
 export const noTerms = (): ContractTerms => ({ seat: null, pit: 'free', goal: null });
 
 export const GOAL_KINDS: GoalKind[] = ['top10', 'points', 'beatMate', 'champPos', 'podiums', 'wins'];
+
+export const GOAL_SHORT: Record<GoalKind, string> = {
+  top10: 'top 10 frequente', points: 'pontos', beatMate: 'bater o companheiro', champPos: 'posição no campeonato', podiums: 'pódios', wins: 'vitórias',
+};
