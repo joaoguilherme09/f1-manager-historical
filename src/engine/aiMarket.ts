@@ -68,3 +68,11 @@ function feed(career: Career, o: Offer, outcome: MarketEvent['outcome'], note: s
   const e: MarketEvent = { year: career.year, round: career.round, teamId: o.teamId, driverId: o.driverId, salary: o.salary, years: o.years, terms: o.terms, outcome, note };
   career.marketFeed = [e, ...(career.marketFeed ?? [])].slice(0, 40);
 }
+
+export function describeOffer(o: { salary: number; years: number; terms: ContractTerms }) {
+  const parts = [`US$ ${o.salary.toFixed(1)} mi/ano`, `${o.years} ano${o.years > 1 ? 's' : ''}`];
+  if (o.terms.seat) parts.push(seatLabel(o.terms.seat).toLowerCase());
+  if (o.terms.pit !== 'free') parts.push(pitLabel(o.terms.pit).toLowerCase());
+  if (o.terms.goal) parts.push(`meta: ${goalLabel(o.terms.goal).toLowerCase()} (bônus US$ ${o.terms.goal.bonus.toFixed(1)} mi)`);
+  return parts.join(', ');
+}
