@@ -98,3 +98,8 @@ function transferFee(career: Career, id: string, buyer: string) {
   if (!owner || owner === buyer || st.contractEnd <= career.year) return 0;
   return marketValue(career, id, 'next').value;
 }
+
+function affordable(career: Career, ctx: Ctx, team: TeamState, salary: number, fee: number) {
+  const { tier } = tierOf(career, ctx, team.id);
+  return salary <= team.budget * SHARE[tier] && team.balance - fee > team.budget * 0.05;
+}
