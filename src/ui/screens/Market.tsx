@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { DRIVERS } from '../../data/drivers';
+import { describeOffer } from '../../engine/aiMarket';
 import { standings } from '../../engine/career';
 import { contractTeam, driverAsk, isEligible, ratingsOf } from '../../engine/people';
 import { marketValue } from '../../engine/transfer';
@@ -10,8 +11,15 @@ import { PageTitle, Panel, Rating, Tabs, TeamDot, fmtM } from '../components/ui'
 type Filter = 'free' | 'contracted' | 'expiring' | 'all';
 type Sort = 'overall' | 'value' | 'pts';
 
+const OUTCOME: Record<string, string> = {
+  aceita: 'bg-[#30d158]/15 text-[#30d158]', recusada: 'bg-[#ff453a]/15 text-[#ff453a]', contraproposta: 'bg-[#ffd60a]/15 text-[#ffd60a]',
+  'renovação': 'bg-accent/15 text-accent-soft', proposta: 'bg-panel2 text-muted',
+};
+
 export default function Market() {
   const c = useCareer();
+  const bids = (c.rivalBids ?? []).filter((b) => b.year === c.year && c.teams[b.teamId] && c.drivers[b.driverId]?.teamId === c.playerTeamId);
+  const feed = (c.marketFeed ?? []).filter((e) => e.year === c.year).slice(0, 25);
   const [filter, setFilter] = useState<Filter>('free');
   const [offer, setOffer] = useState<string | null>(null);
   const [q, setQ] = useState('');
@@ -73,6 +81,31 @@ export default function Market() {
           {!list.length && <p className="text-muted text-sm p-4">Nenhum piloto neste filtro.</p>}
         </div>
       </Panel>
+      {!!bids.length && (
+        <Panel title="Propostas pelos seus pilotos">
+          <div className="space-y-2">
+            {bids.map((b) => (
+              <div key={b.driverId + b.teamId} className="flex flex-wrap items-center gap-2 text-sm">
+                <TeamDot color={c.teams[b.teamId].color} />
+                <span className="flex-1 min-w-0"><b>{c.teams[b.teamId].name}</b> quer {DRIVERS[b.driverId].name} em {c.year + 1}: {describeOffer(b)}.</span>
+                <button className="btn-primary btn-sm" onClick={() => setOffer(b.driverId)}>Cobrir proposta</button>
+              </div>
+            ))}
+          </div>
+        </Panel>
+      )}
+      {!!feed.length && (
+        <Panel title="Movimentações das equipes rivais">
+          <div className="space-y-1.5 max-h-72 overflow-y-auto">
+            {feed.map((e, i) => (
+              <div key={i} className="text-xs flex gap-2">
+                <span className={`chip shrink-0 ${OUTCOME[e.outcome]}`}>{e.outcome}</span>
+                <span className="min-w-0"><span className="inline-flex items-center gap-1"><TeamDot color={c.teams[e.teamId]?.color ?? '#888'} />{c.teams[e.teamId]?.short ?? e.teamId}</span> → {DRIVERS[e.driverId]?.name}: <span className="text-muted">{e.outcome === 'proposta' || e.outcome === 'aceita' || e.outcome === 'renovação' ? describeOffer(e) + '. ' : ''}{e.note}</span></span>
+              </div>
+            ))}
+          </div>
+        </Panel>
+      )}
       <OfferModal driverId={offer} onClose={() => setOffer(null)} />
     </div>
   );

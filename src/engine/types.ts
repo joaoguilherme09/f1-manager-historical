@@ -136,6 +136,56 @@ export interface DriverState {
   morale: number;
   form: number;
   career: { starts: number; wins: number; podiums: number; poles: number; points: number; titles: number };
+  /** Condições do contrato atual (ausente em saves antigos = sem condições). */
+  terms?: ContractTerms;
+  /** Condições do pré-contrato ou da renovação para a próxima temporada. */
+  nextTerms?: ContractTerms;
+  /** Piloto que perde a vaga quando o pré-contrato da IA entra em vigor. */
+  nextReplaces?: string | null;
+  /** Resultado da última meta contratual avaliada. */
+  lastGoal?: { year: number; kind: GoalKind; met: boolean };
+}
+
+export type GoalKind = 'top10' | 'points' | 'beatMate' | 'champPos' | 'podiums' | 'wins';
+
+export interface ContractGoal {
+  kind: GoalKind;
+  target: number;
+  /** Bônus pago pela equipe se a meta for cumprida (M US$). */
+  bonus: number;
+}
+
+/** Prioridade nos boxes: para o piloto 1, para o piloto 2 ou estratégia independente. */
+export type PitTerm = 'p1' | 'p2' | 'free';
+
+export interface ContractTerms {
+  seat: 1 | 2 | null;
+  pit: PitTerm;
+  goal: ContractGoal | null;
+}
+
+/** Proposta de uma equipe da IA por um piloto do jogador em fim de contrato. */
+export interface RivalBid {
+  driverId: string;
+  teamId: string;
+  year: number;
+  salary: number;
+  years: number;
+  terms: ContractTerms;
+  replaces: string | null;
+}
+
+/** Registro de uma negociação da IA, exibido no mercado. */
+export interface MarketEvent {
+  year: number;
+  round: number;
+  teamId: string;
+  driverId: string;
+  salary: number;
+  years: number;
+  terms: ContractTerms;
+  outcome: 'aceita' | 'recusada' | 'contraproposta' | 'renovação' | 'proposta';
+  note: string;
 }
 
 export interface StaffMember {
@@ -321,6 +371,8 @@ export interface TeamOrders {
   defend: { helper: string; lapsLeft: number } | null;
   /** Piloto que já desobedeceu a ordem de manter posição nesta corrida. */
   rebel?: string | null;
+  /** A prioridade de box veio do contrato (e não de uma ordem dada na corrida). */
+  byContract?: boolean;
 }
 
 export interface RaceState {
@@ -413,5 +465,11 @@ export interface Career {
   pendingMessage?: string | null;
   /** Negociações de transferência em andamento com outras equipes (por piloto). */
   talks?: Record<string, TransferTalk>;
+  /** Propostas de equipes da IA pelos pilotos do jogador. */
+  rivalBids?: RivalBid[];
+  /** Últimas negociações da IA (mais recentes primeiro). */
+  marketFeed?: MarketEvent[];
+  /** Controle de movimentações da IA na temporada. */
+  market?: { year: number; moves: number; bids: number; renewals: number; teams: string[] };
   stats: { races: number; wins: number; podiums: number; poles: number; titles: number; cTitles: number };
 }

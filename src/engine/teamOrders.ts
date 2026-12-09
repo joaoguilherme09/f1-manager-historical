@@ -1,4 +1,5 @@
 import { DRIVERS } from '../data/drivers';
+import { seatOf } from './contracts';
 import { ratingsOf } from './people';
 import { Rng, clamp } from './rng';
 import type { CarRun, Career, Compound, RaceState, TeamOrders } from './types';
@@ -58,6 +59,10 @@ export function obeyChance(career: Career, race: RaceState, d: string, mate: str
   if (gap > 3) p -= Math.min(0.15, (gap - 3) * 0.03);
   const pos = race.order.indexOf(d) + 1;
   if (race.totalLaps - race.lap <= 5 && pos <= 2) p -= 0.08;
+  // hierarquia do contrato: o piloto 1 resiste a ceder; o piloto 2 aceita o papel
+  const seat = seatOf(career, d), mateSeat = seatOf(career, mate);
+  if (seat === 1 && mateSeat !== 1) p -= 0.12;
+  else if (seat === 2 && mateSeat === 1) p += 0.06;
   return clamp(p, 0.45, 0.97);
 }
 
@@ -91,6 +96,7 @@ export function setPitPriority(race: RaceState, d: string | null): string | null
   const o = ordersOf(race);
   if (d && !running(race, d)) return 'Piloto fora da prova.';
   o.pitPriority = d;
+  o.byContract = false;
   if (d) radio(race, `📻 Box: "Prioridade de parada para ${first(d)}. ${first(mateOf(race, d)!.d)} espera se as paradas coincidirem."`);
   else radio(race, '📻 Box: "Sem prioridade de parada — cada um segue o próprio plano."');
   return null;
@@ -209,6 +215,17 @@ function urgentStop(race: RaceState, c: CarRun) {
 }
 
 /**
+ * A prioridade definida em contrato não vale a qualquer custo: se o piloto prioritário
+ * estiver muito atrás do companheiro ou os pneus do outro estiverem bem mais gastos,
+ * a equipe não segura o carro que está à frente.
+ */
+function waiveReason(race: RaceState, p: CarRun, other: CarRun): string | null {
+  if (race.order.indexOf(p.d) > race.order.indexOf(other.d) && p.cum - other.cum > 20) return `${last(p.d)} está muito atrás de ${last(other.d)}`;
+  if (other.tyreAge > p.tyreAge + 8) return `os pneus de ${last(other.d)} estão bem mais gastos`;
+  return null;
+}
+
+/**
  * Prioridade de box: se os dois carros do jogador forem parar na mesma volta,
  * o piloto prioritário entra primeiro. O outro fica mais uma volta na pista;
  * se a parada dele for urgente ou pedida manualmente, ele para logo atrás e
@@ -219,6 +236,11 @@ export function resolvePitPriority(race: RaceState, calls: PitCall[], rng: Rng):
   const p = calls.find((x) => x.c.d === prio && x.c.k.player);
   const other = p && calls.find((x) => x.c.k.player && x.c.t === p.c.t && x.c.d !== p.c.d);
   if (!p || !other) return calls;
+  const waived = race.orders?.byContract ? waiveReason(race, p.c, other.c) : null;
+  if (waived) {
+    radio(race, `📻 Box: "Prioridade contratual de ${first(p.c.d)} suspensa nesta volta: ${waived}. Os dois seguem o próprio plano."`);
+    return calls;
+  }
   const rest = calls.filter((x) => x !== p && x !== other);
   if (!other.manual && !urgentStop(race, other.c)) {
     radio(race, `📻 Box: "${first(other.c.d)}, fique fora! Box para ${first(p.c.d)} primeiro."`);

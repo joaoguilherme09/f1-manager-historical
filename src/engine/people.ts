@@ -77,20 +77,43 @@ export function reserveAsk(career: Career, id: string) {
   return round1(Math.max(0.3, driverAsk(career, id) * 0.35));
 }
 
+/** Reputação (0-100): nível técnico, títulos, vitórias e pódios na carreira. */
+export function reputation(career: Career, id: string) {
+  const c = career.drivers[id]?.career;
+  const talent = (clamp(ratingsOf(career, id).overall - 60, 0, 35) / 35) * 80;
+  const glory = c ? Math.min(12, c.titles * 4 + c.wins * 0.3) + Math.min(8, c.podiums * 0.1) : 0;
+  return round1(clamp(talent + glory, 0, 100));
+}
+
 export interface OfferResult { ok: boolean; msg: string; needed?: number }
 
-export function evaluateDriverOffer(career: Career, id: string, salary: number, years: number, asReserve = career.drivers[id].reserveOf === career.playerTeamId): OfferResult {
-  const player = career.teams[career.playerTeamId];
+export function evaluateDriverOffer(career: Career, id: string, salary: number, years: number, asReserve = career.drivers[id].reserveOf === career.playerTeamId, teamId = career.playerTeamId): OfferResult {
+  const player = career.teams[teamId];
   const st = career.drivers[id];
   const r = ratingsOf(career, id);
   const ask = asReserve ? reserveAsk(career, id) : driverAsk(career, id);
   const owner = contractTeam(st);
   const mine = teamAttractiveness(career, player);
   const cur = owner ? teamAttractiveness(career, career.teams[owner]) : 25;
-  const diff = owner === career.playerTeamId ? 10 : mine - cur;
+  const diff = owner === teamId ? 10 : mine - cur;
   let needed = ask * clamp(1 - diff * 0.012, 0.6, 1.8);
   if (r.overall >= 90 && mine < 55) needed *= 1.6;
   if (years >= 3 && driverAge(id, career.year) > 33) needed *= 1.1;
+  if (!asReserve) {
+    needed *= 1.04; // pilotos avaliam as propostas com mais cuidado
+    needed *= 1 + clamp((reputation(career, id) - 50) / 500, 0, 0.1); // estrelas pedem mais
+    // perspectiva esportiva: posição atual no Mundial de Construtores frente à equipe atual
+    if (career.results.length && owner !== teamId) {
+      const order = career.teamOrder;
+      const gap = order.indexOf(teamId) - (owner ? order.indexOf(owner) : order.length);
+      needed *= clamp(1 + gap * 0.012, 0.92, 1.12);
+    }
+    // companheiro muito mais forte desanima; um mais fraco abre espaço para liderar
+    const mates = teamDrivers(career, teamId).filter((d) => d !== id);
+    const best = Math.max(0, ...mates.map((d) => ratingsOf(career, d).overall));
+    if (mates.length && best > r.overall + 4) needed *= 1 + Math.min(0.08, (best - r.overall - 4) * 0.01);
+    else if (mates.length && best < r.overall - 6) needed *= 0.97;
+  }
   needed = round1(needed);
   if (salary + 0.05 >= needed) return { ok: true, msg: `${DRIVERS[id].name} aceitou a proposta.`, needed };
   const why = diff < -10 ? 'considera sua equipe pouco competitiva' : 'espera um salário maior';
