@@ -64,3 +64,23 @@ export function suggestGoal(career: Career, teamId: string, kind: GoalKind): Con
   const bonus = round1(clamp(1 + f * 4, 0.5, 6) * KIND_WEIGHT[kind]);
   return { kind, target, bonus };
 }
+
+/** Chance estimada (0-1) de o piloto cumprir a meta nesta equipe. */
+export function goalChance(career: Career, id: string, teamId: string, goal: ContractGoal) {
+  const { n, f } = teamTier(career, teamId);
+  const races = Math.max(1, career.calendar.length);
+  const me = ratingsOf(career, id).overall;
+  const level = clamp(f * 0.8 + (me - 85) / 50 + 0.1, 0, 1);
+  let need = 0.5;
+  if (goal.kind === 'top10') need = (goal.target - 20) / 70;
+  else if (goal.kind === 'points') need = Math.pow(goal.target / ((230 * races) / 19), 1 / 1.8);
+  else if (goal.kind === 'champPos') need = 1 - (goal.target - 2) / (1.8 * Math.max(1, n - 1));
+  else if (goal.kind === 'podiums') need = goal.target / (races * 0.35);
+  else if (goal.kind === 'wins') need = goal.target / (races * 0.15);
+  else {
+    const mates = teamDrivers(career, teamId).filter((d) => d !== id);
+    const mate = Math.max(0, ...mates.map((d) => ratingsOf(career, d).overall));
+    return clamp(0.5 + (me - mate) * 0.05, 0.05, 0.95);
+  }
+  return clamp(0.5 + (level - need) * 2.5, 0.03, 0.97);
+}
