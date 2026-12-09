@@ -465,5 +465,11 @@ export interface Career {
   pendingMessage?: string | null;
   /** Negociações de transferência em andamento com outras equipes (por piloto). */
   talks?: Record<string, TransferTalk>;
+  /** Propostas de equipes da IA pelos pilotos do jogador. */
+  rivalBids?: RivalBid[];
+  /** Últimas negociações da IA (mais recentes primeiro). */
+  marketFeed?: MarketEvent[];
+  /** Controle de movimentações da IA na temporada. */
+  market?: { year: number; moves: number; bids: number; renewals: number; teams: string[] };
   stats: { races: number; wins: number; podiums: number; poles: number; titles: number; cTitles: number };
 }
