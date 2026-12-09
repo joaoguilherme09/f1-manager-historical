@@ -162,3 +162,5 @@ export function driverDemands(career: Career, id: string, teamId: string, when: 
 
 /** Proposta ativa de uma equipe da IA por este piloto. */
 export const rivalBidFor = (career: Career, id: string) => career.rivalBids?.find((b) => b.driverId === id && b.year === career.year) ?? null;
+
+export interface ContractOffer { salary: number; years: number; terms: ContractTerms; when: 'now' | 'next'; asReserve?: boolean; teamId?: string }
