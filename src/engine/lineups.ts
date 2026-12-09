@@ -67,7 +67,7 @@ export function replaceSeat(c: Career, teamId: string, outId: string, inId: stri
   } else {
     seatDriver(c, inId, teamId, c.year);
     const out = c.drivers[outId];
-    out.teamId = null; out.reserveOf = null;
+    out.teamId = null; out.reserveOf = null; out.terms = undefined;
   }
   if (engineUses !== undefined) team.engineUses[inId] = engineUses;
   if (penalty !== undefined) team.enginePenaltyPending[inId] = penalty;
