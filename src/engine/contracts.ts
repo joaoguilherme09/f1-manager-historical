@@ -164,3 +164,19 @@ export function driverDemands(career: Career, id: string, teamId: string, when: 
 export const rivalBidFor = (career: Career, id: string) => career.rivalBids?.find((b) => b.driverId === id && b.year === career.year) ?? null;
 
 export interface ContractOffer { salary: number; years: number; terms: ContractTerms; when: 'now' | 'next'; asReserve?: boolean; teamId?: string }
+
+export interface ContractEval {
+  ok: boolean;
+  /** Pretensão estimada (o limite real varia ±6% e fica escondido). */
+  needed: number;
+  threshold: number;
+  /** Probabilidade de aceitação da proposta como está (0-1). */
+  chance: number;
+  demands: Demands;
+  pending: string[];
+  hard: number;
+  notes: string[];
+  blocked: string | null;
+  msg: string;
+  counter: { salary: number; years: number; terms: ContractTerms } | null;
+}
