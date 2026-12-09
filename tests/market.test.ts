@@ -1,0 +1,1 @@
+// Testes do mercado avançado: condições contratuais, exigências e atividade da IA.
