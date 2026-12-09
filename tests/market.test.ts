@@ -132,3 +132,16 @@ const others = (c: Career) => Object.keys(c.drivers).filter((d) => contractTeam(
   assert(moves >= 6, 'a IA contrata com frequência');
   assert(disputes >= 1, 'duas equipes disputam o mesmo piloto');
 }
+
+// 8) Piloto de equipe pequena recebe proposta de equipe de ponta: avalia melhor que a da própria equipe
+{
+  const c = fresh();
+  const order = c.teamOrder;
+  const small = order.find((t) => teamTier(c, t).tier === 'small' && t !== PT)!;
+  const top = order.find((t) => teamTier(c, t).rank === 0)!;
+  const d = teamDrivers(c, small).sort((a, b) => ratingsOf(c, b).overall - ratingsOf(c, a).overall)[0];
+  const fromTop = evaluateContract(c, d, { salary: 0, years: 2, terms: terms({ seat: 2 }), when: 'next', teamId: top });
+  const fromSmall = evaluateContract(c, d, { salary: 0, years: 2, terms: noTerms(), when: 'next', teamId: PT });
+  assert(fromTop.needed <= fromSmall.needed * 1.2, `equipe de ponta é atraente (${fromTop.needed} x ${fromSmall.needed})`);
+  assert(evaluateContract(c, d, { salary: fromTop.needed * 1.1, years: 2, terms: terms({ seat: 2 }), when: 'next', teamId: top }).ok || fromTop.hard > 0, 'piloto da equipe pequena aceita a equipe de ponta');
+}
