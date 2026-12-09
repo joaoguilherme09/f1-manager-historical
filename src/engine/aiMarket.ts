@@ -206,3 +206,26 @@ function signOne(career: Career, ctx: Ctx, rng: Rng, m: NonNullable<Career['mark
     return;
   }
 }
+
+/** Renova com quem segue na equipe no ano seguinte (coerente com a história). */
+function renewOne(career: Career, ctx: Ctx, rng: Rng, m: NonNullable<Career['market']>) {
+  const cands = Object.values(career.drivers).filter((s) => s.teamId && s.teamId !== career.playerTeamId && !s.nextTeamId
+    && s.contractEnd <= career.year && historicalNext(career, s.id) === s.teamId && ctx.nextTeams.has(s.teamId));
+  if (!cands.length) return;
+  const st = rng.pick(cands);
+  const team = career.teams[st.teamId!];
+  const perf = ctx.leader > 0 ? (ctx.pts.get(st.id) ?? 0) / ctx.leader : 0;
+  const years = rng.int(1, 2);
+  const o: Offer = {
+    teamId: team.id, driverId: st.id, salary: round1(Math.max(st.salary, driverAsk(career, st.id)) * (1 + perf * 0.15)), years,
+    terms: st.terms ?? { seat: null, pit: 'free', goal: null }, fee: 0, replaces: null,
+  };
+  st.nextTeamId = team.id;
+  st.nextSalary = o.salary;
+  st.nextContractEnd = career.year + years;
+  st.nextTerms = o.terms;
+  st.nextReplaces = null;
+  m.renewals++;
+  news(career, 'market', `${DRIVERS[st.id].name} renova com a ${team.name} até ${career.year + years} (${describeOffer(o)}).`);
+  feed(career, o, 'renovação', `Renovação até ${career.year + years}.`);
+}
