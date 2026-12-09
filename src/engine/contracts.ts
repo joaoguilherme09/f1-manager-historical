@@ -40,3 +40,11 @@ export function hash01(s: string) {
 export function personality(id: string) {
   return { ambition: hash01(`${id}|ambicao`), ego: hash01(`${id}|ego`), loyalty: hash01(`${id}|lealdade`) };
 }
+
+/** Nível competitivo da equipe pela qualidade do carro (rank 0 = melhor carro). */
+export function teamTier(career: Career, teamId: string, order = expectedOrder(career)) {
+  const n = order.length;
+  const rank = Math.max(0, order.indexOf(teamId));
+  const tier: 'top' | 'mid' | 'small' = rank < 3 ? 'top' : rank < Math.ceil(n * 0.6) ? 'mid' : 'small';
+  return { rank, n, tier, f: 1 - rank / Math.max(1, n - 1) };
+}
