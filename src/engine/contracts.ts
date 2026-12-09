@@ -107,3 +107,10 @@ export function goalProgress(career: Career, id: string, goal: ContractGoal) {
   }
   return { value, met };
 }
+
+/** Pilotos que estarão na equipe na temporada indicada. */
+export function rosterFor(career: Career, teamId: string, when: 'now' | 'next') {
+  return Object.values(career.drivers).filter((s) => when === 'now'
+    ? s.teamId === teamId
+    : s.nextTeamId === teamId || (s.teamId === teamId && s.contractEnd > career.year && !s.nextTeamId)).map((s) => s.id);
+}
