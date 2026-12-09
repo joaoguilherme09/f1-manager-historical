@@ -163,3 +163,46 @@ function execute(career: Career, o: Offer, m: NonNullable<Career['market']>) {
   news(career, 'market', `${team.name} fecha pré-contrato com ${DRIVERS[o.driverId].name} para ${career.year + 1} (${describeOffer(o)}).${fee}${out}`);
   feed(career, o, 'aceita', `Pré-contrato para ${career.year + 1}.${out}`);
 }
+
+/** Uma equipe tenta trocar o piloto mais fraco da dupla prevista; outra pode entrar na disputa. */
+function signOne(career: Career, ctx: Ctx, rng: Rng, m: NonNullable<Career['market']>) {
+  const teams = aiTeams(career, ctx).sort(() => rng.next() - 0.5);
+  for (const team of teams) {
+    if (m.teams.includes(team.id)) continue;
+    const lineup = nextLineup(career, team.id);
+    if (lineup.some((d) => career.drivers[d].nextTeamId === team.id)) continue;
+    const hist = lineup.map((d) => ({ d, s: teamInterest(career, ctx, team.id, d) })).sort((a, b) => a.s - b.s);
+    if (!hist.length) continue;
+    const weak = hist[0];
+    const targets = Object.keys(career.drivers)
+      .filter((d) => !lineup.includes(d) && available(career, ctx, team, d))
+      .map((d) => ({ d, s: teamInterest(career, ctx, team.id, d) }))
+      .filter((c) => c.s > weak.s + 6)
+      .sort((a, b) => b.s - a.s)
+      .slice(0, 3);
+    const pick = targets.find((c) => affordable(career, ctx, team, driverAsk(career, c.d), transferFee(career, c.d, team.id)));
+    if (!pick) continue;
+    // disputa: outra equipe que também precisa de reforço entra na briga
+    const rival = teams.find((o) => o.id !== team.id && !m.teams.includes(o.id) && available(career, ctx, o, pick.d)
+      && rng.chance(0.5) && nextLineup(career, o.id).some((d) => teamInterest(career, ctx, o.id, d) + 6 < teamInterest(career, ctx, o.id, pick.d))
+      && affordable(career, ctx, o, driverAsk(career, pick.d), transferFee(career, pick.d, o.id)));
+    const bidders = rival ? [team, rival] : [team];
+    const offers: Offer[] = [];
+    for (const b of bidders) {
+      const lu = nextLineup(career, b.id).map((d) => ({ d, s: teamInterest(career, ctx, b.id, d) })).sort((a, z) => a.s - z.s);
+      const o = makeOffer(career, ctx, b, pick.d, lu[1]?.d ?? null, lu[0]?.d ?? null, rng);
+      feed(career, o, 'proposta', `${b.name} oferece ${describeOffer(o)}.`);
+      const res = negotiate(career, ctx, o);
+      if (res) offers.push(res);
+    }
+    if (!offers.length) { m.teams.push(team.id); return; }
+    const best = offers.sort((a, b) => offerValue(career, ctx, b) - offerValue(career, ctx, a))[0];
+    if (offers.length > 1) {
+      const loser = offers.find((o) => o !== best)!;
+      news(career, 'market', `Disputa no mercado: ${career.teams[best.teamId].short} e ${career.teams[loser.teamId].short} queriam ${DRIVERS[pick.d].name}, que escolheu a ${career.teams[best.teamId].name}.`);
+      m.teams.push(loser.teamId);
+    }
+    execute(career, best, m);
+    return;
+  }
+}
