@@ -175,6 +175,17 @@ export interface RivalBid {
   replaces: string | null;
 }
 
+/** Registro de uma negociação da IA, exibido no mercado. */
+export interface MarketEvent {
+  year: number;
+  round: number;
+  teamId: string;
+  driverId: string;
+  salary: number;
+  years: number;
+  terms: ContractTerms;
+  outcome: 'aceita' | 'recusada' | 'contraproposta' | 'renovação' | 'proposta';
+  note: string;
 }
 
 export interface StaffMember {
