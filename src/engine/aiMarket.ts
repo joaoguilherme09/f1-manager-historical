@@ -76,3 +76,18 @@ export function describeOffer(o: { salary: number; years: number; terms: Contrac
   if (o.terms.goal) parts.push(`meta: ${goalLabel(o.terms.goal).toLowerCase()} (bônus US$ ${o.terms.goal.bonus.toFixed(1)} mi)`);
   return parts.join(', ');
 }
+
+/** O piloto pode ser alvo desta equipe? Estrelas com vaga em equipe de ponta ficam onde a história manda. */
+function available(career: Career, ctx: Ctx, team: TeamState, id: string) {
+  const st = career.drivers[id];
+  const def = DRIVERS[id];
+  if (!st || def.custom || st.nextTeamId || !isEligible(def, career.year + 1)) return false;
+  if (contractTeam(st) === career.playerTeamId || driverAge(id, career.year) > 38) return false;
+  // quem se aposentou na história não volta (estreantes podem ser contratados um ano antes)
+  if (!def.avail.some(([a, b]) => career.year + 1 >= a - 1 && career.year + 1 <= b)) return false;
+  const hn = historicalNext(career, id);
+  if (hn === team.id) return false;
+  if (hn && (tierOf(career, ctx, hn).rank < 3 || reputation(career, id) >= 75)) return false; // estrelas seguem a história
+  if (hn && (ctx.attr.get(team.id) ?? 0) < (ctx.attr.get(hn) ?? 0) + 5) return false; // só aceita subir de nível
+  return true;
+}
