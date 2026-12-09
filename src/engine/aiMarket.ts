@@ -25,3 +25,11 @@ interface Offer { teamId: string; driverId: string; salary: number; years: numbe
 export function historicalNext(career: Career, id: string): string | null {
   return SEASONS[career.year + 1]?.teams.find((t) => t.drivers.includes(id))?.id ?? null;
 }
+
+function makeCtx(career: Career): Ctx {
+  const st = standings(career);
+  const pts = new Map(st.drivers.map((d) => [d.d, d.pts]));
+  const attr = new Map(Object.values(career.teams).map((t) => [t.id, teamAttractiveness(career, t)]));
+  const nextTeams = new Set((SEASONS[career.year + 1]?.teams ?? []).map((t) => t.id));
+  return { order: expectedOrder(career), pts, leader: st.drivers[0]?.pts ?? 0, attr, nextTeams };
+}
