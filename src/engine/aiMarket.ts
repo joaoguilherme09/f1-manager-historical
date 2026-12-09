@@ -252,3 +252,18 @@ function bidForPlayerDriver(career: Career, ctx: Ctx, rng: Rng, m: NonNullable<C
     return;
   }
 }
+
+/** Chamado ao fim de cada GP: a partir de 40% da temporada as equipes da IA vão ao mercado. */
+export function aiMarketTick(career: Career) {
+  if (career.year >= LAST_YEAR || !SEASONS[career.year + 1]) return;
+  if (career.save?.kind === 'alt' && career.save.keepLineups) return;
+  const total = career.calendar.length;
+  if (career.round < Math.ceil(total * 0.4)) return;
+  if (!career.market || career.market.year !== career.year) career.market = { year: career.year, moves: 0, bids: 0, renewals: 0, teams: [] };
+  const m = career.market;
+  const rng = new Rng(Math.floor(hash01(`${career.id}|${career.year}|${career.round}|mercado`) * 4294967295));
+  const ctx = makeCtx(career);
+  if (m.renewals < MAX_RENEWALS && rng.chance(0.5)) renewOne(career, ctx, rng, m);
+  if (m.moves < MAX_MOVES && rng.chance(0.3 + 0.2 * (career.round / total))) signOne(career, ctx, rng, m);
+  if (m.bids < MAX_BIDS && rng.chance(0.2)) bidForPlayerDriver(career, ctx, rng, m);
+}
