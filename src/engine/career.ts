@@ -2,16 +2,18 @@ import { DRIVERS, registerCustomDrivers } from '../data/drivers';
 import { getRegs } from '../data/regulations';
 import { LAST_YEAR, SEASONS, historicalContractEnd } from '../data/seasons';
 import { aiDevelop, aiStaffMarket } from './ai';
+import { aiMarketTick, applyRivalBids } from './aiMarket';
 import { computeAttrs, facilityUpkeep, initialParts, overallScore, progressFacility, progressProjects, staffRating } from './car';
 import {
   TEAM_ROLES, contractTeam, driverAsk, driverRatings, ensureDriverState, evaluateDriverOffer, freeAgents, generateStaffPool, isEligible,
   makeStaff, ratingsOf, reserveAsk, reserveDriver, salaryFor, staffAsk, teamDrivers,
 } from './people';
+import { evaluateContract, noTerms, settleGoals } from './contracts';
 import { makeCustomDriver, type CustomDriverInput } from './customDriver';
 import { Rng, clamp, round1 } from './rng';
 import { clearOldTalks, hasAgreedFee } from './transfer';
 import type {
-  Career, Difficulty, EventResult, FacilityId, NewsItem, RaceEntryResult, SeasonSummary, SeasonTeamDef, SimMode, StaffRole, TeamState, WeekendState,
+  Career, ContractTerms, Difficulty, EventResult, FacilityId, NewsItem, RaceEntryResult, SeasonSummary, SeasonTeamDef, SimMode, StaffRole, TeamState, WeekendState,
 } from './types';
 
 export const SAVE_VERSION = 1;
