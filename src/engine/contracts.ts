@@ -27,3 +27,4 @@ export function goalLabel(g: ContractGoal) {
 }
 
 export const seatLabel = (s: 1 | 2 | null) => (s === 1 ? 'Piloto 1' : s === 2 ? 'Piloto 2' : 'Sem definição');
+export const pitLabel = (p: PitTerm) => (p === 'p1' ? 'Prioridade do piloto 1' : p === 'p2' ? 'Prioridade do piloto 2' : 'Estratégia independente');
