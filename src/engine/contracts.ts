@@ -116,3 +116,8 @@ export function rosterFor(career: Career, teamId: string, when: 'now' | 'next') 
 }
 
 const termsFor = (st: DriverState, when: 'now' | 'next') => (when === 'next' && st.nextTerms ? st.nextTerms : st.terms);
+
+/** Piloto que já tem o assento indicado garantido em contrato. */
+export function seatHolder(career: Career, teamId: string, seat: 1 | 2, when: 'now' | 'next', exclude?: string) {
+  return rosterFor(career, teamId, when).find((d) => d !== exclude && termsFor(career.drivers[d], when)?.seat === seat) ?? null;
+}
