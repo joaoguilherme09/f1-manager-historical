@@ -136,6 +136,16 @@ export interface DriverState {
   morale: number;
   form: number;
   career: { starts: number; wins: number; podiums: number; poles: number; points: number; titles: number };
+  /** Condições do contrato atual (ausente em saves antigos = sem condições). */
+  terms?: ContractTerms;
+  /** Condições do pré-contrato ou da renovação para a próxima temporada. */
+  nextTerms?: ContractTerms;
+  /** Piloto que perde a vaga quando o pré-contrato da IA entra em vigor. */
+  nextReplaces?: string | null;
+  /** Resultado da última meta contratual avaliada. */
+  lastGoal?: { year: number; kind: GoalKind; met: boolean };
+}
+
 }
 
 export interface StaffMember {
