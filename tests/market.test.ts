@@ -9,3 +9,5 @@ import type { Career, ContractTerms } from '../src/engine/types';
 
 let failures = 0;
 const assert = (cond: unknown, msg: string) => { if (!cond) { failures++; console.error('FALHA:', msg); } };
+
+const PT = 'williams';
