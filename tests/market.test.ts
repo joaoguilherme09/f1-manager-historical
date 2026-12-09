@@ -43,3 +43,20 @@ const others = (c: Career) => Object.keys(c.drivers).filter((d) => contractTeam(
     assert(evaluateContract(c, d, { salary: 60, years: 2, terms: terms({ seat: 1 }), when: 'next' }).blocked, 'assento 1 ocupado por contrato');
   }
 }
+
+// 3) Equipe oferece prioridade nos boxes: reduz a pretensão e vale na corrida desde a largada
+{
+  const c = fresh();
+  const d = others(c).sort((a, b) => ratingsOf(c, b).overall - ratingsOf(c, a).overall)[3];
+  const withPit = evaluateContract(c, d, { salary: 0, years: 2, terms: terms({ seat: 1, pit: 'p1' }), when: 'next' });
+  const without = evaluateContract(c, d, { salary: 0, years: 2, terms: terms({ seat: 1 }), when: 'next' });
+  assert(withPit.needed < without.needed, `prioridade nos boxes reduz a pretensão (${withPit.needed} x ${without.needed})`);
+  const [a, b] = teamDrivers(c, PT);
+  c.drivers[b].terms = terms({ seat: 1, pit: 'p1' });
+  c.drivers[a].terms = terms({ seat: 2 });
+  const grid = c.teamOrder.flatMap((t) => teamDrivers(c, t));
+  const race = initRace(c, 0, { grid, kind: 'race', laps: 20, rainChance: 0, seed: 7 });
+  assert(race.orders?.pitPriority === b && race.orders.byContract, 'prioridade contratual ativa na corrida');
+  const plain = fresh();
+  assert(!initRace(plain, 0, { grid, kind: 'race', laps: 20, rainChance: 0, seed: 7 }).orders, 'sem contrato, nenhuma ordem automática');
+}
