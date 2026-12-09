@@ -50,3 +50,17 @@ export function teamTier(career: Career, teamId: string, order = expectedOrder(c
 }
 
 const KIND_WEIGHT: Record<GoalKind, number> = { top10: 1, points: 1, beatMate: 0.8, champPos: 1.2, podiums: 1.3, wins: 1.6 };
+
+/** Meta compatível com a competitividade da equipe, com bônus proporcional. */
+export function suggestGoal(career: Career, teamId: string, kind: GoalKind): ContractGoal {
+  const { rank, f } = teamTier(career, teamId);
+  const races = Math.max(1, career.calendar.length);
+  let target = 1;
+  if (kind === 'top10') target = clamp(Math.round((20 + f * 70) / 10) * 10, 20, 90);
+  else if (kind === 'points') target = Math.max(1, Math.round(((230 * Math.pow(f, 1.8) + 2) * races) / 19 / 5) * 5);
+  else if (kind === 'champPos') target = clamp(Math.round(2 + rank * 1.8), 1, 22);
+  else if (kind === 'podiums') target = rank < 4 ? Math.max(1, Math.round(races * 0.35 * f)) : 1;
+  else if (kind === 'wins') target = rank < 3 ? Math.max(1, Math.round(races * 0.15 * f)) : 1;
+  const bonus = round1(clamp(1 + f * 4, 0.5, 6) * KIND_WEIGHT[kind]);
+  return { kind, target, bonus };
+}
