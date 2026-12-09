@@ -1,4 +1,5 @@
 import { DRIVERS } from '../data/drivers';
+import { seatOf } from './contracts';
 import { ratingsOf } from './people';
 import { Rng, clamp } from './rng';
 import type { CarRun, Career, Compound, RaceState, TeamOrders } from './types';
