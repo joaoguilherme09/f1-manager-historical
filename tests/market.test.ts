@@ -11,3 +11,4 @@ let failures = 0;
 const assert = (cond: unknown, msg: string) => { if (!cond) { failures++; console.error('FALHA:', msg); } };
 
 const PT = 'williams';
+const base = createCareer({ name: 't', year: 2012, teamId: PT, difficulty: 'realista', simMode: 'hibrido', slot: 't' });
