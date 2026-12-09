@@ -14,3 +14,4 @@ const PT = 'williams';
 const base = createCareer({ name: 't', year: 2012, teamId: PT, difficulty: 'realista', simMode: 'hibrido', slot: 't' });
 const json = JSON.stringify(base);
 const fresh = () => JSON.parse(json) as Career;
+const terms = (t: Partial<ContractTerms>): ContractTerms => ({ ...noTerms(), ...t });
