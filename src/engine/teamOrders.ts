@@ -59,6 +59,10 @@ export function obeyChance(career: Career, race: RaceState, d: string, mate: str
   if (gap > 3) p -= Math.min(0.15, (gap - 3) * 0.03);
   const pos = race.order.indexOf(d) + 1;
   if (race.totalLaps - race.lap <= 5 && pos <= 2) p -= 0.08;
+  // hierarquia do contrato: o piloto 1 resiste a ceder; o piloto 2 aceita o papel
+  const seat = seatOf(career, d), mateSeat = seatOf(career, mate);
+  if (seat === 1 && mateSeat !== 1) p -= 0.12;
+  else if (seat === 2 && mateSeat === 1) p += 0.06;
   return clamp(p, 0.45, 0.97);
 }
 
