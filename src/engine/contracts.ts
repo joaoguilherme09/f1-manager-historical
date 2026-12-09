@@ -114,3 +114,5 @@ export function rosterFor(career: Career, teamId: string, when: 'now' | 'next') 
     ? s.teamId === teamId
     : s.nextTeamId === teamId || (s.teamId === teamId && s.contractEnd > career.year && !s.nextTeamId)).map((s) => s.id);
 }
+
+const termsFor = (st: DriverState, when: 'now' | 'next') => (when === 'next' && st.nextTerms ? st.nextTerms : st.terms);
