@@ -148,6 +148,13 @@ export interface DriverState {
 
 export type GoalKind = 'top10' | 'points' | 'beatMate' | 'champPos' | 'podiums' | 'wins';
 
+export interface ContractGoal {
+  kind: GoalKind;
+  target: number;
+  /** Bônus pago pela equipe se a meta for cumprida (M US$). */
+  bonus: number;
+}
+
 }
 
 export interface StaffMember {
