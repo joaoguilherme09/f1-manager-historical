@@ -182,3 +182,88 @@ export interface ContractEval {
 }
 
 const SPREAD = 0.06;
+
+/** Avalia o pacote completo: salário, duração, assento, prioridade nos boxes e meta. */
+export function evaluateContract(career: Career, id: string, o: ContractOffer, depth = 0): ContractEval {
+  const teamId = o.teamId ?? career.playerTeamId;
+  const st = career.drivers[id];
+  const name = DRIVERS[id].name;
+  const asReserve = o.asReserve ?? st.reserveOf === teamId;
+  const base = evaluateDriverOffer(career, id, 0, o.years, asReserve, teamId).needed ?? 0;
+  const dm = driverDemands(career, id, teamId, o.when, asReserve);
+  const p = personality(id);
+  const rep = reputation(career, id);
+  const t = o.terms;
+  const hard: string[] = [];
+  const soft: string[] = [];
+  const notes: string[] = [];
+  let mult = 1;
+  let minus = 0;
+  let floor = 0;
+  let blocked: string | null = null;
+  if (!asReserve && t.seat) {
+    const holder = seatHolder(career, teamId, t.seat, o.when, id);
+    if (holder) blocked = `${DRIVERS[holder].name} já tem contrato de piloto ${t.seat}`;
+  }
+  if (!asReserve && t.seat === 1) { mult *= 0.96 - p.ego * 0.04; notes.push('Valoriza o assento 1'); }
+  if (!asReserve && t.seat === 2 && rep >= 60) { mult *= 1.06 + p.ego * 0.08; notes.push('Resiste a ser segundo piloto'); }
+  if (dm.seat1 && t.seat !== 1) hard.push('Exige ser o primeiro piloto (assento 1)');
+  const myPit = !asReserve && t.seat !== null && t.pit === `p${t.seat}`;
+  if (myPit) mult *= 0.97;
+  if (!asReserve && t.seat !== null && t.pit !== 'free' && !myPit && p.ego > 0.5) { mult *= 1.04; notes.push('A prioridade nos boxes favorece o companheiro'); }
+  if (dm.pit && !myPit) { mult *= 1.08; soft.push('Quer prioridade nos boxes (+8% na pretensão)'); }
+  if (t.goal) {
+    const ch = goalChance(career, id, teamId, t.goal);
+    minus += t.goal.bonus * ch * 0.8;
+    notes.push(`Chance estimada de cumprir a meta: ${Math.round(ch * 100)}%`);
+    if (ch < 0.15) { mult *= 1.04; notes.push('Considera a meta irreal'); }
+  } else if (dm.goal) { mult *= 1.06; soft.push(`Quer uma meta com bônus (${GOAL_SHORT[dm.goal]}) (+6% na pretensão)`); }
+  if (o.years < dm.minYears) { mult *= 1.06; soft.push(`Prefere contrato de pelo menos ${dm.minYears} anos (+6%)`); }
+  if (o.years > dm.maxYears) { mult *= 1.07; soft.push(`Prefere no máximo ${dm.maxYears} anos para voltar logo ao mercado (+7%)`); }
+  const lg = st.lastGoal;
+  if (lg && lg.year >= career.year - 1) {
+    mult *= lg.met ? 1.04 : 0.96;
+    notes.push(lg.met ? 'Cumpriu a meta anterior: negocia em alta' : 'Não cumpriu a meta anterior: perdeu força na negociação');
+  }
+  const bid = rivalBidFor(career, id);
+  if (bid && bid.teamId !== teamId && career.teams[bid.teamId]) {
+    const diff = teamAttractiveness(career, career.teams[bid.teamId]) - teamAttractiveness(career, career.teams[teamId]);
+    floor = round1(bid.salary * clamp(1 + diff * 0.008, 0.85, 1.3));
+    if (bid.terms.seat === 1 && t.seat !== 1) mult *= 1.08;
+    notes.push(`Tem proposta da ${career.teams[bid.teamId].name}: US$ ${bid.salary.toFixed(1)} mi/ano`);
+  }
+  const needed = round1(Math.max(0.3, base * mult - minus, floor));
+  const threshold = round1(needed * (1 + (hash01(`${id}|${teamId}|${career.year}`) - 0.5) * 2 * SPREAD));
+  const chance = blocked || hard.length ? 0 : clamp((o.salary - needed * (1 - SPREAD)) / (needed * 2 * SPREAD), 0, 1);
+  const ok = !blocked && !hard.length && o.salary + 0.05 >= threshold;
+
+  let counter: ContractEval['counter'] = null;
+  if (!ok && !blocked && depth === 0) {
+    const seat = dm.seat1 ? 1 : t.seat;
+    const ct: ContractTerms = {
+      seat,
+      pit: dm.pit && seat ? (`p${seat}` as PitTerm) : t.pit,
+      goal: t.goal ?? (dm.goal ? suggestGoal(career, teamId, dm.goal) : null),
+    };
+    const years = clamp(o.years, dm.minYears, dm.maxYears);
+    if (!(seat && seatHolder(career, teamId, seat, o.when, id))) {
+      const e2 = evaluateContract(career, id, { ...o, years, terms: ct }, 1);
+      counter = { salary: Math.ceil(Math.max(e2.threshold, o.salary) * 10) / 10, years, terms: ct };
+    }
+  }
+
+  const owner = contractTeam(st);
+  const attr = teamAttractiveness(career, career.teams[teamId]) - (owner && owner !== teamId ? teamAttractiveness(career, career.teams[owner]) : 25);
+  const counterTxt = counter
+    ? ` Contraproposta: US$ ${counter.salary.toFixed(1)} mi/ano por ${counter.years} ano${counter.years > 1 ? 's' : ''}${counter.terms.seat ? `, ${seatLabel(counter.terms.seat).toLowerCase()}` : ''}${counter.terms.pit !== 'free' ? `, ${pitLabel(counter.terms.pit).toLowerCase()}` : ''}${counter.terms.goal ? `, meta: ${goalLabel(counter.terms.goal).toLowerCase()}` : ''}.`
+    : '';
+  const why = hard.length ? hard[0].toLowerCase()
+    : attr < -10 ? 'considera sua equipe pouco competitiva'
+    : o.salary < needed * 0.8 ? 'a oferta ficou muito abaixo do esperado'
+    : soft.length ? `as condições não o convencem (${soft[0].replace(/ \(.*\)$/, '').toLowerCase()})`
+    : 'espera um salário maior';
+  const msg = blocked ? `${name} não pode assinar nessas condições: ${blocked}.`
+    : ok ? `${name} aceitou a proposta.`
+    : `${name} recusou: ${why}. Pretensão estimada: US$ ${needed.toFixed(1)} mi/ano.${counterTxt}`;
+  return { ok, needed, threshold, chance, demands: dm, pending: [...hard, ...soft], hard: hard.length, notes, blocked, msg, counter };
+}
