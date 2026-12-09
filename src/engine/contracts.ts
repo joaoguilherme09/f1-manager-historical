@@ -48,3 +48,5 @@ export function teamTier(career: Career, teamId: string, order = expectedOrder(c
   const tier: 'top' | 'mid' | 'small' = rank < 3 ? 'top' : rank < Math.ceil(n * 0.6) ? 'mid' : 'small';
   return { rank, n, tier, f: 1 - rank / Math.max(1, n - 1) };
 }
+
+const KIND_WEIGHT: Record<GoalKind, number> = { top10: 1, points: 1, beatMate: 0.8, champPos: 1.2, podiums: 1.3, wins: 1.6 };
