@@ -25,3 +25,5 @@ export function goalLabel(g: ContractGoal) {
     case 'wins': return `${g.target} vitória${g.target > 1 ? 's' : ''}`;
   }
 }
+
+export const seatLabel = (s: 1 | 2 | null) => (s === 1 ? 'Piloto 1' : s === 2 ? 'Piloto 2' : 'Sem definição');
