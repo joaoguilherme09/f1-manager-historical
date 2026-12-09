@@ -1,1 +1,8 @@
 // Testes do mercado avançado: condições contratuais, exigências e atividade da IA.
+import { DRIVERS } from '../src/data/drivers';
+import { aiMarketTick } from '../src/engine/aiMarket';
+import { closeSeason, createCareer, signDriver, startNextSeason } from '../src/engine/career';
+import { driverDemands, evaluateContract, noTerms, suggestGoal, teamTier } from '../src/engine/contracts';
+import { contractTeam, ratingsOf, teamDrivers } from '../src/engine/people';
+import { initRace } from '../src/engine/race';
+import type { Career, ContractTerms } from '../src/engine/types';
