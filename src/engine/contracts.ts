@@ -141,3 +141,21 @@ export function contractPitPriority(career: Career, teamId: string): string | nu
 }
 
 export interface Demands { seat1: boolean; pit: boolean; goal: GoalKind | null; minYears: number; maxYears: number }
+
+/** O que o piloto exige para assinar com a equipe (varia por personalidade e reputação). */
+export function driverDemands(career: Career, id: string, teamId: string, when: 'now' | 'next', asReserve = false): Demands {
+  if (asReserve) return { seat1: false, pit: false, goal: null, minYears: 1, maxYears: 3 };
+  const p = personality(id);
+  const rep = reputation(career, id);
+  const age = driverAge(id, career.year);
+  const me = ratingsOf(career, id).overall;
+  const mates = rosterFor(career, teamId, when).filter((d) => d !== id);
+  const mateBest = Math.max(0, ...mates.map((d) => ratingsOf(career, d).overall));
+  const mateBetter = mates.length > 0 && mateBest > me + 3;
+  const seat1 = rep / 100 + p.ego * 0.4 - (mateBetter ? 0.3 : 0) > 1.0;
+  const pit = seat1 ? p.ego > 0.6 : rep >= 55 && p.ambition > 0.85;
+  const goal: GoalKind | null = p.ambition > 0.55 ? (age <= 25 ? 'points' : rep >= 75 && teamTier(career, teamId).rank < 3 ? 'wins' : 'top10') : null;
+  const minYears = age >= 31 && p.loyalty > 0.5 ? 2 : 1;
+  const maxYears = age <= 24 && p.ambition > 0.5 ? 2 : 3;
+  return { seat1, pit, goal, minYears, maxYears };
+}
