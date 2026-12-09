@@ -229,3 +229,26 @@ function renewOne(career: Career, ctx: Ctx, rng: Rng, m: NonNullable<Career['mar
   news(career, 'market', `${DRIVERS[st.id].name} renova com a ${team.name} até ${career.year + years} (${describeOffer(o)}).`);
   feed(career, o, 'renovação', `Renovação até ${career.year + years}.`);
 }
+
+/** Uma equipe da IA tenta tirar do jogador um piloto em fim de contrato. */
+function bidForPlayerDriver(career: Career, ctx: Ctx, rng: Rng, m: NonNullable<Career['market']>) {
+  const pt = career.playerTeamId;
+  const mine = Object.values(career.drivers).filter((s) => s.teamId === pt && s.contractEnd <= career.year && !s.nextTeamId
+    && isEligible(DRIVERS[s.id], career.year + 1) && !career.rivalBids?.some((b) => b.driverId === s.id && b.year === career.year));
+  if (!mine.length) return;
+  const st = rng.pick(mine);
+  for (const team of aiTeams(career, ctx).sort(() => rng.next() - 0.5)) {
+    if (m.teams.includes(team.id)) continue;
+    const lu = nextLineup(career, team.id).map((d) => ({ d, s: teamInterest(career, ctx, team.id, d) })).sort((a, b) => a.s - b.s);
+    if (!lu.length || teamInterest(career, ctx, team.id, st.id) < lu[0].s + 4) continue;
+    if ((ctx.attr.get(team.id) ?? 0) < (ctx.attr.get(pt) ?? 0) - 15) continue;
+    const o = makeOffer(career, ctx, team, st.id, lu[1]?.d ?? null, lu[0].d, rng);
+    if (!affordable(career, ctx, team, o.salary, 0)) continue;
+    career.rivalBids = [...(career.rivalBids ?? []), { driverId: st.id, teamId: team.id, year: career.year, salary: o.salary, years: o.years, terms: o.terms, replaces: o.replaces }];
+    m.bids++;
+    m.teams.push(team.id);
+    news(career, 'market', `A ${team.name} fez uma proposta a ${DRIVERS[st.id].name} para ${career.year + 1}: ${describeOffer(o)}. Renove cobrindo a oferta ou ele sairá ao fim do contrato.`);
+    feed(career, o, 'proposta', `Proposta pelo piloto da ${playerTeam(career).short}.`);
+    return;
+  }
+}
