@@ -15,3 +15,4 @@ import type { Career, ContractTerms, MarketEvent, TeamState } from './types';
 const MAX_MOVES = 3; // pré-contratos fora do roteiro histórico por temporada
 const MAX_BIDS = 2; // propostas por pilotos do jogador por temporada
 const MAX_RENEWALS = 4;
+const SHARE = { top: 0.22, mid: 0.14, small: 0.09 }; // fatia do orçamento para um salário
