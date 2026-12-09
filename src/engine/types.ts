@@ -155,6 +155,9 @@ export interface ContractGoal {
   bonus: number;
 }
 
+/** Prioridade nos boxes: para o piloto 1, para o piloto 2 ou estratégia independente. */
+export type PitTerm = 'p1' | 'p2' | 'free';
+
 }
 
 export interface StaffMember {
