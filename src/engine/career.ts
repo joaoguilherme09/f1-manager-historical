@@ -312,6 +312,7 @@ export function seasonSummary(career: Career): SeasonSummary {
 export function closeSeason(career: Career) {
   const sum = seasonSummary(career);
   career.history.push(sum);
+  settleGoals(career);
   career.drivers[sum.champion.d].career.titles++;
   if (career.drivers[sum.champion.d].teamId === career.playerTeamId) career.stats.titles++;
   if (sum.constructorChampion.t === career.playerTeamId) career.stats.cTitles++;
