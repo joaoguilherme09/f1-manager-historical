@@ -20,3 +20,8 @@ const SHARE = { top: 0.22, mid: 0.14, small: 0.09 }; // fatia do orçamento para
 interface Ctx { order: string[]; pts: Map<string, number>; leader: number; attr: Map<string, number>; nextTeams: Set<string> }
 
 interface Offer { teamId: string; driverId: string; salary: number; years: number; terms: ContractTerms; fee: number; replaces: string | null }
+
+/** Equipe em que o piloto corre na próxima temporada segundo a história. */
+export function historicalNext(career: Career, id: string): string | null {
+  return SEASONS[career.year + 1]?.teams.find((t) => t.drivers.includes(id))?.id ?? null;
+}
