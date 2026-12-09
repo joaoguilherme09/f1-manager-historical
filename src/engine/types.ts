@@ -158,6 +158,12 @@ export interface ContractGoal {
 /** Prioridade nos boxes: para o piloto 1, para o piloto 2 ou estratégia independente. */
 export type PitTerm = 'p1' | 'p2' | 'free';
 
+export interface ContractTerms {
+  seat: 1 | 2 | null;
+  pit: PitTerm;
+  goal: ContractGoal | null;
+}
+
 }
 
 export interface StaffMember {
