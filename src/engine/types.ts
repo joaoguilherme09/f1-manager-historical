@@ -164,6 +164,17 @@ export interface ContractTerms {
   goal: ContractGoal | null;
 }
 
+/** Proposta de uma equipe da IA por um piloto do jogador em fim de contrato. */
+export interface RivalBid {
+  driverId: string;
+  teamId: string;
+  year: number;
+  salary: number;
+  years: number;
+  terms: ContractTerms;
+  replaces: string | null;
+}
+
 }
 
 export interface StaffMember {
