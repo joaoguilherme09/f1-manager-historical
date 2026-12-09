@@ -159,3 +159,6 @@ export function driverDemands(career: Career, id: string, teamId: string, when: 
   const maxYears = age <= 24 && p.ambition > 0.5 ? 2 : 3;
   return { seat1, pit, goal, minYears, maxYears };
 }
+
+/** Proposta ativa de uma equipe da IA por este piloto. */
+export const rivalBidFor = (career: Career, id: string) => career.rivalBids?.find((b) => b.driverId === id && b.year === career.year) ?? null;
