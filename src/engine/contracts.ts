@@ -1,3 +1,8 @@
 // ===== Contratos: assento, prioridade nos boxes e metas de desempenho =====
 // Condições negociadas junto com salário e duração. As exigências de cada piloto dependem
 // da reputação, da personalidade (fixa por piloto), da idade e da força do companheiro.
+import { DRIVERS } from '../data/drivers';
+import { expectedOrder, news, standings } from './career';
+import { contractTeam, driverAge, evaluateDriverOffer, ratingsOf, reputation, teamAttractiveness, teamDrivers } from './people';
+import { clamp, round1 } from './rng';
+import type { Career, ContractGoal, ContractTerms, DriverState, GoalKind, PitTerm } from './types';
