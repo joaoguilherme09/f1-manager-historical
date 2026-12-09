@@ -136,3 +136,9 @@ function negotiate(career: Career, ctx: Ctx, o: Offer): Offer | null {
   feed(career, o, 'recusada', ev.msg.replace(/ Pretensão estimada.*$/, ''));
   return null;
 }
+
+/** Valor que o piloto dá a uma proposta concorrente. */
+function offerValue(career: Career, ctx: Ctx, o: Offer) {
+  const ask = Math.max(0.3, driverAsk(career, o.driverId));
+  return (ctx.attr.get(o.teamId) ?? 0) * 0.15 + (o.salary / ask) * 10 + (o.terms.seat === 1 ? 3 : 0) + hash01(`${o.teamId}|${o.driverId}`) * 2;
+}
