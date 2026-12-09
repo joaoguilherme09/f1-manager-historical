@@ -8,3 +8,5 @@ import { clamp, round1 } from './rng';
 import type { Career, ContractGoal, ContractTerms, DriverState, GoalKind, PitTerm } from './types';
 
 export const noTerms = (): ContractTerms => ({ seat: null, pit: 'free', goal: null });
+
+export const GOAL_KINDS: GoalKind[] = ['top10', 'points', 'beatMate', 'champPos', 'podiums', 'wins'];
