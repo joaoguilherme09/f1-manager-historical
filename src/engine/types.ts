@@ -371,6 +371,8 @@ export interface TeamOrders {
   defend: { helper: string; lapsLeft: number } | null;
   /** Piloto que já desobedeceu a ordem de manter posição nesta corrida. */
   rebel?: string | null;
+  /** A prioridade de box veio do contrato (e não de uma ordem dada na corrida). */
+  byContract?: boolean;
 }
 
 export interface RaceState {
