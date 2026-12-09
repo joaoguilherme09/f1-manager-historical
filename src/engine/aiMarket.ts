@@ -267,3 +267,24 @@ export function aiMarketTick(career: Career) {
   if (m.moves < MAX_MOVES && rng.chance(0.3 + 0.2 * (career.round / total))) signOne(career, ctx, rng, m);
   if (m.bids < MAX_BIDS && rng.chance(0.2)) bidForPlayerDriver(career, ctx, rng, m);
 }
+
+/** Aplica as propostas aceitas por pilotos do jogador que não renovaram (virada de temporada). */
+export function applyRivalBids(career: Career, playerTeamId: string, nextYear: number, teams: Record<string, TeamState>) {
+  for (const b of career.rivalBids ?? []) {
+    const st = career.drivers[b.driverId];
+    if (!st || b.year !== nextYear - 1 || !teams[b.teamId]) continue;
+    if (st.teamId !== playerTeamId || st.nextTeamId) continue;
+    if (st.contractEnd >= nextYear) {
+      news(career, 'market', `${DRIVERS[b.driverId].name} recusou a proposta da ${teams[b.teamId].name} e segue na equipe.`);
+      continue;
+    }
+    st.nextTeamId = b.teamId;
+    st.nextSalary = b.salary;
+    st.nextContractEnd = b.year + b.years;
+    st.nextTerms = b.terms;
+    st.nextReplaces = b.replaces;
+    news(career, 'market', `${DRIVERS[b.driverId].name} aceitou a proposta da ${teams[b.teamId].name} e deixa a sua equipe.`);
+  }
+  career.rivalBids = undefined;
+}
+
