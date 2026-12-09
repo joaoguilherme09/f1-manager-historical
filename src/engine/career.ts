@@ -402,13 +402,20 @@ export function startNextSeason(career: Career, newTeamId?: string) {
   const keepLineups = career.save?.kind === 'alt' && !!career.save.keepLineups;
   const reserved = new Set<string>();
   const createdAt = new Map<string, string>(); // pilotos criados ligados a equipes da IA
+  const aiSigned = new Set<string>(); // pré-contratos fechados pela IA durante a temporada
+  const replaced = new Set<string>(); // "equipe|piloto" que perdeu a vaga para um pré-contrato
+  applyRivalBids(career, playerOld, Y, teams);
   for (const st of Object.values(career.drivers)) {
     if (st.nextTeamId) {
       if (teams[st.nextTeamId]) {
         st.teamId = st.nextTeamId; st.reserveOf = null; st.salary = st.nextSalary ?? st.salary; st.contractEnd = st.nextContractEnd ?? Y;
+        st.terms = st.nextTerms;
+        if (st.nextTeamId !== pt) aiSigned.add(st.id);
+        if (st.nextReplaces) replaced.add(`${st.nextTeamId}|${st.nextReplaces}`);
       }
       st.nextTeamId = undefined; st.nextSalary = undefined; st.nextContractEnd = undefined;
-    }
+    } else if (st.nextTerms) st.terms = st.nextTerms; // renovação com novas condições
+    st.nextTerms = undefined; st.nextReplaces = undefined;
     const owner = contractTeam(st);
     if (DRIVERS[st.id].custom && owner && owner !== pt) createdAt.set(st.id, owner);
     if (st.reserveOf) {
@@ -419,6 +426,7 @@ export function startNextSeason(career: Career, newTeamId?: string) {
         st.reserveOf = null;
       }
     } else if (st.teamId === pt && st.contractEnd >= Y && teams[pt]) reserved.add(st.id);
+    else if (aiSigned.has(st.id) && isEligible(DRIVERS[st.id], Y)) { /* pré-contrato da IA: já tem vaga */ }
     else if (keepLineups && st.teamId && st.teamId !== pt && teams[st.teamId] && isEligible(DRIVERS[st.id], Y)) {
       st.contractEnd = Math.max(st.contractEnd, Y); // carreira alternativa: a dupla personalizada continua
     }
@@ -439,7 +447,7 @@ export function startNextSeason(career: Career, newTeamId?: string) {
     for (const h of t.drivers) {
       if (teamDrivers(career, t.id).length >= 2) break; // dupla mantida (carreira alternativa)
       const st = ensureDriverState(career, h);
-      if (reserved.has(h) || st.teamId) continue;
+      if (reserved.has(h) || st.teamId || replaced.has(`${t.id}|${h}`)) continue;
       seatDriver(career, h, t.id, historicalContractEnd(h, t.id, Y));
     }
   }
@@ -493,6 +501,8 @@ export function startNextSeason(career: Career, newTeamId?: string) {
     const ds = teamDrivers(career, t);
     ds.slice(2).forEach((d) => { career.drivers[d].teamId = null; });
   }
+  // quem ficou sem contrato perde as condições contratuais
+  for (const st of Object.values(career.drivers)) if (!contractTeam(st)) st.terms = undefined;
 
   // ---- funcionários ----
   for (const s of Object.values(career.staff)) {
