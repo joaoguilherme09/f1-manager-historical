@@ -103,3 +103,21 @@ function affordable(career: Career, ctx: Ctx, team: TeamState, salary: number, f
   const { tier } = tierOf(career, ctx, team.id);
   return salary <= team.budget * SHARE[tier] && team.balance - fee > team.budget * 0.05;
 }
+
+/** Monta a proposta da equipe: salário, duração, assento, prioridade e meta conforme o perfil. */
+function makeOffer(career: Career, ctx: Ctx, team: TeamState, id: string, mate: string | null, replaces: string | null, rng: Rng): Offer {
+  const { tier } = tierOf(career, ctx, team.id);
+  const dm = driverDemands(career, id, team.id, 'next');
+  const me = teamInterest(career, ctx, team.id, id);
+  const other = mate ? teamInterest(career, ctx, team.id, mate) : 0;
+  let seat: 1 | 2 | null = me > other + 3 ? 1 : tier === 'top' && driverAge(id, career.year) <= 24 ? 2 : null;
+  if (dm.seat1 && tier !== 'top') seat = 1; // equipes menores cedem o posto para atrair o piloto
+  const terms: ContractTerms = {
+    seat,
+    pit: seat === 1 && dm.pit ? 'p1' : 'free',
+    goal: dm.goal || rng.chance(0.45) ? suggestGoal(career, team.id, dm.goal ?? (tier === 'small' ? 'top10' : 'points')) : null,
+  };
+  const salary = round1(driverAsk(career, id) * rng.range(1, 1.15) * (tier === 'top' ? 1.1 : 1));
+  const years = clamp(rng.int(1, 3), dm.minYears, dm.maxYears);
+  return { teamId: team.id, driverId: id, salary, years, terms, fee: transferFee(career, id, team.id), replaces };
+}
