@@ -80,3 +80,22 @@ const others = (c: Career) => Object.keys(c.drivers).filter((d) => contractTeam(
   const top = order.find((t) => teamTier(c, t).rank === 0)!, last = order.find((t) => teamTier(c, t).rank === order.length - 1)!;
   assert(suggestGoal(c, top, 'points').target > suggestGoal(c, last, 'points').target, 'meta de pontos acompanha o nível da equipe');
 }
+
+// 5) Contraproposta: oferta baixa recebe contraproposta, que é aceita ao ser enviada
+{
+  const c = fresh();
+  const free = Object.keys(c.drivers).filter((d) => !contractTeam(c.drivers[d]) && !DRIVERS[d].custom && DRIVERS[d].avail.some(([a, b]) => c.year + 1 >= a && c.year + 1 <= b));
+  let done = false;
+  for (const d of free) {
+    const ev = evaluateContract(c, d, { salary: 0.3, years: 1, terms: noTerms(), when: 'next' });
+    if (ev.ok || !ev.counter) continue;
+    assert(ev.msg.includes('Contraproposta'), 'mensagem explica a contraproposta');
+    const k = ev.counter;
+    const res = signDriver(c, d, k.salary, k.years, 'next', k.terms);
+    if (teamDrivers(c, PT).length && res.msg.includes('vagas')) continue;
+    assert(res.ok, `contraproposta aceita: ${res.msg}`);
+    done = true;
+    break;
+  }
+  assert(done, 'cenário de contraproposta executado');
+}
