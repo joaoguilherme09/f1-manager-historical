@@ -139,3 +139,5 @@ export function contractPitPriority(career: Career, teamId: string): string | nu
   }
   return null;
 }
+
+export interface Demands { seat1: boolean; pit: boolean; goal: GoalKind | null; minYears: number; maxYears: number }
