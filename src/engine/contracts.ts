@@ -267,3 +267,21 @@ export function evaluateContract(career: Career, id: string, o: ContractOffer, d
     : `${name} recusou: ${why}. Pretensão estimada: US$ ${needed.toFixed(1)} mi/ano.${counterTxt}`;
   return { ok, needed, threshold, chance, demands: dm, pending: [...hard, ...soft], hard: hard.length, notes, blocked, msg, counter };
 }
+
+/** Fim de temporada: avalia as metas contratuais, paga bônus e ajusta a moral. */
+export function settleGoals(career: Career) {
+  for (const st of Object.values(career.drivers)) {
+    const g = st.terms?.goal;
+    if (!g || !st.teamId || !career.teams[st.teamId]) continue;
+    if (!career.results.some((r) => r.race.some((x) => x.d === st.id))) continue;
+    const { met } = goalProgress(career, st.id, g);
+    const team = career.teams[st.teamId];
+    st.lastGoal = { year: career.year, kind: g.kind, met };
+    st.morale = clamp(Math.round(st.morale + (met ? 8 : -6)), 20, 95);
+    if (met) team.balance = round1(team.balance - g.bonus);
+    if (st.teamId !== career.playerTeamId) continue;
+    news(career, met ? 'good' : 'bad', met
+      ? `${DRIVERS[st.id].name} cumpriu a meta "${goalLabel(g)}" e recebe bônus de US$ ${g.bonus.toFixed(1)} mi.`
+      : `${DRIVERS[st.id].name} não cumpriu a meta "${goalLabel(g)}". A moral do piloto caiu.`);
+  }
+}
