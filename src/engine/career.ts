@@ -553,7 +553,7 @@ export function releaseDriver(career: Career, d: string): string | null {
   return null;
 }
 
-export function signDriver(career: Career, d: string, salary: number, years: number, when: 'now' | 'next'): { ok: boolean; msg: string } {
+export function signDriver(career: Career, d: string, salary: number, years: number, when: 'now' | 'next', terms: ContractTerms = noTerms()): { ok: boolean; msg: string } {
   const pt = career.playerTeamId;
   const team = playerTeam(career);
   const st = career.drivers[d];
@@ -564,9 +564,10 @@ export function signDriver(career: Career, d: string, salary: number, years: num
   if (when === 'next') {
     if (career.year >= LAST_YEAR) return { ok: false, msg: 'Não há temporada seguinte na era histórica.' };
     if (playerSeatsNext(career) >= 2 && owner !== pt) return { ok: false, msg: 'Suas duas vagas para a próxima temporada já estão ocupadas.' };
+    if (st.nextTeamId && st.nextTeamId !== pt && career.teams[st.nextTeamId]) return { ok: false, msg: `${DRIVERS[d].name} já assinou pré-contrato com a ${career.teams[st.nextTeamId].name} para ${career.year + 1}.` };
   }
-  const ev = evaluateDriverOffer(career, d, salary, years);
-  if (!ev.ok) return ev;
+  const ev = evaluateContract(career, d, { salary, years, terms, when });
+  if (!ev.ok) return { ok: false, msg: ev.msg };
   const seller = owner && owner !== pt ? owner : null;
   const needsFee = !!seller && (when === 'now' || st.contractEnd > career.year);
   const fee = needsFee ? hasAgreedFee(career, d, when) : 0;
@@ -579,15 +580,16 @@ export function signDriver(career: Career, d: string, salary: number, years: num
   const rng = rngOf(career);
   if (when === 'now') {
     const oldTeam = st.teamId;
-    st.teamId = pt; st.reserveOf = null; st.salary = salary; st.contractEnd = career.year + years - 1;
+    st.teamId = pt; st.reserveOf = null; st.salary = salary; st.contractEnd = career.year + years - 1; st.terms = terms;
     if (oldTeam && oldTeam !== pt && career.teams[oldTeam]) {
       const fa = reserveDriver(career, oldTeam) ?? bestFreeAgent(career, career.teams[oldTeam].budget, new Set([d]));
       if (fa) { seatDriver(career, fa, oldTeam, career.year); news(career, 'market', `${career.teams[oldTeam].name} contrata ${DRIVERS[fa].name} como substituto.`); }
     }
     news(career, 'market', `${DRIVERS[d].name} assina com a ${team.name} até ${st.contractEnd}${buy ? ` (transferência: US$ ${buy.toFixed(1)} mi pagos à ${career.teams[seller!]?.name ?? 'equipe anterior'})` : ''}.`);
   } else {
-    if (owner === pt) { st.contractEnd = career.year + years; st.salary = salary; }
-    else { st.nextTeamId = pt; st.nextSalary = salary; st.nextContractEnd = career.year + years; }
+    if (owner === pt) { st.contractEnd = career.year + years; st.salary = salary; st.nextTerms = terms; }
+    else { st.nextTeamId = pt; st.nextSalary = salary; st.nextContractEnd = career.year + years; st.nextTerms = terms; }
+    if (career.rivalBids) career.rivalBids = career.rivalBids.filter((b) => b.driverId !== d); // o piloto fica: proposta rival recusada
     news(career, 'market', `${DRIVERS[d].name} acertou com a ${team.name} para ${career.year + 1}${years > 1 ? `–${career.year + years}` : ''}${buy ? ` (transferência: US$ ${buy.toFixed(1)} mi)` : ''}.`);
   }
   commit(career, rng);
