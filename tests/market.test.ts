@@ -6,3 +6,5 @@ import { driverDemands, evaluateContract, noTerms, suggestGoal, teamTier } from 
 import { contractTeam, ratingsOf, teamDrivers } from '../src/engine/people';
 import { initRace } from '../src/engine/race';
 import type { Career, ContractTerms } from '../src/engine/types';
+
+let failures = 0;
