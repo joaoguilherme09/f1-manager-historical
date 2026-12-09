@@ -84,3 +84,26 @@ export function goalChance(career: Career, id: string, teamId: string, goal: Con
   }
   return clamp(0.5 + (level - need) * 2.5, 0.03, 0.97);
 }
+
+/** Progresso da meta na temporada atual. */
+export function goalProgress(career: Career, id: string, goal: ContractGoal) {
+  const st = standings(career);
+  const idx = st.drivers.findIndex((d) => d.d === id);
+  const row = idx >= 0 ? st.drivers[idx] : null;
+  const runs = career.results.map((r) => r.race.find((x) => x.d === id)).filter((x) => !!x);
+  let value = 0;
+  let met = false;
+  if (goal.kind === 'top10') {
+    value = runs.length ? Math.round((runs.filter((x) => !!x.pos && x.pos <= 10).length / runs.length) * 100) : 0;
+    met = runs.length > 0 && value >= goal.target;
+  } else if (goal.kind === 'points') { value = row?.pts ?? 0; met = value >= goal.target; }
+  else if (goal.kind === 'champPos') { value = row ? idx + 1 : 0; met = !!row && idx + 1 <= goal.target; }
+  else if (goal.kind === 'podiums') { value = row?.podiums ?? 0; met = value >= goal.target; }
+  else if (goal.kind === 'wins') { value = row?.wins ?? 0; met = value >= goal.target; }
+  else {
+    const mate = row ? st.drivers.find((d) => d.t === row.t && d.d !== id) : undefined;
+    value = row && mate ? row.pts - mate.pts : 0;
+    met = !!row && (!mate || st.drivers.indexOf(mate) > idx);
+  }
+  return { value, met };
+}
