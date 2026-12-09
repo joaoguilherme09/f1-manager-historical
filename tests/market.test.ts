@@ -15,3 +15,4 @@ const base = createCareer({ name: 't', year: 2012, teamId: PT, difficulty: 'real
 const json = JSON.stringify(base);
 const fresh = () => JSON.parse(json) as Career;
 const terms = (t: Partial<ContractTerms>): ContractTerms => ({ ...noTerms(), ...t });
+const others = (c: Career) => Object.keys(c.drivers).filter((d) => contractTeam(c.drivers[d]) && contractTeam(c.drivers[d]) !== PT && !DRIVERS[d].custom);
