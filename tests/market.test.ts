@@ -145,3 +145,20 @@ const others = (c: Career) => Object.keys(c.drivers).filter((d) => contractTeam(
   assert(fromTop.needed <= fromSmall.needed * 1.2, `equipe de ponta é atraente (${fromTop.needed} x ${fromSmall.needed})`);
   assert(evaluateContract(c, d, { salary: fromTop.needed * 1.1, years: 2, terms: terms({ seat: 2 }), when: 'next', teamId: top }).ok || fromTop.hard > 0, 'piloto da equipe pequena aceita a equipe de ponta');
 }
+
+// Metas no fim da temporada e saves antigos sem condições contratuais
+{
+  const c = fresh();
+  const [a] = teamDrivers(c, PT);
+  c.drivers[a].terms = terms({ goal: { kind: 'points', target: 1, bonus: 2 } });
+  c.results = [{ round: 0, track: c.calendar[0].track, gp: 'GP', pole: a, quali: [a], race: [{ d: a, t: PT, pos: 1, pts: 25, status: 'FIN', laps: 50, time: 0, gap: 0, stops: 1, grid: 1 } as never], weather: 'seco', sc: 0, vsc: 0 }];
+  const before = c.teams[PT].balance;
+  closeSeason(c);
+  assert(c.drivers[a].lastGoal?.met && c.teams[PT].balance === Math.round((before - 2) * 10) / 10, 'meta cumprida paga bônus');
+  const legacy = fresh();
+  for (const s of Object.values(legacy.drivers)) delete s.terms;
+  assert(evaluateContract(legacy, others(legacy)[0], { salary: 50, years: 1, terms: noTerms(), when: 'next' }).needed > 0, 'save antigo sem condições funciona');
+}
+
+if (failures) { console.error(`${failures} falha(s) nos testes do mercado.`); process.exit(1); }
+console.log('TESTES DO MERCADO DE PILOTOS PASSARAM');
