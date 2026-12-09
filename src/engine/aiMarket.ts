@@ -91,3 +91,10 @@ function available(career: Career, ctx: Ctx, team: TeamState, id: string) {
   if (hn && (ctx.attr.get(team.id) ?? 0) < (ctx.attr.get(hn) ?? 0) + 5) return false; // só aceita subir de nível
   return true;
 }
+
+function transferFee(career: Career, id: string, buyer: string) {
+  const st = career.drivers[id];
+  const owner = contractTeam(st);
+  if (!owner || owner === buyer || st.contractEnd <= career.year) return 0;
+  return marketValue(career, id, 'next').value;
+}
