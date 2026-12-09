@@ -60,3 +60,23 @@ const others = (c: Career) => Object.keys(c.drivers).filter((d) => contractTeam(
   const plain = fresh();
   assert(!initRace(plain, 0, { grid, kind: 'race', laps: 20, rainChance: 0, seed: 7 }).orders, 'sem contrato, nenhuma ordem automática');
 }
+
+// 4) Piloto exige meta de desempenho: pendência sem meta, resolvida com meta
+{
+  const c = fresh();
+  const d = others(c).find((x) => driverDemands(c, x, PT, 'next').goal && !driverDemands(c, x, PT, 'next').seat1);
+  assert(!!d, 'existe piloto que pede meta');
+  if (d) {
+    const dm = driverDemands(c, d, PT, 'next');
+    const no = evaluateContract(c, d, { salary: 1, years: dm.minYears, terms: noTerms(), when: 'next' });
+    assert(no.pending.some((p) => p.includes('meta')), 'pendência de meta sem meta');
+    const g = suggestGoal(c, PT, dm.goal!);
+    const yes = evaluateContract(c, d, { salary: 1, years: dm.minYears, terms: terms({ goal: g }), when: 'next' });
+    assert(!yes.pending.some((p) => p.includes('meta')), 'meta resolve a pendência');
+    assert(g.target >= 1 && g.bonus > 0, 'meta com alvo e bônus');
+  }
+  // metas compatíveis com a competitividade: equipe de ponta exige mais pontos que a pequena
+  const order = c.teamOrder;
+  const top = order.find((t) => teamTier(c, t).rank === 0)!, last = order.find((t) => teamTier(c, t).rank === order.length - 1)!;
+  assert(suggestGoal(c, top, 'points').target > suggestGoal(c, last, 'points').target, 'meta de pontos acompanha o nível da equipe');
+}
