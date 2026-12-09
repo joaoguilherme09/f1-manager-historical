@@ -215,6 +215,16 @@ function urgentStop(race: RaceState, c: CarRun) {
 }
 
 /**
+ * A prioridade definida em contrato não vale a qualquer custo: se o piloto prioritário
+ * estiver muito atrás do companheiro ou os pneus do outro estiverem bem mais gastos,
+ * a equipe não segura o carro que está à frente.
+ */
+function waiveReason(race: RaceState, p: CarRun, other: CarRun): string | null {
+  if (race.order.indexOf(p.d) > race.order.indexOf(other.d) && p.cum - other.cum > 20) return `${last(p.d)} está muito atrás de ${last(other.d)}`;
+  if (other.tyreAge > p.tyreAge + 8) return `os pneus de ${last(other.d)} estão bem mais gastos`;
+  return null;
+}
+
  * Prioridade de box: se os dois carros do jogador forem parar na mesma volta,
  * o piloto prioritário entra primeiro. O outro fica mais uma volta na pista;
  * se a parada dele for urgente ou pedida manualmente, ele para logo atrás e
