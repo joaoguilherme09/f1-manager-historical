@@ -121,3 +121,18 @@ function makeOffer(career: Career, ctx: Ctx, team: TeamState, id: string, mate: 
   const years = clamp(rng.int(1, 3), dm.minYears, dm.maxYears);
   return { teamId: team.id, driverId: id, salary, years, terms, fee: transferFee(career, id, team.id), replaces };
 }
+
+/** O piloto avalia a proposta; se recusar com contraproposta, a equipe cobre se couber no orçamento. */
+function negotiate(career: Career, ctx: Ctx, o: Offer): Offer | null {
+  const team = career.teams[o.teamId];
+  const name = DRIVERS[o.driverId].name;
+  const ev = evaluateContract(career, o.driverId, { salary: o.salary, years: o.years, terms: o.terms, when: 'next', teamId: o.teamId });
+  if (ev.ok) return o;
+  if (ev.counter && affordable(career, ctx, team, ev.counter.salary, o.fee)) {
+    const c = { ...o, ...ev.counter };
+    feed(career, o, 'contraproposta', `${name} pediu ${describeOffer(ev.counter)}; a ${team.short} aceitou.`);
+    return c;
+  }
+  feed(career, o, 'recusada', ev.msg.replace(/ Pretensão estimada.*$/, ''));
+  return null;
+}
