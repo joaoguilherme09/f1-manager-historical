@@ -77,6 +77,14 @@ export function reserveAsk(career: Career, id: string) {
   return round1(Math.max(0.3, driverAsk(career, id) * 0.35));
 }
 
+/** Reputação (0-100): nível técnico, títulos, vitórias e pódios na carreira. */
+export function reputation(career: Career, id: string) {
+  const c = career.drivers[id]?.career;
+  const talent = (clamp(ratingsOf(career, id).overall - 60, 0, 35) / 35) * 80;
+  const glory = c ? Math.min(12, c.titles * 4 + c.wins * 0.3) + Math.min(8, c.podiums * 0.1) : 0;
+  return round1(clamp(talent + glory, 0, 100));
+}
+
 export interface OfferResult { ok: boolean; msg: string; needed?: number }
 
 export function evaluateDriverOffer(career: Career, id: string, salary: number, years: number, asReserve = career.drivers[id].reserveOf === career.playerTeamId): OfferResult {
