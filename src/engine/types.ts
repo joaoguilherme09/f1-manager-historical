@@ -146,6 +146,8 @@ export interface DriverState {
   lastGoal?: { year: number; kind: GoalKind; met: boolean };
 }
 
+export type GoalKind = 'top10' | 'points' | 'beatMate' | 'champPos' | 'podiums' | 'wins';
+
 }
 
 export interface StaffMember {
