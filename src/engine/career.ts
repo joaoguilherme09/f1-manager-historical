@@ -76,6 +76,7 @@ export function seatDriver(career: Career, d: string, teamId: string, endYear: n
   st.teamId = teamId;
   st.contractEnd = endYear;
   st.salary = round1(Math.max(0.3, salaryFor(r.overall) - (def.pay ?? 0) * 0.4));
+  st.terms = undefined;
 }
 
 function seatReserve(career: Career, d: string, teamId: string, endYear: number) {
