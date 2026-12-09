@@ -6,3 +6,5 @@ import { expectedOrder, news, standings } from './career';
 import { contractTeam, driverAge, evaluateDriverOffer, ratingsOf, reputation, teamAttractiveness, teamDrivers } from './people';
 import { clamp, round1 } from './rng';
 import type { Career, ContractGoal, ContractTerms, DriverState, GoalKind, PitTerm } from './types';
+
+export const noTerms = (): ContractTerms => ({ seat: null, pit: 'free', goal: null });
