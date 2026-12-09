@@ -121,3 +121,5 @@ const termsFor = (st: DriverState, when: 'now' | 'next') => (when === 'next' && 
 export function seatHolder(career: Career, teamId: string, seat: 1 | 2, when: 'now' | 'next', exclude?: string) {
   return rosterFor(career, teamId, when).find((d) => d !== exclude && termsFor(career.drivers[d], when)?.seat === seat) ?? null;
 }
+
+export const seatOf = (career: Career, d: string) => career.drivers[d]?.terms?.seat ?? null;
