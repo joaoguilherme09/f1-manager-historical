@@ -11,3 +11,5 @@ import { contractTeam, driverAge, driverAsk, isEligible, ratingsOf, reputation, 
 import { Rng, clamp, round1 } from './rng';
 import { marketValue } from './transfer';
 import type { Career, ContractTerms, MarketEvent, TeamState } from './types';
+
+const MAX_MOVES = 3; // pré-contratos fora do roteiro histórico por temporada
