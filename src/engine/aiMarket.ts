@@ -51,3 +51,11 @@ export function teamInterest(career: Career, ctx: Ctx, teamId: string, id: strin
   if (age >= 35) s -= (age - 34) * 1.5;
   return s;
 }
+
+/** Duplas previstas para o ano seguinte: história + pré-contratos já fechados. */
+function nextLineup(career: Career, teamId: string) {
+  const hist = SEASONS[career.year + 1]?.teams.find((t) => t.id === teamId)?.drivers ?? [];
+  const keep = hist.filter((d) => career.drivers[d] && (!career.drivers[d].nextTeamId || career.drivers[d].nextTeamId === teamId));
+  const signed = Object.values(career.drivers).filter((s) => s.nextTeamId === teamId).map((s) => s.id);
+  return [...new Set([...keep, ...signed])];
+}
