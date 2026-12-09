@@ -35,3 +35,8 @@ export function hash01(s: string) {
   for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
   return ((h >>> 0) % 10000) / 10000;
 }
+
+/** Personalidade fixa de cada piloto: ambição, ego e lealdade (0 a 1). */
+export function personality(id: string) {
+  return { ambition: hash01(`${id}|ambicao`), ego: hash01(`${id}|ego`), loyalty: hash01(`${id}|lealdade`) };
+}
