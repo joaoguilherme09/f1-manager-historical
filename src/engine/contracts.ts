@@ -180,3 +180,5 @@ export interface ContractEval {
   msg: string;
   counter: { salary: number; years: number; terms: ContractTerms } | null;
 }
+
+const SPREAD = 0.06;
