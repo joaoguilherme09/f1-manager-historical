@@ -225,6 +225,7 @@ function waiveReason(race: RaceState, p: CarRun, other: CarRun): string | null {
   return null;
 }
 
+/**
  * Prioridade de box: se os dois carros do jogador forem parar na mesma volta,
  * o piloto prioritário entra primeiro. O outro fica mais uma volta na pista;
  * se a parada dele for urgente ou pedida manualmente, ele para logo atrás e
@@ -235,6 +236,11 @@ export function resolvePitPriority(race: RaceState, calls: PitCall[], rng: Rng):
   const p = calls.find((x) => x.c.d === prio && x.c.k.player);
   const other = p && calls.find((x) => x.c.k.player && x.c.t === p.c.t && x.c.d !== p.c.d);
   if (!p || !other) return calls;
+  const waived = race.orders?.byContract ? waiveReason(race, p.c, other.c) : null;
+  if (waived) {
+    radio(race, `📻 Box: "Prioridade contratual de ${first(p.c.d)} suspensa nesta volta: ${waived}. Os dois seguem o próprio plano."`);
+    return calls;
+  }
   const rest = calls.filter((x) => x !== p && x !== other);
   if (!other.manual && !urgentStop(race, other.c)) {
     radio(race, `📻 Box: "${first(other.c.d)}, fique fora! Box para ${first(p.c.d)} primeiro."`);
