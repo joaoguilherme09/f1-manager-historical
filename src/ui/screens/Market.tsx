@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { DRIVERS } from '../../data/drivers';
+import { describeOffer } from '../../engine/aiMarket';
 import { standings } from '../../engine/career';
 import { contractTeam, driverAsk, isEligible, ratingsOf } from '../../engine/people';
 import { marketValue } from '../../engine/transfer';
