@@ -14,3 +14,14 @@ export const GOAL_KINDS: GoalKind[] = ['top10', 'points', 'beatMate', 'champPos'
 export const GOAL_SHORT: Record<GoalKind, string> = {
   top10: 'top 10 frequente', points: 'pontos', beatMate: 'bater o companheiro', champPos: 'posição no campeonato', podiums: 'pódios', wins: 'vitórias',
 };
+
+export function goalLabel(g: ContractGoal) {
+  switch (g.kind) {
+    case 'top10': return `Top 10 em ${g.target}% das corridas`;
+    case 'points': return `Marcar ${g.target} ponto${g.target > 1 ? 's' : ''}`;
+    case 'beatMate': return 'Terminar à frente do companheiro';
+    case 'champPos': return `Terminar o campeonato em ${g.target}º ou melhor`;
+    case 'podiums': return `${g.target} pódio${g.target > 1 ? 's' : ''}`;
+    case 'wins': return `${g.target} vitória${g.target > 1 ? 's' : ''}`;
+  }
+}
