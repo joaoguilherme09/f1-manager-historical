@@ -35,3 +35,19 @@ function makeCtx(career: Career): Ctx {
 }
 
 const tierOf = (career: Career, ctx: Ctx, teamId: string) => teamTier(career, teamId, ctx.order);
+
+/** Nota que a equipe dá a um piloto: desempenho, experiência e potencial, conforme o perfil. */
+export function teamInterest(career: Career, ctx: Ctx, teamId: string, id: string) {
+  const r = ratingsOf(career, id).overall;
+  const age = driverAge(id, career.year);
+  const perf = ctx.leader > 0 ? (ctx.pts.get(id) ?? 0) / ctx.leader : 0;
+  const exp = Math.min(1, (career.drivers[id]?.career.starts ?? 0) / 60);
+  const potential = age <= 23 ? (23 - age) * 1.2 : 0;
+  const { tier } = tierOf(career, ctx, teamId);
+  let s = r + perf * 8 + exp * 3;
+  if (tier === 'top') s += exp * 2 + perf * 4;
+  if (tier === 'mid') s += potential * 0.6;
+  if (tier === 'small') s += potential + (DRIVERS[id].pay ?? 0) * 0.4;
+  if (age >= 35) s -= (age - 34) * 1.5;
+  return s;
+}
