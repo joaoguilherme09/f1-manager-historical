@@ -60,7 +60,7 @@ function weatherPenalty(c: Compound, w: number) {
   return w <= 0.12 ? 0 : (w - 0.12) * 45;
 }
 
-const isDry = (c: Compound) => c === 'SS' || c === 'S' || c === 'M' || c === 'H';
+const isDry = isDryCompound;
 
 // ---------- Estratégia ----------
 interface Plan { stops: number[]; tyres: Compound[]; cost: number }
