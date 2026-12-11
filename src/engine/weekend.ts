@@ -2,7 +2,9 @@ import { getRegs } from '../data/regulations';
 import { getTrack } from '../data/tracks';
 import { computeAttrs, staffRating, trackScore } from './car';
 import { ratingsOf, teamDrivers } from './people';
+import { tyreModel } from './race';
 import { Rng, clamp, round2 } from './rng';
+import { eventRegs, nearestAllowed } from './tyres';
 import type { Career, Compound, PracticeState, QualiState, WeekendState } from './types';
 
 export function activeDrivers(career: Career): string[] {
