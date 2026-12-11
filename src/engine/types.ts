@@ -8,7 +8,9 @@ export type AttrId =
   | 'topSpeed' | 'acceleration' | 'downforce' | 'aeroEff'
   | 'cornering' | 'stability' | 'reliability' | 'tyreCare';
 
-export type Compound = 'SS' | 'S' | 'M' | 'H' | 'I' | 'W';
+/** Compostos secos: nomes Pirelli/Bridgestone (2010–2018) e códigos técnicos C1–C5 (2019–2021). */
+export type DryCompound = 'HS' | 'US' | 'SS' | 'S' | 'M' | 'H' | 'SH' | 'C1' | 'C2' | 'C3' | 'C4' | 'C5';
+export type Compound = DryCompound | 'I' | 'W';
 export type DriveMode = 'push' | 'normal' | 'save';
 export type Difficulty = 'facil' | 'realista' | 'dificil';
 export type SimMode = 'hibrido' | 'rapido';
