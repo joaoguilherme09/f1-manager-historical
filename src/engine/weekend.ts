@@ -90,22 +90,22 @@ export function qualiWetness(w: WeekendState) {
 // Executa a próxima sessão (Q1, Q2 ou Q3)
 export function runQualiSession(career: Career, w: WeekendState, rng: Rng) {
   const q = w.quali;
-  const regs = getRegs(career.year);
+  const regs = eventRegs(career.year, career.round);
   const all = activeDrivers(career);
   const n = all.length;
   const e1 = Math.round((n - 10) / 2), e2 = n - 10 - e1;
   const wetBase = qualiWetness(w);
   const sessionIdx = q.session + 1;
   const wet = clamp(wetBase + (wetBase > 0 ? rng.normal(0, 0.08) : 0), 0, 1);
-  const softest = regs.dryCompounds[0]; // 'S' em todas as temporadas, exceto 2011 ('SS')
+  const softest = regs.dryCompounds[0]; // o mais macio levado ao GP
   const tyreFor = (d: string): Compound => {
     if (wet >= 0.7) return 'W';
     if (wet >= 0.16) return 'I';
     if (sessionIdx === 2) {
-      if (career.drivers[d].teamId === career.playerTeamId) return q.q2Tyre;
+      if (career.drivers[d].teamId === career.playerTeamId) return nearestAllowed(regs, q.q2Tyre);
       const strongTeam = career.teamOrder.indexOf(career.drivers[d].teamId!) < 3;
-      // tática do médio no Q2 só faz sentido com a regra de largada de 2014 em diante
-      return career.year >= 2014 && strongTeam && regs.dryCompounds.includes('M') && rng.chance(0.35) ? 'M' : softest;
+      // tática do pneu mais duro no Q2 só faz sentido com a regra de largada de 2014 em diante e três compostos no GP
+      return career.year >= 2014 && strongTeam && regs.dryCompounds.length >= 3 && rng.chance(0.35) ? regs.dryCompounds[1] : softest;
     }
     return softest;
   };
