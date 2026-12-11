@@ -47,3 +47,5 @@ export const COMPOUND_LABELS: Record<Compound, string> = {
   I: 'I', W: 'W',
 };
 
+/** Papel do composto dentro da seleção do GP (2010 e 2019–2021 usam cores por papel). */
+export type TyreRole = 'soft' | 'medium' | 'hard';
