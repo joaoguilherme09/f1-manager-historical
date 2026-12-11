@@ -54,7 +54,7 @@ export default function Weekend() {
   if (c.phase !== 'season') return <Panel title="Temporada encerrada"><button className="btn-primary" onClick={() => setScreen('season')}>Ver resumo da temporada</button></Panel>;
   const ev = c.calendar[c.round];
   const track = getTrack(ev.track);
-  const regs = getRegs(c.year);
+  const regs = eventRegs(c.year, c.round);
 
   if (!w) {
     const drivers = teamDrivers(c, c.playerTeamId);
@@ -142,7 +142,7 @@ export default function Weekend() {
             <div className="text-xs text-muted mb-1">Previsão de vida útil dos pneus (antes da queda brusca):</div>
             <div className="flex flex-wrap gap-3">
               {regs.dryCompounds.map((cp) => (
-                <span key={cp} className="inline-flex items-center gap-2 text-sm"><Tyre c={cp} colors={regs.compoundColors} />{knowledge >= 0.45 ? <span className="num">~{Math.round(tm.cliff[cp])} voltas</span> : <span className="text-muted">faça simulação de corrida</span>}</span>
+                <span key={cp} className="inline-flex items-center gap-2 text-sm"><Tyre c={cp} regs={regs} />{knowledge >= 0.45 ? <span className="num">~{Math.round(tm.cliff[cp])} voltas</span> : <span className="text-muted">faça simulação de corrida</span>}</span>
               ))}
             </div>
           </Panel>
