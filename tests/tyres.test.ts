@@ -29,3 +29,6 @@ const EXPECTED: Record<number, { supplier: string; dry: string[] }> = {
   2018: { supplier: 'Pirelli', dry: NAMED7 },
   2019: { supplier: 'Pirelli', dry: CODES }, 2020: { supplier: 'Pirelli', dry: CODES }, 2021: { supplier: 'Pirelli', dry: CODES },
 };
+const EN: Record<string, string> = {
+  Hipermacio: 'Hyper Soft', Ultramacio: 'Ultra Soft', Supermacio: 'Super Soft', Macio: 'Soft', Médio: 'Medium', Duro: 'Hard', Superduro: 'Super Hard',
+};
