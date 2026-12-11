@@ -60,3 +60,34 @@ export interface SeasonTyreStyle {
   roleLabels?: Record<TyreRole, string>;
   wet: { I: string; W: string };
 }
+
+const P_RED = '#ff3b30', P_YELLOW = '#ffd60a', P_WHITE = '#f2f2f2', P_SILVER = '#9ea3ad', P_ORANGE = '#ff9500';
+const P_PURPLE = '#af52de', P_PINK = '#ff6fb5', P_ICE = '#7fdbff', P_GREEN = '#34c759', P_BLUE = '#0a84ff', P_LIGHTBLUE = '#5ac8fa';
+const BS_GREEN = '#30d158', BS_PLAIN = '#8e8e93';
+
+const PIRELLI_2012_2015: SeasonTyreStyle = {
+  supplier: 'Pirelli', colors: { SS: P_RED, S: P_YELLOW, M: P_WHITE, H: P_ORANGE }, wet: { I: P_GREEN, W: P_BLUE },
+};
+const PIRELLI_2016_2017: SeasonTyreStyle = {
+  supplier: 'Pirelli', colors: { US: P_PURPLE, SS: P_RED, S: P_YELLOW, M: P_WHITE, H: P_ORANGE }, wet: { I: P_GREEN, W: P_BLUE },
+};
+const PIRELLI_C: SeasonTyreStyle = {
+  supplier: 'Pirelli', roleColors: { soft: P_RED, medium: P_YELLOW, hard: P_WHITE }, roleLabels: { soft: 'S', medium: 'M', hard: 'H' },
+  wet: { I: P_GREEN, W: P_BLUE },
+};
+
+/** Identidade visual de cada temporada — nunca cores de outra época. */
+export const TYRE_STYLE: Record<number, SeasonTyreStyle> = {
+  // Bridgestone: pneus pretos; o composto mais macio do fim de semana leva a marcação verde no flanco
+  2010: { supplier: 'Bridgestone', roleColors: { soft: BS_GREEN, medium: BS_PLAIN, hard: BS_PLAIN }, wet: { I: BS_PLAIN, W: BS_PLAIN } },
+  // Pirelli 2011: inscrições vermelha / amarela / branca / prata; intermediário azul-claro e chuva laranja
+  2011: { supplier: 'Pirelli', colors: { SS: P_RED, S: P_YELLOW, M: P_WHITE, H: P_SILVER }, wet: { I: P_LIGHTBLUE, W: P_ORANGE } },
+  // 2012–2015: duro passa a laranja; intermediário verde e chuva azul
+  2012: PIRELLI_2012_2015, 2013: PIRELLI_2012_2015, 2014: PIRELLI_2012_2015, 2015: PIRELLI_2012_2015,
+  // 2016–2017: estreia do ultramacio roxo
+  2016: PIRELLI_2016_2017, 2017: PIRELLI_2016_2017,
+  // 2018: sete cores — hipermacio rosa, duro azul-gelo e superduro laranja
+  2018: { supplier: 'Pirelli', colors: { HS: P_PINK, US: P_PURPLE, SS: P_RED, S: P_YELLOW, M: P_WHITE, H: P_ICE, SH: P_ORANGE }, wet: { I: P_GREEN, W: P_BLUE } },
+  2019: PIRELLI_C, 2020: PIRELLI_C, 2021: PIRELLI_C,
+};
+
