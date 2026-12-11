@@ -126,7 +126,7 @@ export interface RaceInit {
 export function initRace(career: Career, round: number, init: RaceInit): RaceState {
   const ev = career.calendar[round];
   const track = getTrack(ev.track);
-  const regs = getRegs(career.year);
+  const regs = eventRegs(career.year, round);
   const rng = new Rng(init.seed);
   const baseLap = track.baseLap * regs.lapFactor;
   const pitLoss = track.pitLoss;
@@ -155,7 +155,7 @@ export function initRace(career: Career, round: number, init: RaceInit): RaceSta
     const tyreMult = clamp(1.25 - attrs.tyreCare / 400 - r.tyre / 400 - (init.practice?.tyreKnow[d] ?? 0.4) * 0.08, 0.7, 1.3);
     const player = team.id === career.playerTeamId;
     return {
-      d, t: team.id, grid: i + 1, cum: i * 0.22, lap: 0, lastLap: 0, bestLap: 9999, tyre: 'S', tyreAge: 0, usedCompounds: [],
+      d, t: team.id, grid: i + 1, cum: i * 0.22, lap: 0, lastLap: 0, bestLap: 9999, tyre: regs.dryCompounds[0], tyreAge: 0, usedCompounds: [],
       fuel: regs.fuelKg * (init.kind === 'sprint' ? init.laps / track.laps + 0.05 : 1), mode: 'normal', stops: 0, status: 'run',
       penalty: 0, damage: 0, pitRequest: null, plan: [], planTyres: [], auto: true, pace, inPitThisLap: false, posHistory: [i + 1],
       k: { rel: attrs.reliability, cons: r.consistency, wet: r.wet, tyre: tyreMult, rc: r.racecraft, pit: pitEra + (100 - staffRating(career, team.id, 'pit')) * 0.015, player },
@@ -173,7 +173,7 @@ export function initRace(career: Career, round: number, init: RaceInit): RaceSta
     let start: Compound;
     if (wetness >= 0.7) start = 'W';
     else if (wetness >= 0.16) start = 'I';
-    else start = init.startTyres?.[c.d] ?? chooseStartCompound(regs, track, init.laps, pitLoss, rng, init.kind);
+    else start = init.startTyres?.[c.d] ? nearestAllowed(regs, init.startTyres[c.d]) : chooseStartCompound(regs, track, init.laps, pitLoss, rng, init.kind);
     c.tyre = start;
     c.usedCompounds = [start];
     planFor(race, c, regs, track, rng);
