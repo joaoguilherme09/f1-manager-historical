@@ -4,7 +4,8 @@ import { DRY_ORDER, SOFTNESS } from '../data/tyres';
 import { getTrack } from '../data/tracks';
 import { computeAttrs, staffRating, trackScore } from './car';
 import { ratingsOf } from './people';
-import { applySwap, defendFactor, defendLapCost, holdBlocks, resolvePitPriority, swapLapCost, teammateRadio, tickDefend, tidyOrders, type PitCall } from './teamOrders';
+import { applySwap, defendFactor, defendLapCost, emptyOrders, holdBlocks, resolvePitPriority, swapLapCost, teammateRadio, tickDefend, tidyOrders, type PitCall } from './teamOrders';
+import { contractPitPriority } from './contracts';
 import { Rng, clamp, round1 } from './rng';
 import { careerEventRegs, eventRegs, isDryCompound, nearestAllowed, roleOf } from './tyres';
 import type { CarRun, Career, Compound, DryCompound, DriveMode, PracticeState, RaceEntryResult, RaceEvent, RaceState, Regulations, TrackDef } from './types';
@@ -167,6 +168,9 @@ export function initRace(career: Career, round: number, init: RaceInit): RaceSta
     sc: null, scCount: 0, vscCount: 0, wetness, rain: startRain, rainTrend: 0, events: [], finished: false, pausedFor: null,
     fastest: null, baseLap, leaderLapTime: baseLap, pitLoss, rainPlan,
   };
+  // prioridade nos boxes definida em contrato já vale desde a largada
+  const prio = contractPitPriority(career, career.playerTeamId);
+  if (prio && cars.some((c) => c.d === prio)) race.orders = { ...emptyOrders(), pitPriority: prio, byContract: true };
 
   // Pneus de largada e plano
   for (const c of cars) {

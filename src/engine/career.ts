@@ -2,16 +2,18 @@ import { DRIVERS, registerCustomDrivers } from '../data/drivers';
 import { getRegs } from '../data/regulations';
 import { LAST_YEAR, SEASONS, historicalContractEnd } from '../data/seasons';
 import { aiDevelop, aiStaffMarket } from './ai';
+import { aiMarketTick, applyRivalBids } from './aiMarket';
 import { computeAttrs, facilityUpkeep, initialParts, overallScore, progressFacility, progressProjects, staffRating } from './car';
 import {
   TEAM_ROLES, contractTeam, driverAsk, driverRatings, ensureDriverState, evaluateDriverOffer, freeAgents, generateStaffPool, isEligible,
   makeStaff, ratingsOf, reserveAsk, reserveDriver, salaryFor, staffAsk, teamDrivers,
 } from './people';
+import { evaluateContract, noTerms, settleGoals } from './contracts';
 import { makeCustomDriver, type CustomDriverInput } from './customDriver';
 import { Rng, clamp, round1 } from './rng';
 import { clearOldTalks, hasAgreedFee } from './transfer';
 import type {
-  Career, Difficulty, EventResult, FacilityId, NewsItem, RaceEntryResult, SeasonSummary, SeasonTeamDef, SimMode, StaffRole, TeamState, WeekendState,
+  Career, ContractTerms, Difficulty, EventResult, FacilityId, NewsItem, RaceEntryResult, SeasonSummary, SeasonTeamDef, SimMode, StaffRole, TeamState, WeekendState,
 } from './types';
 
 export const SAVE_VERSION = 1;
@@ -74,6 +76,7 @@ export function seatDriver(career: Career, d: string, teamId: string, endYear: n
   st.teamId = teamId;
   st.contractEnd = endYear;
   st.salary = round1(Math.max(0.3, salaryFor(r.overall) - (def.pay ?? 0) * 0.4));
+  st.terms = undefined;
 }
 
 function seatReserve(career: Career, d: string, teamId: string, endYear: number) {
@@ -276,6 +279,7 @@ export function finishEvent(career: Career, w: WeekendState, race: RaceEntryResu
   career.weekend = null;
   career.round += 1;
   if (career.round >= career.calendar.length) career.phase = 'seasonEnd';
+  aiMarketTick(career);
   commit(career, rng);
 }
 
@@ -308,6 +312,7 @@ export function seasonSummary(career: Career): SeasonSummary {
 export function closeSeason(career: Career) {
   const sum = seasonSummary(career);
   career.history.push(sum);
+  settleGoals(career);
   career.drivers[sum.champion.d].career.titles++;
   if (career.drivers[sum.champion.d].teamId === career.playerTeamId) career.stats.titles++;
   if (sum.constructorChampion.t === career.playerTeamId) career.stats.cTitles++;
@@ -397,13 +402,20 @@ export function startNextSeason(career: Career, newTeamId?: string) {
   const keepLineups = career.save?.kind === 'alt' && !!career.save.keepLineups;
   const reserved = new Set<string>();
   const createdAt = new Map<string, string>(); // pilotos criados ligados a equipes da IA
+  const aiSigned = new Set<string>(); // pré-contratos fechados pela IA durante a temporada
+  const replaced = new Set<string>(); // "equipe|piloto" que perdeu a vaga para um pré-contrato
+  applyRivalBids(career, playerOld, Y, teams);
   for (const st of Object.values(career.drivers)) {
     if (st.nextTeamId) {
       if (teams[st.nextTeamId]) {
         st.teamId = st.nextTeamId; st.reserveOf = null; st.salary = st.nextSalary ?? st.salary; st.contractEnd = st.nextContractEnd ?? Y;
+        st.terms = st.nextTerms;
+        if (st.nextTeamId !== pt) aiSigned.add(st.id);
+        if (st.nextReplaces) replaced.add(`${st.nextTeamId}|${st.nextReplaces}`);
       }
       st.nextTeamId = undefined; st.nextSalary = undefined; st.nextContractEnd = undefined;
-    }
+    } else if (st.nextTerms) st.terms = st.nextTerms; // renovação com novas condições
+    st.nextTerms = undefined; st.nextReplaces = undefined;
     const owner = contractTeam(st);
     if (DRIVERS[st.id].custom && owner && owner !== pt) createdAt.set(st.id, owner);
     if (st.reserveOf) {
@@ -414,6 +426,7 @@ export function startNextSeason(career: Career, newTeamId?: string) {
         st.reserveOf = null;
       }
     } else if (st.teamId === pt && st.contractEnd >= Y && teams[pt]) reserved.add(st.id);
+    else if (aiSigned.has(st.id) && isEligible(DRIVERS[st.id], Y)) { /* pré-contrato da IA: já tem vaga */ }
     else if (keepLineups && st.teamId && st.teamId !== pt && teams[st.teamId] && isEligible(DRIVERS[st.id], Y)) {
       st.contractEnd = Math.max(st.contractEnd, Y); // carreira alternativa: a dupla personalizada continua
     }
@@ -434,7 +447,7 @@ export function startNextSeason(career: Career, newTeamId?: string) {
     for (const h of t.drivers) {
       if (teamDrivers(career, t.id).length >= 2) break; // dupla mantida (carreira alternativa)
       const st = ensureDriverState(career, h);
-      if (reserved.has(h) || st.teamId) continue;
+      if (reserved.has(h) || st.teamId || replaced.has(`${t.id}|${h}`)) continue;
       seatDriver(career, h, t.id, historicalContractEnd(h, t.id, Y));
     }
   }
@@ -488,6 +501,8 @@ export function startNextSeason(career: Career, newTeamId?: string) {
     const ds = teamDrivers(career, t);
     ds.slice(2).forEach((d) => { career.drivers[d].teamId = null; });
   }
+  // quem ficou sem contrato perde as condições contratuais
+  for (const st of Object.values(career.drivers)) if (!contractTeam(st)) st.terms = undefined;
 
   // ---- funcionários ----
   for (const s of Object.values(career.staff)) {
@@ -538,7 +553,7 @@ export function releaseDriver(career: Career, d: string): string | null {
   return null;
 }
 
-export function signDriver(career: Career, d: string, salary: number, years: number, when: 'now' | 'next'): { ok: boolean; msg: string } {
+export function signDriver(career: Career, d: string, salary: number, years: number, when: 'now' | 'next', terms: ContractTerms = noTerms()): { ok: boolean; msg: string } {
   const pt = career.playerTeamId;
   const team = playerTeam(career);
   const st = career.drivers[d];
@@ -549,9 +564,10 @@ export function signDriver(career: Career, d: string, salary: number, years: num
   if (when === 'next') {
     if (career.year >= LAST_YEAR) return { ok: false, msg: 'Não há temporada seguinte na era histórica.' };
     if (playerSeatsNext(career) >= 2 && owner !== pt) return { ok: false, msg: 'Suas duas vagas para a próxima temporada já estão ocupadas.' };
+    if (st.nextTeamId && st.nextTeamId !== pt && career.teams[st.nextTeamId]) return { ok: false, msg: `${DRIVERS[d].name} já assinou pré-contrato com a ${career.teams[st.nextTeamId].name} para ${career.year + 1}.` };
   }
-  const ev = evaluateDriverOffer(career, d, salary, years);
-  if (!ev.ok) return ev;
+  const ev = evaluateContract(career, d, { salary, years, terms, when });
+  if (!ev.ok) return { ok: false, msg: ev.msg };
   const seller = owner && owner !== pt ? owner : null;
   const needsFee = !!seller && (when === 'now' || st.contractEnd > career.year);
   const fee = needsFee ? hasAgreedFee(career, d, when) : 0;
@@ -564,15 +580,16 @@ export function signDriver(career: Career, d: string, salary: number, years: num
   const rng = rngOf(career);
   if (when === 'now') {
     const oldTeam = st.teamId;
-    st.teamId = pt; st.reserveOf = null; st.salary = salary; st.contractEnd = career.year + years - 1;
+    st.teamId = pt; st.reserveOf = null; st.salary = salary; st.contractEnd = career.year + years - 1; st.terms = terms;
     if (oldTeam && oldTeam !== pt && career.teams[oldTeam]) {
       const fa = reserveDriver(career, oldTeam) ?? bestFreeAgent(career, career.teams[oldTeam].budget, new Set([d]));
       if (fa) { seatDriver(career, fa, oldTeam, career.year); news(career, 'market', `${career.teams[oldTeam].name} contrata ${DRIVERS[fa].name} como substituto.`); }
     }
     news(career, 'market', `${DRIVERS[d].name} assina com a ${team.name} até ${st.contractEnd}${buy ? ` (transferência: US$ ${buy.toFixed(1)} mi pagos à ${career.teams[seller!]?.name ?? 'equipe anterior'})` : ''}.`);
   } else {
-    if (owner === pt) { st.contractEnd = career.year + years; st.salary = salary; }
-    else { st.nextTeamId = pt; st.nextSalary = salary; st.nextContractEnd = career.year + years; }
+    if (owner === pt) { st.contractEnd = career.year + years; st.salary = salary; st.nextTerms = terms; }
+    else { st.nextTeamId = pt; st.nextSalary = salary; st.nextContractEnd = career.year + years; st.nextTerms = terms; }
+    if (career.rivalBids) career.rivalBids = career.rivalBids.filter((b) => b.driverId !== d); // o piloto fica: proposta rival recusada
     news(career, 'market', `${DRIVERS[d].name} acertou com a ${team.name} para ${career.year + 1}${years > 1 ? `–${career.year + years}` : ''}${buy ? ` (transferência: US$ ${buy.toFixed(1)} mi)` : ''}.`);
   }
   commit(career, rng);
