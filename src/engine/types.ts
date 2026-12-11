@@ -85,8 +85,14 @@ export interface Regulations {
   tyreSupplier: 'Bridgestone' | 'Pirelli';
   dryCompounds: Compound[];
   compoundNames: Record<Compound, string>;
-  /** Cores próprias da temporada (ex.: marcações Pirelli 2011); o que faltar usa as cores padrão. */
+  /** Cores da temporada (ou do GP, via eventRegs); o que faltar usa as cores padrão. */
   compoundColors?: Partial<Record<Compound, string>>;
+  /** Sigla exibida no pneu (ex.: 'S' para o C4 que é o macio do GP). */
+  compoundLabels?: Partial<Record<Compound, string>>;
+  /** Ajuste de maciez de cada composto em relação ao papel que ocupa no GP (ritmo/desgaste próprios). */
+  tyreShift?: Partial<Record<Compound, number>>;
+  /** true quando a seleção de pneus do GP vem de dado histórico cadastrado. */
+  tyreHistorical?: boolean;
   degMult: number;
   overtakeMult: number;
   dirtyAir: number;
