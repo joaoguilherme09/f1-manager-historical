@@ -60,3 +60,6 @@ export function eventRegs(year: number, round: number): Regulations {
   });
   return { ...regs, dryCompounds: dry, compoundNames: names, compoundColors: colors, compoundLabels: labels, tyreShift: shift, tyreHistorical: historical };
 }
+
+/** Regulamento do GP atual da carreira. */
+export const careerEventRegs = (career: Career) => eventRegs(career.year, Math.min(career.round, Math.max(0, career.calendar.length - 1)));
