@@ -167,3 +167,13 @@ for (year = 2010; year <= 2021; year++) {
 }
 year = 0;
 
+// Saves antigos: corrida em andamento com compostos de antes da correção continua funcionando
+{
+  const c = createCareer({ name: 't', year: 2019, teamId: 'williams', difficulty: 'realista', simMode: 'hibrido', slot: 't' });
+  const grid = c.teamOrder.flatMap((t) => Object.values(c.drivers).filter((d) => d.teamId === t).map((d) => d.id));
+  const race = initRace(c, 0, { grid, kind: 'race', laps: 30, rainChance: 0, seed: 5 });
+  race.cars.forEach((car, i) => { car.tyre = (['S', 'M', 'H'] as Compound[])[i % 3]; car.usedCompounds = [car.tyre]; car.planTyres = ['H']; });
+  run(c, race);
+  assert(race.finished && race.cars.every((car) => Number.isFinite(car.cum)), 'save antigo de 2019 (S/M/H) quebrou a corrida');
+}
+
