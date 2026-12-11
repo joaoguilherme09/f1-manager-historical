@@ -16,3 +16,16 @@ const fails: Record<number, number> = {};
 let year = 0;
 const assert = (cond: unknown, msg: string) => { if (!cond) { failures++; fails[year] = (fails[year] ?? 0) + 1; console.error(`FALHA [${year}]:`, msg); } };
 
+// ---------- Cadastro oficial (fonte da verdade do pedido) ----------
+const NAMED4 = ['Supermacio', 'Macio', 'Médio', 'Duro'];
+const NAMED5 = ['Ultramacio', ...NAMED4];
+const NAMED7 = ['Hipermacio', 'Ultramacio', 'Supermacio', 'Macio', 'Médio', 'Duro', 'Superduro'];
+const CODES = ['C1', 'C2', 'C3', 'C4', 'C5'];
+const EXPECTED: Record<number, { supplier: string; dry: string[] }> = {
+  2010: { supplier: 'Bridgestone', dry: NAMED4 },
+  2011: { supplier: 'Pirelli', dry: NAMED4 }, 2012: { supplier: 'Pirelli', dry: NAMED4 }, 2013: { supplier: 'Pirelli', dry: NAMED4 },
+  2014: { supplier: 'Pirelli', dry: NAMED4 }, 2015: { supplier: 'Pirelli', dry: NAMED4 },
+  2016: { supplier: 'Pirelli', dry: NAMED5 }, 2017: { supplier: 'Pirelli', dry: NAMED5 },
+  2018: { supplier: 'Pirelli', dry: NAMED7 },
+  2019: { supplier: 'Pirelli', dry: CODES }, 2020: { supplier: 'Pirelli', dry: CODES }, 2021: { supplier: 'Pirelli', dry: CODES },
+};
