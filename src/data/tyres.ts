@@ -35,3 +35,8 @@ export const COMPOUND_NAMES: Record<Compound, string> = {
   C1: 'C1', C2: 'C2', C3: 'C3', C4: 'C4', C5: 'C5',
   I: 'Intermediário', W: 'Chuva extrema',
 };
+export const COMPOUND_NAMES_EN: Record<Compound, string> = {
+  HS: 'Hyper Soft', US: 'Ultra Soft', SS: 'Super Soft', S: 'Soft', M: 'Medium', H: 'Hard', SH: 'Super Hard',
+  C1: 'C1', C2: 'C2', C3: 'C3', C4: 'C4', C5: 'C5',
+  I: 'Intermediate', W: 'Wet',
+};
