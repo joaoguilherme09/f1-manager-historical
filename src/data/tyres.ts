@@ -94,3 +94,9 @@ export const TYRE_STYLE: Record<number, SeasonTyreStyle> = {
 /** Seleção de um GP: [pista, compostos secos do mais macio ao mais duro]. `null` = sem dado histórico cadastrado. */
 export type GpTyreSel = [string, ...DryCompound[]] | [string, null];
 
+/** Seleção usada quando a etapa não tem dado histórico cadastrado. */
+export const DEFAULT_SELECTION: Record<number, DryCompound[]> = {
+  2010: ['S', 'H'], 2011: ['S', 'H'], 2012: ['S', 'M'], 2013: ['M', 'H'], 2014: ['S', 'M'], 2015: ['S', 'M'],
+  2016: ['SS', 'S', 'M'], 2017: ['US', 'SS', 'S'], 2018: ['SS', 'S', 'M'],
+  2019: ['C4', 'C3', 'C2'], 2020: ['C4', 'C3', 'C2'], 2021: ['C4', 'C3', 'C2'],
+};
