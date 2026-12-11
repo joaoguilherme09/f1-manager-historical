@@ -40,7 +40,7 @@ function sessionWet(chance: number, rng: Rng) {
 export function singleLap(career: Career, d: string, opts: { tyre: Compound; wet: number; evo: number; setup: number; prep: number; risk: 'safe' | 'normal' | 'attack' }, rng: Rng) {
   const ev = career.calendar[career.round];
   const track = getTrack(ev.track);
-  const regs = getRegs(career.year);
+  const regs = eventRegs(career.year, career.round);
   const st = career.drivers[d];
   const team = career.teams[st.teamId!];
   const score = trackScore(computeAttrs(team, career.year), track);
@@ -49,7 +49,7 @@ export function singleLap(career: Career, d: string, opts: { tyre: Compound; wet
   let t = base + base * (0.0013 * (100 - score) + 0.0008 * (100 - r.pace));
   if (team.id !== career.playerTeamId) t += career.difficulty === 'facil' ? 0.15 : career.difficulty === 'dificil' ? -0.1 : 0;
   t -= base * 0.0045 * opts.setup + base * 0.0012 * opts.prep + (staffRating(career, team.id, 'engineer') - 60) * 0.004;
-  t += { SS: -0.5, S: 0, M: 0.55, H: regs.dryCompounds.length === 2 ? 0.85 : 1.0, I: 0, W: 0 }[opts.tyre];
+  t += tyreModel(regs, track).offset[opts.tyre] ?? 0;
   if (opts.wet > 0) t += base * 0.1 * opts.wet - (r.wet - 85) * 0.012 * opts.wet * (base / 90) + (opts.tyre === 'I' || opts.tyre === 'W' ? 0 : opts.wet * 20);
   t -= opts.evo;
   t += rng.normal(0, 0.1 + (100 - r.consistency) * 0.008);
