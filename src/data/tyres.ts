@@ -49,3 +49,14 @@ export const COMPOUND_LABELS: Record<Compound, string> = {
 
 /** Papel do composto dentro da seleção do GP (2010 e 2019–2021 usam cores por papel). */
 export type TyreRole = 'soft' | 'medium' | 'hard';
+
+export interface SeasonTyreStyle {
+  supplier: 'Bridgestone' | 'Pirelli';
+  /** Cores fixas por composto (Pirelli 2011–2018). */
+  colors?: Partial<Record<Compound, string>>;
+  /** Cores por papel no GP (Bridgestone 2010: listra verde no mais macio; Pirelli 2019–2021: branco/amarelo/vermelho). */
+  roleColors?: Record<TyreRole, string>;
+  /** Siglas por papel no GP (2019–2021: S/M/H sobre o código C). */
+  roleLabels?: Record<TyreRole, string>;
+  wet: { I: string; W: string };
+}
