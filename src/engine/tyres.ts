@@ -14,3 +14,11 @@ export function roleOf(sel: DryCompound[], c: DryCompound): TyreRole | null {
   if (i === 0) return 'soft';
   return i === sel.length - 1 ? 'hard' : 'medium';
 }
+
+/** Compostos secos levados ao GP (subconjunto da gama). Sem dado cadastrado → seleção padrão da temporada. */
+export function gpSelection(year: number, round: number): { dry: DryCompound[]; historical: boolean } {
+  const row = GP_TYRES[year]?.[round];
+  const track = SEASONS[year]?.calendar[round]?.track;
+  if (row && row[0] === track && row[1] !== null) return { dry: row.slice(1) as DryCompound[], historical: true };
+  return { dry: [...(DEFAULT_SELECTION[year] ?? (getRegs(year).dryCompounds as DryCompound[]))], historical: false };
+}
