@@ -29,3 +29,9 @@ export const TYRE_RANGE: Record<number, DryCompound[]> = {
   2019: ERA_C, 2020: ERA_C, 2021: ERA_C,
 };
 
+/** Nomes da gama (os códigos C são técnicos: no GP aparecem como Duro / Médio / Macio). */
+export const COMPOUND_NAMES: Record<Compound, string> = {
+  HS: 'Hipermacio', US: 'Ultramacio', SS: 'Supermacio', S: 'Macio', M: 'Médio', H: 'Duro', SH: 'Superduro',
+  C1: 'C1', C2: 'C2', C3: 'C3', C4: 'C4', C5: 'C5',
+  I: 'Intermediário', W: 'Chuva extrema',
+};
