@@ -2,12 +2,12 @@ import type { Compound, EngineSupplier, Regulations } from '../engine/types';
 import { COMPOUND_NAMES, TYRE_RANGE, TYRE_STYLE } from './tyres';
 
 const P10 = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
-const N2 = { SS: 'Supermacio', S: 'Opção (macio)', M: 'Médio', H: 'Prime (duro)', I: 'Intermediário', W: 'Chuva' } as Record<Compound, string>;
-const N3 = { SS: 'Supermacio', S: 'Macio', M: 'Médio', H: 'Duro', I: 'Intermediário', W: 'Chuva' } as Record<Compound, string>;
-// 2011: gama completa da Pirelli (quatro secos + intermediário + chuva extrema)
-const N4 = { SS: 'Supermacio', S: 'Macio', M: 'Médio', H: 'Duro', I: 'Intermediário', W: 'Chuva extrema' } as Record<Compound, string>;
-// Marcações Pirelli 2011: supermacio vermelho, macio amarelo, médio branco, duro prata
-const C2011: Partial<Record<Compound, string>> = { SS: '#ff3b30', S: '#ffd60a', M: '#f2f2f2', H: '#9ea3ad' };
+
+/** Cores da gama da temporada (cores por papel no GP — 2010 e 2019–2021 — vêm de eventRegs). */
+const seasonColors = (year: number): Partial<Record<Compound, string>> => {
+  const st = TYRE_STYLE[year];
+  return st ? { ...st.colors, I: st.wet.I, W: st.wet.W } : {};
+};
 
 const base = (year: number, o: Partial<Regulations>): Regulations => ({
   year,
