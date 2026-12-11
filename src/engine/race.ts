@@ -10,16 +10,38 @@ import { careerEventRegs, eventRegs, isDryCompound, nearestAllowed, roleOf } fro
 import type { CarRun, Career, Compound, DryCompound, DriveMode, PracticeState, RaceEntryResult, RaceEvent, RaceState, Regulations, TrackDef } from './types';
 
 // ---------- Modelo de pneus ----------
+// Papéis do GP (macio / médio / duro) com a mesma base de antes; cada composto ainda recebe o
+// ajuste de maciez (tyreShift) do seu lugar na gama histórica: mais macio = mais rápido, desgasta
+// mais e dura menos. Compostos fora da seleção (saves antigos) usam o papel mais próximo.
+const SHIFT_RATE = 1.2, SHIFT_CLIFF = 1.2, SHIFT_PACE = 0.3;
 export function tyreModel(regs: Regulations, track: TrackDef) {
   const wear = regs.degMult * track.tyreWear;
-  const two = regs.dryCompounds.length === 2;
-  // SS (supermacio, só na gama de 2011): o mais rápido, mas degrada mais e dura menos que o macio
-  const rate: Record<Compound, number> = { SS: 0.1 * wear, S: 0.075 * wear, M: 0.05 * wear, H: 0.032 * wear, I: 0.05, W: 0.04 };
+  const sel = regs.dryCompounds as DryCompound[];
+  const two = sel.length === 2;
   const f = Math.pow(wear, 0.8);
-  const cliff: Record<Compound, number> = {
-    SS: Math.max(5, 11 / f), S: Math.max(7, (two ? 19 : 17) / f), M: Math.max(10, 27 / f), H: Math.max(14, (two ? 34 : 38) / f), I: 40, W: 40,
+  const role = {
+    soft: { rate: 0.075, cliff: two ? 19 : 17, min: 7, off: 0 },
+    medium: { rate: 0.05, cliff: 27, min: 10, off: 0.55 },
+    hard: { rate: 0.032, cliff: two ? 34 : 38, min: 14, off: two ? 0.85 : 1.0 },
   };
-  const offset: Record<Compound, number> = { SS: -0.5, S: 0, M: 0.55, H: two ? 0.85 : 1.0, I: 0, W: 0 };
+  const rate = { I: 0.05, W: 0.04 } as Record<Compound, number>;
+  const cliff = { I: 40, W: 40 } as Record<Compound, number>;
+  const offset = { I: 0, W: 0 } as Record<Compound, number>;
+  for (const c of DRY_ORDER) {
+    let r = roleOf(sel, c);
+    let sh = regs.tyreShift?.[c] ?? 0;
+    if (!r) {
+      // fora da seleção: posição relativa ao composto mais próximo do GP
+      const near = sel.reduce((b, o) => (Math.abs(SOFTNESS[o] - SOFTNESS[c]) < Math.abs(SOFTNESS[b] - SOFTNESS[c]) ? o : b), sel[0]);
+      r = roleOf(sel, near)!;
+      sh = (regs.tyreShift?.[near] ?? 0) + (SOFTNESS[c] - SOFTNESS[near]);
+    }
+    sh = clamp(sh, -2.5, 2.5);
+    const b = role[r];
+    rate[c] = b.rate * wear * Math.pow(SHIFT_RATE, sh);
+    cliff[c] = Math.max(4, Math.max(b.min, b.cliff / f) / Math.pow(SHIFT_CLIFF, sh));
+    offset[c] = b.off - SHIFT_PACE * sh;
+  }
   return { rate, cliff, offset };
 }
 
