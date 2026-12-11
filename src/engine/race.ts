@@ -1,11 +1,13 @@
 import { DRIVERS } from '../data/drivers';
 import { getRegs } from '../data/regulations';
+import { DRY_ORDER, SOFTNESS } from '../data/tyres';
 import { getTrack } from '../data/tracks';
 import { computeAttrs, staffRating, trackScore } from './car';
 import { ratingsOf } from './people';
 import { applySwap, defendFactor, defendLapCost, holdBlocks, resolvePitPriority, swapLapCost, teammateRadio, tickDefend, tidyOrders, type PitCall } from './teamOrders';
 import { Rng, clamp, round1 } from './rng';
-import type { CarRun, Career, Compound, DriveMode, PracticeState, RaceEntryResult, RaceEvent, RaceState, Regulations, TrackDef } from './types';
+import { careerEventRegs, eventRegs, isDryCompound, nearestAllowed, roleOf } from './tyres';
+import type { CarRun, Career, Compound, DryCompound, DriveMode, PracticeState, RaceEntryResult, RaceEvent, RaceState, Regulations, TrackDef } from './types';
 
 // ---------- Modelo de pneus ----------
 export function tyreModel(regs: Regulations, track: TrackDef) {
