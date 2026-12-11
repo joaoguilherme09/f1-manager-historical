@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { DRIVERS } from '../../data/drivers';
 import { getRegs } from '../../data/regulations';
+import { eventRegs } from '../../engine/tyres';
+import { COMPOUND_NAMES } from '../../data/tyres';
 import { SEASONS } from '../../data/seasons';
 import { TRACK_INFO } from '../../data/trackInfo';
 import { getTrack } from '../../data/tracks';
@@ -49,7 +51,7 @@ export default function RaceDetails({ c, round, onGo }: { c: Career; round: numb
   const ev = c.calendar[round];
   const track = getTrack(ev.track);
   const info = TRACK_INFO[track.id];
-  const regs = getRegs(c.year);
+  const regs = eventRegs(c.year, round);
   const res = c.results.find((r) => r.round === round);
   const [tab, setTab] = useState<Tab>(res ? 'result' : 'track');
   const next = round === c.round && c.phase === 'season';
@@ -124,13 +126,14 @@ export default function RaceDetails({ c, round, onGo }: { c: Career; round: numb
           </div>
           <div>
             <div className="font-bold">Durabilidade dos pneus</div>
-            <div className="text-xs text-muted mb-2">Voltas até a queda brusca de rendimento</div>
+            <div className="text-xs text-muted mb-2">Compostos secos levados pela {regs.tyreSupplier} a este GP{regs.tyreHistorical ? '' : ' (seleção padrão da temporada — sem dado histórico cadastrado)'} · voltas até a queda brusca de rendimento</div>
             <div className="flex flex-wrap gap-4">
               {regs.dryCompounds.map((k) => (
-                <div key={k} className="flex items-center gap-2 text-sm"><Tyre c={k} colors={regs.compoundColors} /><span>{regs.compoundNames[k]}: <b className="num">{tm.cliff[k] >= track.laps ? 'corrida toda' : `~${Math.round(tm.cliff[k])}`}</b></span></div>
+                <div key={k} className="flex items-center gap-2 text-sm"><Tyre c={k} regs={regs} /><span>{regs.compoundNames[k]}: <b className="num">{tm.cliff[k] >= track.laps ? 'corrida toda' : `~${Math.round(tm.cliff[k])}`}</b></span></div>
               ))}
             </div>
           </div>
+          <p className="text-[11px] text-muted">Gama {c.year}: {getRegs(c.year).dryCompounds.map((k) => COMPOUND_NAMES[k]).join(', ')}, Intermediário e Chuva extrema. Intermediário e chuva extrema estão disponíveis em todos os GPs.</p>
           <p className="text-[11px] text-muted">*Tempo de referência do simulador para {c.year}, não é recorde oficial.</p>
         </div>
       )}

@@ -2,6 +2,7 @@ import { DRIVERS } from '../data/drivers';
 import { seatOf } from './contracts';
 import { ratingsOf } from './people';
 import { Rng, clamp } from './rng';
+import { isDryCompound } from './tyres';
 import type { CarRun, Career, Compound, RaceState, TeamOrders } from './types';
 
 // Ordens de equipe do jogador. Todas são opcionais e nenhuma é garantida:
@@ -210,7 +211,7 @@ export function applySwap(career: Career, race: RaceState, still: CarRun[], newC
 export interface PitCall { c: CarRun; target: Compound; manual: boolean; delay?: number }
 
 function urgentStop(race: RaceState, c: CarRun) {
-  const dry = c.tyre === 'SS' || c.tyre === 'S' || c.tyre === 'M' || c.tyre === 'H';
+  const dry = isDryCompound(c.tyre);
   return c.damage >= 0.3 || (dry && race.wetness >= 0.15) || (!dry && race.wetness < 0.13);
 }
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { DRIVERS } from '../../data/drivers';
-import { getRegs } from '../../data/regulations';
+import { eventRegs } from '../../engine/tyres';
 import { getTrack } from '../../data/tracks';
 import { beginWeekend, completeRaceSession, doPractice, doQualiSession, startRaceSession } from '../../engine/flow';
 import { teamDrivers } from '../../engine/people';
@@ -54,7 +54,7 @@ export default function Weekend() {
   if (c.phase !== 'season') return <Panel title="Temporada encerrada"><button className="btn-primary" onClick={() => setScreen('season')}>Ver resumo da temporada</button></Panel>;
   const ev = c.calendar[c.round];
   const track = getTrack(ev.track);
-  const regs = getRegs(c.year);
+  const regs = eventRegs(c.year, c.round);
 
   if (!w) {
     const drivers = teamDrivers(c, c.playerTeamId);
@@ -142,7 +142,7 @@ export default function Weekend() {
             <div className="text-xs text-muted mb-1">Previsão de vida útil dos pneus (antes da queda brusca):</div>
             <div className="flex flex-wrap gap-3">
               {regs.dryCompounds.map((cp) => (
-                <span key={cp} className="inline-flex items-center gap-2 text-sm"><Tyre c={cp} colors={regs.compoundColors} />{knowledge >= 0.45 ? <span className="num">~{Math.round(tm.cliff[cp])} voltas</span> : <span className="text-muted">faça simulação de corrida</span>}</span>
+                <span key={cp} className="inline-flex items-center gap-2 text-sm"><Tyre c={cp} regs={regs} />{knowledge >= 0.45 ? <span className="num">~{Math.round(tm.cliff[cp])} voltas</span> : <span className="text-muted">faça simulação de corrida</span>}</span>
               ))}
             </div>
           </Panel>
@@ -198,7 +198,7 @@ function Quali() {
   const mutate = useGame((s) => s.mutate);
   const w = c.weekend!;
   const q = w.quali;
-  const regs = getRegs(c.year);
+  const regs = eventRegs(c.year, c.round);
   const next = q.session + 1;
   const ev = c.calendar[c.round];
   const sorted = [...q.results].sort((a, b) => {
@@ -216,7 +216,7 @@ function Quali() {
                 <div className="text-xs text-muted mb-1">Pneu para o Q2 {c.year >= 2014 && !ev.sprint ? '(quem avança ao Q3 larga com ele)' : ''}</div>
                 <div className="flex gap-2">
                   {regs.dryCompounds.map((cp) => (
-                    <button key={cp} onClick={() => mutate((cc) => { cc.weekend!.quali.q2Tyre = cp as Compound; }, { save: false })} className={`rounded-lg px-3 py-2 border flex items-center gap-2 ${q.q2Tyre === cp ? 'border-accent bg-accent/10' : 'border-line bg-panel2'}`}><Tyre c={cp} colors={regs.compoundColors} />{regs.compoundNames[cp]}</button>
+                    <button key={cp} onClick={() => mutate((cc) => { cc.weekend!.quali.q2Tyre = cp as Compound; }, { save: false })} className={`rounded-lg px-3 py-2 border flex items-center gap-2 ${q.q2Tyre === cp ? 'border-accent bg-accent/10' : 'border-line bg-panel2'}`}><Tyre c={cp} regs={regs} />{regs.compoundNames[cp]}</button>
                   ))}
                 </div>
               </div>
@@ -251,7 +251,7 @@ function Quali() {
                   <td className="num font-bold">{q.session ? i + 1 : '—'}</td>
                   <td><span className="inline-flex items-center gap-2"><TeamDot color={c.teams[c.drivers[r.d].teamId!].color} />{DRIVERS[r.d].name}{r.elim && <span className="chip bg-panel2 text-[10px]">elim. Q{r.elim}</span>}</span></td>
                   <td className="num text-right">{r.q1 ? fmtLap(r.q1) : '—'}</td>
-                  <td className="num text-right">{r.q2 ? <span className="inline-flex items-center gap-1">{fmtLap(r.q2)}<Tyre c={r.tyre} size={16} colors={regs.compoundColors} /></span> : '—'}</td>
+                  <td className="num text-right">{r.q2 ? <span className="inline-flex items-center gap-1">{fmtLap(r.q2)}<Tyre c={r.tyre} size={16} regs={regs} /></span> : '—'}</td>
                   <td className="num text-right">{r.q3 ? fmtLap(r.q3) : '—'}</td>
                 </tr>
               ))}

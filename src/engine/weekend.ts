@@ -2,7 +2,9 @@ import { getRegs } from '../data/regulations';
 import { getTrack } from '../data/tracks';
 import { computeAttrs, staffRating, trackScore } from './car';
 import { ratingsOf, teamDrivers } from './people';
+import { tyreModel } from './race';
 import { Rng, clamp, round2 } from './rng';
+import { eventRegs, nearestAllowed } from './tyres';
 import type { Career, Compound, PracticeState, QualiState, WeekendState } from './types';
 
 export function activeDrivers(career: Career): string[] {
@@ -18,7 +20,7 @@ export function createWeekend(career: Career, rng: Rng): WeekendState {
   const drivers = teamDrivers(career, career.playerTeamId);
   const programs: PracticeState['programs'] = {};
   drivers.forEach((d) => (programs[d] = 'setup'));
-  const regs = getRegs(career.year);
+  const regs = eventRegs(career.year, career.round);
   return {
     round: career.round,
     stage: 'practice',
@@ -38,7 +40,7 @@ function sessionWet(chance: number, rng: Rng) {
 export function singleLap(career: Career, d: string, opts: { tyre: Compound; wet: number; evo: number; setup: number; prep: number; risk: 'safe' | 'normal' | 'attack' }, rng: Rng) {
   const ev = career.calendar[career.round];
   const track = getTrack(ev.track);
-  const regs = getRegs(career.year);
+  const regs = eventRegs(career.year, career.round);
   const st = career.drivers[d];
   const team = career.teams[st.teamId!];
   const score = trackScore(computeAttrs(team, career.year), track);
@@ -47,7 +49,7 @@ export function singleLap(career: Career, d: string, opts: { tyre: Compound; wet
   let t = base + base * (0.0013 * (100 - score) + 0.0008 * (100 - r.pace));
   if (team.id !== career.playerTeamId) t += career.difficulty === 'facil' ? 0.15 : career.difficulty === 'dificil' ? -0.1 : 0;
   t -= base * 0.0045 * opts.setup + base * 0.0012 * opts.prep + (staffRating(career, team.id, 'engineer') - 60) * 0.004;
-  t += { SS: -0.5, S: 0, M: 0.55, H: regs.dryCompounds.length === 2 ? 0.85 : 1.0, I: 0, W: 0 }[opts.tyre];
+  t += tyreModel(regs, track).offset[opts.tyre] ?? 0;
   if (opts.wet > 0) t += base * 0.1 * opts.wet - (r.wet - 85) * 0.012 * opts.wet * (base / 90) + (opts.tyre === 'I' || opts.tyre === 'W' ? 0 : opts.wet * 20);
   t -= opts.evo;
   t += rng.normal(0, 0.1 + (100 - r.consistency) * 0.008);
@@ -88,22 +90,22 @@ export function qualiWetness(w: WeekendState) {
 // Executa a próxima sessão (Q1, Q2 ou Q3)
 export function runQualiSession(career: Career, w: WeekendState, rng: Rng) {
   const q = w.quali;
-  const regs = getRegs(career.year);
+  const regs = eventRegs(career.year, career.round);
   const all = activeDrivers(career);
   const n = all.length;
   const e1 = Math.round((n - 10) / 2), e2 = n - 10 - e1;
   const wetBase = qualiWetness(w);
   const sessionIdx = q.session + 1;
   const wet = clamp(wetBase + (wetBase > 0 ? rng.normal(0, 0.08) : 0), 0, 1);
-  const softest = regs.dryCompounds[0]; // 'S' em todas as temporadas, exceto 2011 ('SS')
+  const softest = regs.dryCompounds[0]; // o mais macio levado ao GP
   const tyreFor = (d: string): Compound => {
     if (wet >= 0.7) return 'W';
     if (wet >= 0.16) return 'I';
     if (sessionIdx === 2) {
-      if (career.drivers[d].teamId === career.playerTeamId) return q.q2Tyre;
+      if (career.drivers[d].teamId === career.playerTeamId) return nearestAllowed(regs, q.q2Tyre);
       const strongTeam = career.teamOrder.indexOf(career.drivers[d].teamId!) < 3;
-      // tática do médio no Q2 só faz sentido com a regra de largada de 2014 em diante
-      return career.year >= 2014 && strongTeam && regs.dryCompounds.includes('M') && rng.chance(0.35) ? 'M' : softest;
+      // tática do pneu mais duro no Q2 só faz sentido com a regra de largada de 2014 em diante e três compostos no GP
+      return career.year >= 2014 && strongTeam && regs.dryCompounds.length >= 3 && rng.chance(0.35) ? regs.dryCompounds[1] : softest;
     }
     return softest;
   };
@@ -165,10 +167,11 @@ export function runFullQuali(career: Career, w: WeekendState, rng: Rng) {
 
 export function startTyresFromQuali(career: Career, w: WeekendState): Record<string, Compound> {
   const out: Record<string, Compound> = {};
-  const regs = getRegs(career.year);
+  const regs = eventRegs(career.year, w.round);
   w.quali.results.filter((r) => !r.elim).forEach((r) => {
-    if (career.year >= 2014) out[r.d] = r.tyre && ['S', 'M', 'H'].includes(r.tyre) ? r.tyre : regs.dryCompounds[0];
-    else out[r.d] = regs.dryCompounds[0]; // o mais macio da gama ('SS' em 2011, 'S' nas demais)
+    // top 10 larga com o pneu do Q2 (2014+) ou com o mais macio levado ao GP
+    if (career.year >= 2014) out[r.d] = r.tyre && regs.dryCompounds.includes(r.tyre) ? r.tyre : regs.dryCompounds[0];
+    else out[r.d] = regs.dryCompounds[0];
   });
   return out;
 }

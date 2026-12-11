@@ -1,28 +1,30 @@
 import type { Compound, EngineSupplier, Regulations } from '../engine/types';
+import { COMPOUND_NAMES, TYRE_RANGE, TYRE_STYLE } from './tyres';
 
 const P10 = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
-const N2 = { SS: 'Supermacio', S: 'Opção (macio)', M: 'Médio', H: 'Prime (duro)', I: 'Intermediário', W: 'Chuva' } as Record<Compound, string>;
-const N3 = { SS: 'Supermacio', S: 'Macio', M: 'Médio', H: 'Duro', I: 'Intermediário', W: 'Chuva' } as Record<Compound, string>;
-// 2011: gama completa da Pirelli (quatro secos + intermediário + chuva extrema)
-const N4 = { SS: 'Supermacio', S: 'Macio', M: 'Médio', H: 'Duro', I: 'Intermediário', W: 'Chuva extrema' } as Record<Compound, string>;
-// Marcações Pirelli 2011: supermacio vermelho, macio amarelo, médio branco, duro prata
-const C2011: Partial<Record<Compound, string>> = { SS: '#ff3b30', S: '#ffd60a', M: '#f2f2f2', H: '#9ea3ad' };
+
+/** Cores da gama da temporada (cores por papel no GP — 2010 e 2019–2021 — vêm de eventRegs). */
+const seasonColors = (year: number): Partial<Record<Compound, string>> => {
+  const st = TYRE_STYLE[year];
+  return st ? { ...st.colors, I: st.wet.I, W: st.wet.W } : {};
+};
 
 const base = (year: number, o: Partial<Regulations>): Regulations => ({
   year,
   engineType: 'V8', engineLabel: 'V8 2.4L aspirado',
   drs: true, kers: true, ers: false, halo: false, wideCars: false, vsc: false,
-  fastestLapPoint: false, budgetCap: null, tyreSupplier: 'Pirelli',
-  dryCompounds: ['S', 'H'], compoundNames: N2,
+  fastestLapPoint: false, budgetCap: null, tyreSupplier: TYRE_STYLE[year]?.supplier ?? 'Pirelli',
+  // gama completa da temporada; a seleção de cada GP vem de eventRegs (src/engine/tyres.ts)
+  dryCompounds: [...(TYRE_RANGE[year] ?? ['S', 'H'])], compoundNames: { ...COMPOUND_NAMES }, compoundColors: seasonColors(year),
   degMult: 1, overtakeMult: 1, dirtyAir: 1, lapFactor: 1, fuelKg: 160,
   engineAllocation: 8, engineDevMult: 0.25, points: P10, doubleLastRace: false, carryOver: 0.5,
   notes: [], ...o,
 });
 
 export const REGS: Record<number, Regulations> = {
-  2010: base(2010, { drs: false, kers: false, tyreSupplier: 'Bridgestone', degMult: 0.6, overtakeMult: 0.75, lapFactor: 1.0,
+  2010: base(2010, { drs: false, kers: false, degMult: 0.6, overtakeMult: 0.75, lapFactor: 1.0,
     notes: ['Motores V8 2.4L congelados', 'Fim do reabastecimento — largada com tanque cheio', 'Pneus Bridgestone duráveis', 'Sem DRS e sem KERS', 'Duto-F (F-duct) e difusor duplo'] }),
-  2011: base(2011, { dryCompounds: ['SS', 'S', 'M', 'H'], compoundNames: N4, compoundColors: C2011, degMult: 1.4, overtakeMult: 1.15, lapFactor: 1.0,
+  2011: base(2011, { degMult: 1.4, overtakeMult: 1.15, lapFactor: 1.0,
     notes: ['Introdução da asa traseira móvel (DRS)', 'Retorno do KERS', 'Chegada da Pirelli: pneus de alta degradação', 'Difusor duplo banido; escapamento soprado em alta'] }),
   2012: base(2012, { degMult: 1.3, overtakeMult: 1.15, lapFactor: 0.995, carryOver: 0.55,
     notes: ['Escapamento soprado limitado', 'Bicos em "degrau" na maioria dos carros', 'Pneus Pirelli mais sensíveis à temperatura'] }),
@@ -35,27 +37,24 @@ export const REGS: Record<number, Regulations> = {
     lapFactor: 1.0, fuelKg: 100, engineAllocation: 4, engineDevMult: 0.7,
     notes: ['Introdução do Virtual Safety Car', 'Sistema de "tokens" para desenvolvimento de motores', 'Quatro unidades de potência por piloto'] }),
   2016: base(2016, { engineType: 'V6H', engineLabel: 'V6 1.6L turbo híbrido', kers: false, ers: true, vsc: true, degMult: 0.95, overtakeMult: 1.1,
-    dryCompounds: ['S', 'M', 'H'], compoundNames: N3, lapFactor: 0.99, fuelKg: 100, engineAllocation: 5, engineDevMult: 0.7,
+    lapFactor: 0.99, fuelKg: 100, engineAllocation: 5, engineDevMult: 0.7,
     notes: ['Três compostos secos por fim de semana (ultramacio estreia)', 'Classificação "eliminatória" abandonada após 2 etapas', 'Novo escapamento e wastegates separadas'] }),
   2017: base(2017, { engineType: 'V6H', engineLabel: 'V6 1.6L turbo híbrido', kers: false, ers: true, vsc: true, wideCars: true, degMult: 0.6,
-    overtakeMult: 0.85, dirtyAir: 1.35, dryCompounds: ['S', 'M', 'H'], compoundNames: N3, lapFactor: 0.965, fuelKg: 105,
+    overtakeMult: 0.85, dirtyAir: 1.35, lapFactor: 0.965, fuelKg: 105,
     engineAllocation: 4, engineDevMult: 1, carryOver: 0.25,
     notes: ['Carros mais largos (2,0 m) e pneus 25% mais largos', 'Grande aumento de downforce — voltas até 3 s mais rápidas', 'Barbatanas de tubarão e T-wings', 'Ultrapassagens mais difíceis por ar sujo'] }),
   2018: base(2018, { engineType: 'V6H', engineLabel: 'V6 1.6L turbo híbrido', kers: false, ers: true, vsc: true, wideCars: true, halo: true,
-    degMult: 0.75, overtakeMult: 0.9, dirtyAir: 1.35, dryCompounds: ['S', 'M', 'H'], compoundNames: N3, lapFactor: 0.955, fuelKg: 105,
+    degMult: 0.75, overtakeMult: 0.9, dirtyAir: 1.35, lapFactor: 0.955, fuelKg: 105,
     engineAllocation: 3, engineDevMult: 1,
     notes: ['Introdução do Halo', 'Barbatanas de tubarão e T-wings banidas', 'Três unidades de potência por piloto', 'Hipermacio e superduro na gama Pirelli'] }),
   2019: base(2019, { engineType: 'V6H', engineLabel: 'V6 1.6L turbo híbrido', kers: false, ers: true, vsc: true, wideCars: true, halo: true,
-    fastestLapPoint: true, degMult: 0.8, overtakeMult: 1.0, dirtyAir: 1.25, dryCompounds: ['S', 'M', 'H'], compoundNames: N3,
-    lapFactor: 0.95, fuelKg: 110, engineAllocation: 3, engineDevMult: 1, carryOver: 0.4,
+    fastestLapPoint: true, degMult: 0.8, overtakeMult: 1.0, dirtyAir: 1.25, lapFactor: 0.95, fuelKg: 110, engineAllocation: 3, engineDevMult: 1, carryOver: 0.4,
     notes: ['Asas dianteiras mais simples e largas', 'Asa traseira mais alta e larga (DRS mais forte)', 'Ponto extra pela volta mais rápida', 'Compostos C1–C5 rotulados Macio/Médio/Duro'] }),
   2020: base(2020, { engineType: 'V6H', engineLabel: 'V6 1.6L turbo híbrido', kers: false, ers: true, vsc: true, wideCars: true, halo: true,
-    fastestLapPoint: true, degMult: 0.75, overtakeMult: 1.0, dirtyAir: 1.25, dryCompounds: ['S', 'M', 'H'], compoundNames: N3,
-    lapFactor: 0.945, fuelKg: 110, engineAllocation: 3, engineDevMult: 1, carryOver: 0.6,
+    fastestLapPoint: true, degMult: 0.75, overtakeMult: 1.0, dirtyAir: 1.25, lapFactor: 0.945, fuelKg: 110, engineAllocation: 3, engineDevMult: 1, carryOver: 0.6,
     notes: ['Continuidade do regulamento', 'Calendário reorganizado com 17 etapas', 'Chassis congelados para 2021 (tokens)'] }),
   2021: base(2021, { engineType: 'V6H', engineLabel: 'V6 1.6L turbo híbrido', kers: false, ers: true, vsc: true, wideCars: true, halo: true,
-    fastestLapPoint: true, budgetCap: 145, degMult: 0.85, overtakeMult: 1.0, dirtyAir: 1.25, dryCompounds: ['S', 'M', 'H'], compoundNames: N3,
-    lapFactor: 0.95, fuelKg: 110, engineAllocation: 3, engineDevMult: 1, carryOver: 0.4,
+    fastestLapPoint: true, budgetCap: 145, degMult: 0.85, overtakeMult: 1.0, dirtyAir: 1.25, lapFactor: 0.95, fuelKg: 110, engineAllocation: 3, engineDevMult: 1, carryOver: 0.4,
     notes: ['Teto orçamentário de US$ 145 milhões', 'Corte no assoalho e difusor para reduzir downforce', 'Restrição de testes aerodinâmicos por posição (ATR)', 'Sprint em Silverstone, Monza e Interlagos'] }),
 };
 

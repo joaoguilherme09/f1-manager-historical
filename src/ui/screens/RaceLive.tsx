@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { DRIVERS } from '../../data/drivers';
-import { getRegs } from '../../data/regulations';
+import { eventRegs } from '../../engine/tyres';
 import { getTrack } from '../../data/tracks';
 import { fmtLap, requestPit, setAuto, setMode, stepLap, tyreModel, tyreWearPct } from '../../engine/race';
 import type { Compound, DriveMode, RaceState } from '../../engine/types';
@@ -21,7 +21,7 @@ export default function RaceLive({ race, onFinish }: { race: RaceState; onFinish
   const [interval, setIntervalMode] = useState(false);
   const phaseRef = useRef(0);
   const track = getTrack(race.track);
-  const regs = getRegs(c.year);
+  const regs = eventRegs(c.year, c.round);
   const tm = tyreModel(regs, track);
   const lapMs = 1500 / speed;
 
@@ -117,7 +117,7 @@ export default function RaceLive({ race, onFinish }: { race: RaceState; onFinish
                   <div className="flex items-center gap-2">
                     <span className="num text-xl font-black w-9">P{x.status === 'run' ? pos : '—'}</span>
                     <div className="min-w-0 flex-1"><div className="font-bold truncate">{DRIVERS[x.d].name}</div><div className="text-xs text-muted">Última {fmtLap(x.lastLap)} · Melhor {fmtLap(x.bestLap)}</div></div>
-                    <Tyre c={x.tyre} age={x.tyreAge} colors={regs.compoundColors} />
+                    <Tyre c={x.tyre} age={x.tyreAge} regs={regs} />
                   </div>
                   {x.status !== 'run' ? <div className="mt-2 text-sm text-accent-soft">Fora da prova: {x.reason}</div> : (
                     <>
@@ -135,7 +135,7 @@ export default function RaceLive({ race, onFinish }: { race: RaceState; onFinish
                       <div className="mt-2 flex flex-wrap items-center gap-1">
                         <span className="text-xs text-muted mr-1">Box:</span>
                         {comps.map((cp) => (
-                          <button key={cp} onClick={() => mutate((cc) => requestPit(cc.weekend!.race!, x.d, x.pitRequest === cp ? null : cp), { save: false })} className={`rounded-full p-0.5 ${x.pitRequest === cp ? 'ring-2 ring-white' : ''}`} title={`Parar e colocar ${regs.compoundNames[cp]}`}><Tyre c={cp} size={30} colors={regs.compoundColors} /></button>
+                          <button key={cp} onClick={() => mutate((cc) => requestPit(cc.weekend!.race!, x.d, x.pitRequest === cp ? null : cp), { save: false })} className={`rounded-full p-0.5 ${x.pitRequest === cp ? 'ring-2 ring-white' : ''}`} title={`Parar e colocar ${regs.compoundNames[cp]}`}><Tyre c={cp} size={30} regs={regs} /></button>
                         ))}
                         <label className="ml-auto text-xs inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" className="accent-[#e10600] w-4 h-4" checked={x.auto} onChange={(e) => mutate((cc) => setAuto(cc.weekend!.race!, x.d, e.target.checked), { save: false })} />Engenheiro decide</label>
                       </div>
@@ -168,7 +168,7 @@ export default function RaceLive({ race, onFinish }: { race: RaceState; onFinish
                     <td className="num font-bold w-7">{x.status === 'run' ? i + 1 : '—'}</td>
                     <td><span className="inline-flex items-center gap-2"><TeamDot color={c.teams[x.t].color} color2={c.teams[x.t].color2} /><span className="font-semibold">{DRIVERS[x.d].code}</span>{x.inPitThisLap && <span className="chip bg-[#0a84ff]/25 text-[#64b5ff]">BOX</span>}{x.penalty ? <span className="chip bg-[#ff9f0a]/20 text-[#ff9f0a]">+{x.penalty}s</span> : null}</span></td>
                     <td className="num text-right">{gapText(i)}</td>
-                    <td><Tyre c={x.tyre} size={20} age={x.tyreAge} colors={regs.compoundColors} /></td>
+                    <td><Tyre c={x.tyre} size={20} age={x.tyreAge} regs={regs} /></td>
                     <td className="num text-center text-muted">{x.stops}</td>
                   </tr>
                 ))}

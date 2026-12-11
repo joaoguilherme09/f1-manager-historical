@@ -8,7 +8,9 @@ export type AttrId =
   | 'topSpeed' | 'acceleration' | 'downforce' | 'aeroEff'
   | 'cornering' | 'stability' | 'reliability' | 'tyreCare';
 
-export type Compound = 'SS' | 'S' | 'M' | 'H' | 'I' | 'W';
+/** Compostos secos: nomes Pirelli/Bridgestone (2010–2018) e códigos técnicos C1–C5 (2019–2021). */
+export type DryCompound = 'HS' | 'US' | 'SS' | 'S' | 'M' | 'H' | 'SH' | 'C1' | 'C2' | 'C3' | 'C4' | 'C5';
+export type Compound = DryCompound | 'I' | 'W';
 export type DriveMode = 'push' | 'normal' | 'save';
 export type Difficulty = 'facil' | 'realista' | 'dificil';
 export type SimMode = 'hibrido' | 'rapido';
@@ -83,8 +85,14 @@ export interface Regulations {
   tyreSupplier: 'Bridgestone' | 'Pirelli';
   dryCompounds: Compound[];
   compoundNames: Record<Compound, string>;
-  /** Cores próprias da temporada (ex.: marcações Pirelli 2011); o que faltar usa as cores padrão. */
+  /** Cores da temporada (ou do GP, via eventRegs); o que faltar usa as cores padrão. */
   compoundColors?: Partial<Record<Compound, string>>;
+  /** Sigla exibida no pneu (ex.: 'S' para o C4 que é o macio do GP). */
+  compoundLabels?: Partial<Record<Compound, string>>;
+  /** Ajuste de maciez de cada composto em relação ao papel que ocupa no GP (ritmo/desgaste próprios). */
+  tyreShift?: Partial<Record<Compound, number>>;
+  /** true quando a seleção de pneus do GP vem de dado histórico cadastrado. */
+  tyreHistorical?: boolean;
   degMult: number;
   overtakeMult: number;
   dirtyAir: number;

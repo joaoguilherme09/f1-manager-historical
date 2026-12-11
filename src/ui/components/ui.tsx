@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import type { Compound } from '../../engine/types';
+import type { Compound, Regulations } from '../../engine/types';
 
 export const fmtM = (v: number) => `${v < 0 ? '−' : ''}US$ ${Math.abs(v).toFixed(1)} mi`;
 export const ord = (n: number | null | undefined) => (n ? `${n}º` : '—');
@@ -37,12 +37,17 @@ export function TeamDot({ color, color2, size = 12 }: { color: string; color2?: 
   return <span className="inline-block rounded-sm shrink-0 border border-black/30" style={{ width: size, height: size, background: color2 ? `linear-gradient(135deg, ${color} 60%, ${color2} 60%)` : color }} />;
 }
 
-const TYRE_COLORS: Record<Compound, string> = { SS: '#ff3b30', S: '#ff3b30', M: '#ffd60a', H: '#f2f2f2', I: '#34c759', W: '#0a84ff' };
-export function Tyre({ c, size = 22, age, colors }: { c: Compound; size?: number; age?: number; colors?: Partial<Record<Compound, string>> }) {
-  const col = colors?.[c] ?? TYRE_COLORS[c];
+// Cor neutra só para composto sem cor de época cadastrada (nunca aplica cores de outra temporada)
+const TYRE_FALLBACK = '#8e8e93';
+type TyreRegs = Pick<Regulations, 'compoundColors' | 'compoundLabels' | 'compoundNames'>;
+export function Tyre({ c, size = 22, age, colors, regs }: { c: Compound; size?: number; age?: number; colors?: Partial<Record<Compound, string>>; regs?: TyreRegs }) {
+  const col = (regs?.compoundColors ?? colors)?.[c] ?? TYRE_FALLBACK;
+  const label = regs?.compoundLabels?.[c] ?? c;
+  const nm = regs?.compoundNames?.[c];
+  const title = [nm, age !== undefined ? `${age} voltas` : ''].filter(Boolean).join(' · ') || undefined;
   return (
-    <span className="inline-flex items-center gap-1" title={age !== undefined ? `${age} voltas` : undefined}>
-      <span className="inline-grid place-items-center rounded-full font-bold num text-[10px] shrink-0" style={{ width: size, height: size, border: `3px solid ${col}`, color: col, background: '#111' }}>{c}</span>
+    <span className="inline-flex items-center gap-1" title={title}>
+      <span className="inline-grid place-items-center rounded-full font-bold num text-[10px] shrink-0" style={{ width: size, height: size, border: `3px solid ${col}`, color: col, background: '#111' }}>{label}</span>
       {age !== undefined && <span className="num text-xs text-muted">{age}</span>}
     </span>
   );

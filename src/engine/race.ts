@@ -1,24 +1,48 @@
 import { DRIVERS } from '../data/drivers';
 import { getRegs } from '../data/regulations';
+import { DRY_ORDER, SOFTNESS } from '../data/tyres';
 import { getTrack } from '../data/tracks';
 import { computeAttrs, staffRating, trackScore } from './car';
 import { ratingsOf } from './people';
 import { applySwap, defendFactor, defendLapCost, emptyOrders, holdBlocks, resolvePitPriority, swapLapCost, teammateRadio, tickDefend, tidyOrders, type PitCall } from './teamOrders';
 import { contractPitPriority } from './contracts';
 import { Rng, clamp, round1 } from './rng';
-import type { CarRun, Career, Compound, DriveMode, PracticeState, RaceEntryResult, RaceEvent, RaceState, Regulations, TrackDef } from './types';
+import { careerEventRegs, eventRegs, isDryCompound, nearestAllowed, roleOf } from './tyres';
+import type { CarRun, Career, Compound, DryCompound, DriveMode, PracticeState, RaceEntryResult, RaceEvent, RaceState, Regulations, TrackDef } from './types';
 
 // ---------- Modelo de pneus ----------
+// Papéis do GP (macio / médio / duro) com a mesma base de antes; cada composto ainda recebe o
+// ajuste de maciez (tyreShift) do seu lugar na gama histórica: mais macio = mais rápido, desgasta
+// mais e dura menos. Compostos fora da seleção (saves antigos) usam o papel mais próximo.
+const SHIFT_RATE = 1.2, SHIFT_CLIFF = 1.2, SHIFT_PACE = 0.3;
 export function tyreModel(regs: Regulations, track: TrackDef) {
   const wear = regs.degMult * track.tyreWear;
-  const two = regs.dryCompounds.length === 2;
-  // SS (supermacio, só na gama de 2011): o mais rápido, mas degrada mais e dura menos que o macio
-  const rate: Record<Compound, number> = { SS: 0.1 * wear, S: 0.075 * wear, M: 0.05 * wear, H: 0.032 * wear, I: 0.05, W: 0.04 };
+  const sel = regs.dryCompounds as DryCompound[];
+  const two = sel.length === 2;
   const f = Math.pow(wear, 0.8);
-  const cliff: Record<Compound, number> = {
-    SS: Math.max(5, 11 / f), S: Math.max(7, (two ? 19 : 17) / f), M: Math.max(10, 27 / f), H: Math.max(14, (two ? 34 : 38) / f), I: 40, W: 40,
+  const role = {
+    soft: { rate: 0.075, cliff: two ? 19 : 17, min: 7, off: 0 },
+    medium: { rate: 0.05, cliff: 27, min: 10, off: 0.55 },
+    hard: { rate: 0.032, cliff: two ? 34 : 38, min: 14, off: two ? 0.85 : 1.0 },
   };
-  const offset: Record<Compound, number> = { SS: -0.5, S: 0, M: 0.55, H: two ? 0.85 : 1.0, I: 0, W: 0 };
+  const rate = { I: 0.05, W: 0.04 } as Record<Compound, number>;
+  const cliff = { I: 40, W: 40 } as Record<Compound, number>;
+  const offset = { I: 0, W: 0 } as Record<Compound, number>;
+  for (const c of DRY_ORDER) {
+    let r = roleOf(sel, c);
+    let sh = regs.tyreShift?.[c] ?? 0;
+    if (!r) {
+      // fora da seleção: posição relativa ao composto mais próximo do GP
+      const near = sel.reduce((b, o) => (Math.abs(SOFTNESS[o] - SOFTNESS[c]) < Math.abs(SOFTNESS[b] - SOFTNESS[c]) ? o : b), sel[0]);
+      r = roleOf(sel, near)!;
+      sh = (regs.tyreShift?.[near] ?? 0) + (SOFTNESS[c] - SOFTNESS[near]);
+    }
+    sh = clamp(sh, -2.5, 2.5);
+    const b = role[r];
+    rate[c] = b.rate * wear * Math.pow(SHIFT_RATE, sh);
+    cliff[c] = Math.max(4, Math.max(b.min, b.cliff / f) / Math.pow(SHIFT_CLIFF, sh));
+    offset[c] = b.off - SHIFT_PACE * sh;
+  }
   return { rate, cliff, offset };
 }
 
@@ -37,7 +61,7 @@ function weatherPenalty(c: Compound, w: number) {
   return w <= 0.12 ? 0 : (w - 0.12) * 45;
 }
 
-const isDry = (c: Compound) => c === 'SS' || c === 'S' || c === 'M' || c === 'H';
+const isDry = isDryCompound;
 
 // ---------- Estratégia ----------
 interface Plan { stops: number[]; tyres: Compound[]; cost: number }
@@ -78,7 +102,8 @@ function bestPlans(regs: Regulations, track: TrackDef, fromLap: number, totalLap
 }
 
 function chooseStartCompound(regs: Regulations, track: TrackDef, laps: number, pitLoss: number, rng: Rng, kind: 'sprint' | 'race'): Compound {
-  if (kind === 'sprint') return rng.chance(0.6) ? (regs.dryCompounds.includes('M') ? 'M' : 'S') : 'S';
+  const dry = regs.dryCompounds;
+  if (kind === 'sprint') return rng.chance(0.6) && dry.length >= 3 ? dry[1] : dry[0];
   let best: { c: Compound; cost: number } | null = null;
   for (const c of regs.dryCompounds) {
     const p = bestPlans(regs, track, 0, laps, c, [], pitLoss, true)[0];
@@ -102,7 +127,7 @@ export interface RaceInit {
 export function initRace(career: Career, round: number, init: RaceInit): RaceState {
   const ev = career.calendar[round];
   const track = getTrack(ev.track);
-  const regs = getRegs(career.year);
+  const regs = eventRegs(career.year, round);
   const rng = new Rng(init.seed);
   const baseLap = track.baseLap * regs.lapFactor;
   const pitLoss = track.pitLoss;
@@ -131,7 +156,7 @@ export function initRace(career: Career, round: number, init: RaceInit): RaceSta
     const tyreMult = clamp(1.25 - attrs.tyreCare / 400 - r.tyre / 400 - (init.practice?.tyreKnow[d] ?? 0.4) * 0.08, 0.7, 1.3);
     const player = team.id === career.playerTeamId;
     return {
-      d, t: team.id, grid: i + 1, cum: i * 0.22, lap: 0, lastLap: 0, bestLap: 9999, tyre: 'S', tyreAge: 0, usedCompounds: [],
+      d, t: team.id, grid: i + 1, cum: i * 0.22, lap: 0, lastLap: 0, bestLap: 9999, tyre: regs.dryCompounds[0], tyreAge: 0, usedCompounds: [],
       fuel: regs.fuelKg * (init.kind === 'sprint' ? init.laps / track.laps + 0.05 : 1), mode: 'normal', stops: 0, status: 'run',
       penalty: 0, damage: 0, pitRequest: null, plan: [], planTyres: [], auto: true, pace, inPitThisLap: false, posHistory: [i + 1],
       k: { rel: attrs.reliability, cons: r.consistency, wet: r.wet, tyre: tyreMult, rc: r.racecraft, pit: pitEra + (100 - staffRating(career, team.id, 'pit')) * 0.015, player },
@@ -152,7 +177,7 @@ export function initRace(career: Career, round: number, init: RaceInit): RaceSta
     let start: Compound;
     if (wetness >= 0.7) start = 'W';
     else if (wetness >= 0.16) start = 'I';
-    else start = init.startTyres?.[c.d] ?? chooseStartCompound(regs, track, init.laps, pitLoss, rng, init.kind);
+    else start = init.startTyres?.[c.d] ? nearestAllowed(regs, init.startTyres[c.d]) : chooseStartCompound(regs, track, init.laps, pitLoss, rng, init.kind);
     c.tyre = start;
     c.usedCompounds = [start];
     planFor(race, c, regs, track, rng);
@@ -213,7 +238,7 @@ function race_isDryUsed(c: CarRun) { return c.usedCompounds.every(isDry); }
 // ---------- Volta ----------
 export function stepLap(career: Career, race: RaceState) {
   if (race.finished) return;
-  const regs = getRegs(career.year);
+  const regs = careerEventRegs(career);
   const track = getTrack(race.track);
   const tm = tyreModel(regs, track);
   const rng = new Rng(race.rng);
@@ -248,7 +273,7 @@ export function stepLap(career: Career, race: RaceState) {
     c.inPitThisLap = false;
     let target: Compound | null = null;
     const manual = !!c.pitRequest;
-    if (c.pitRequest) { target = c.pitRequest; c.pitRequest = null; }
+    if (c.pitRequest) { target = nearestAllowed(regs, c.pitRequest); c.pitRequest = null; } // nunca um composto que não veio ao GP
     else if (c.auto) target = autoPit(race, c, regs, track, tm, rng, left);
     if (!target) continue;
     if (priority) calls.push({ c, target, manual });
@@ -426,7 +451,7 @@ function autoPit(race: RaceState, c: CarRun, regs: Regulations, track: TrackDef,
   if (left <= 2 && !twoCompoundOk(c) && w < 0.12) return chooseDryCompound(regs, track, c, left);
   // oportunidade com SC/VSC
   if (race.sc && c.plan.length && c.plan[0] - race.lap <= 10 && left > 6) return c.planTyres[0] ?? chooseDryCompound(regs, track, c, left);
-  if (race.sc && !c.plan.length && c.tyreAge > tm.cliff[c.tyre] * 0.6 && left > 8 && left < tm.cliff['H']) return chooseDryCompound(regs, track, c, left);
+  if (race.sc && !c.plan.length && c.tyreAge > tm.cliff[c.tyre] * 0.6 && left > 8 && left < tm.cliff[regs.dryCompounds[regs.dryCompounds.length - 1]]) return chooseDryCompound(regs, track, c, left);
   // plano
   if (c.plan.length && race.lap >= c.plan[0]) return c.planTyres[0] ?? chooseDryCompound(regs, track, c, left);
   // emergência
@@ -443,7 +468,7 @@ function doPit(career: Career, race: RaceState, c: CarRun, target: Compound, reg
     if (!c.usedCompounds.includes(target)) c.usedCompounds.push(target);
     if (c.plan.length && race.lap >= c.plan[0] - 10) { c.plan.shift(); c.planTyres.shift(); }
     planFor(race, c, regs, track, rng);
-    pushEv(race, race.lap, 'pit', `${name(c.d)} troca para ${getRegs(career.year).compoundNames[target]} durante a bandeira vermelha.`, c.k.player);
+    pushEv(race, race.lap, 'pit', `${name(c.d)} troca para ${regs.compoundNames[target]} durante a bandeira vermelha.`, c.k.player);
     return;
   }
   let stat = c.k.pit + rng.normal(0, 0.3);
@@ -459,7 +484,7 @@ function doPit(career: Career, race: RaceState, c: CarRun, target: Compound, reg
   if (!c.usedCompounds.includes(target)) c.usedCompounds.push(target);
   if (c.plan.length && race.lap >= c.plan[0] - 10) { c.plan.shift(); c.planTyres.shift(); }
   planFor(race, c, regs, track, rng);
-  const names = getRegs(career.year).compoundNames;
+  const names = regs.compoundNames;
   pushEv(race, race.lap, 'pit', `${name(c.d)} para nos boxes: ${names[target]} (${Math.max(1.8, stat).toFixed(1)}s parado)${slow ? ' — parada lenta!' : ''}.`, c.k.player);
   if (rng.chance(0.008)) {
     if (career.year >= 2014) { c.penalty += 5; pushEv(race, race.lap, 'penalty', `${name(c.d)}: +5s por liberação insegura.`, c.k.player); }
