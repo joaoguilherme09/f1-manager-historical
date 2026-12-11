@@ -35,3 +35,28 @@ function roleMeans(year: number, n: number): number[] {
   meanCache.set(key, out);
   return out;
 }
+
+/**
+ * Regulamento do GP: o da temporada com os compostos secos da etapa (dryCompounds), seus nomes,
+ * cores e siglas de época, e o ajuste de maciez de cada composto (tyreShift) — a média da temporada
+ * é zero, então o equilíbrio geral da simulação não muda.
+ */
+export function eventRegs(year: number, round: number): Regulations {
+  const regs = getRegs(year);
+  const style = TYRE_STYLE[year];
+  const { dry, historical } = gpSelection(year, round);
+  const names: Record<Compound, string> = { ...COMPOUND_NAMES };
+  const labels: Partial<Record<Compound, string>> = { ...COMPOUND_LABELS };
+  const colors: Partial<Record<Compound, string>> = { ...(style?.colors ?? regs.compoundColors ?? {}) };
+  if (style) { colors.I = style.wet.I; colors.W = style.wet.W; }
+  const means = roleMeans(year, dry.length);
+  const shift: Partial<Record<Compound, number>> = {};
+  dry.forEach((c, i) => {
+    const role = roleOf(dry, c)!;
+    if (style?.roleColors) colors[c] = style.roleColors[role];
+    if (style?.roleLabels) labels[c] = style.roleLabels[role];
+    if (/^C\d$/.test(c)) names[c] = `${ROLE_NAME[role]} (${c})`;
+    shift[c] = Math.round((SOFTNESS[c] - means[i]) * 100) / 100;
+  });
+  return { ...regs, dryCompounds: dry, compoundNames: names, compoundColors: colors, compoundLabels: labels, tyreShift: shift, tyreHistorical: historical };
+}
