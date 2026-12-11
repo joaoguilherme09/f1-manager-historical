@@ -101,7 +101,8 @@ function bestPlans(regs: Regulations, track: TrackDef, fromLap: number, totalLap
 }
 
 function chooseStartCompound(regs: Regulations, track: TrackDef, laps: number, pitLoss: number, rng: Rng, kind: 'sprint' | 'race'): Compound {
-  if (kind === 'sprint') return rng.chance(0.6) ? (regs.dryCompounds.includes('M') ? 'M' : 'S') : 'S';
+  const dry = regs.dryCompounds;
+  if (kind === 'sprint') return rng.chance(0.6) && dry.length >= 3 ? dry[1] : dry[0];
   let best: { c: Compound; cost: number } | null = null;
   for (const c of regs.dryCompounds) {
     const p = bestPlans(regs, track, 0, laps, c, [], pitLoss, true)[0];
