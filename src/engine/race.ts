@@ -447,7 +447,7 @@ function autoPit(race: RaceState, c: CarRun, regs: Regulations, track: TrackDef,
   if (left <= 2 && !twoCompoundOk(c) && w < 0.12) return chooseDryCompound(regs, track, c, left);
   // oportunidade com SC/VSC
   if (race.sc && c.plan.length && c.plan[0] - race.lap <= 10 && left > 6) return c.planTyres[0] ?? chooseDryCompound(regs, track, c, left);
-  if (race.sc && !c.plan.length && c.tyreAge > tm.cliff[c.tyre] * 0.6 && left > 8 && left < tm.cliff['H']) return chooseDryCompound(regs, track, c, left);
+  if (race.sc && !c.plan.length && c.tyreAge > tm.cliff[c.tyre] * 0.6 && left > 8 && left < tm.cliff[regs.dryCompounds[regs.dryCompounds.length - 1]]) return chooseDryCompound(regs, track, c, left);
   // plano
   if (c.plan.length && race.lap >= c.plan[0]) return c.planTyres[0] ?? chooseDryCompound(regs, track, c, left);
   // emergência
