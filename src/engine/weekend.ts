@@ -167,10 +167,11 @@ export function runFullQuali(career: Career, w: WeekendState, rng: Rng) {
 
 export function startTyresFromQuali(career: Career, w: WeekendState): Record<string, Compound> {
   const out: Record<string, Compound> = {};
-  const regs = getRegs(career.year);
+  const regs = eventRegs(career.year, w.round);
   w.quali.results.filter((r) => !r.elim).forEach((r) => {
-    if (career.year >= 2014) out[r.d] = r.tyre && ['S', 'M', 'H'].includes(r.tyre) ? r.tyre : regs.dryCompounds[0];
-    else out[r.d] = regs.dryCompounds[0]; // o mais macio da gama ('SS' em 2011, 'S' nas demais)
+    // top 10 larga com o pneu do Q2 (2014+) ou com o mais macio levado ao GP
+    if (career.year >= 2014) out[r.d] = r.tyre && regs.dryCompounds.includes(r.tyre) ? r.tyre : regs.dryCompounds[0];
+    else out[r.d] = regs.dryCompounds[0];
   });
   return out;
 }
