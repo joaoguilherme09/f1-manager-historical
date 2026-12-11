@@ -1,4 +1,5 @@
 import type { Compound, EngineSupplier, Regulations } from '../engine/types';
+import { COMPOUND_NAMES, TYRE_RANGE, TYRE_STYLE } from './tyres';
 
 const P10 = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
 const N2 = { SS: 'Supermacio', S: 'Opção (macio)', M: 'Médio', H: 'Prime (duro)', I: 'Intermediário', W: 'Chuva' } as Record<Compound, string>;
