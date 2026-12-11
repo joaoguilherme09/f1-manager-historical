@@ -234,7 +234,7 @@ function race_isDryUsed(c: CarRun) { return c.usedCompounds.every(isDry); }
 // ---------- Volta ----------
 export function stepLap(career: Career, race: RaceState) {
   if (race.finished) return;
-  const regs = getRegs(career.year);
+  const regs = careerEventRegs(career);
   const track = getTrack(race.track);
   const tm = tyreModel(regs, track);
   const rng = new Rng(race.rng);
@@ -269,7 +269,7 @@ export function stepLap(career: Career, race: RaceState) {
     c.inPitThisLap = false;
     let target: Compound | null = null;
     const manual = !!c.pitRequest;
-    if (c.pitRequest) { target = c.pitRequest; c.pitRequest = null; }
+    if (c.pitRequest) { target = nearestAllowed(regs, c.pitRequest); c.pitRequest = null; } // nunca um composto que não veio ao GP
     else if (c.auto) target = autoPit(race, c, regs, track, tm, rng, left);
     if (!target) continue;
     if (priority) calls.push({ c, target, manual });
