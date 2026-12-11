@@ -1,6 +1,7 @@
 import { DRIVERS } from '../data/drivers';
 import { ratingsOf } from './people';
 import { Rng, clamp } from './rng';
+import { isDryCompound } from './tyres';
 import type { CarRun, Career, Compound, RaceState, TeamOrders } from './types';
 
 // Ordens de equipe do jogador. Todas são opcionais e nenhuma é garantida:
