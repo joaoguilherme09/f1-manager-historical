@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { DRIVERS } from '../../data/drivers';
 import { getRegs } from '../../data/regulations';
+import { eventRegs } from '../../engine/tyres';
+import { COMPOUND_NAMES } from '../../data/tyres';
 import { SEASONS } from '../../data/seasons';
 import { TRACK_INFO } from '../../data/trackInfo';
 import { getTrack } from '../../data/tracks';
