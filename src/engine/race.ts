@@ -464,7 +464,7 @@ function doPit(career: Career, race: RaceState, c: CarRun, target: Compound, reg
     if (!c.usedCompounds.includes(target)) c.usedCompounds.push(target);
     if (c.plan.length && race.lap >= c.plan[0] - 10) { c.plan.shift(); c.planTyres.shift(); }
     planFor(race, c, regs, track, rng);
-    pushEv(race, race.lap, 'pit', `${name(c.d)} troca para ${getRegs(career.year).compoundNames[target]} durante a bandeira vermelha.`, c.k.player);
+    pushEv(race, race.lap, 'pit', `${name(c.d)} troca para ${regs.compoundNames[target]} durante a bandeira vermelha.`, c.k.player);
     return;
   }
   let stat = c.k.pit + rng.normal(0, 0.3);
@@ -480,7 +480,7 @@ function doPit(career: Career, race: RaceState, c: CarRun, target: Compound, reg
   if (!c.usedCompounds.includes(target)) c.usedCompounds.push(target);
   if (c.plan.length && race.lap >= c.plan[0] - 10) { c.plan.shift(); c.planTyres.shift(); }
   planFor(race, c, regs, track, rng);
-  const names = getRegs(career.year).compoundNames;
+  const names = regs.compoundNames;
   pushEv(race, race.lap, 'pit', `${name(c.d)} para nos boxes: ${names[target]} (${Math.max(1.8, stat).toFixed(1)}s parado)${slow ? ' — parada lenta!' : ''}.`, c.k.player);
   if (rng.chance(0.008)) {
     if (career.year >= 2014) { c.penalty += 5; pushEv(race, race.lap, 'penalty', `${name(c.d)}: +5s por liberação insegura.`, c.k.player); }
