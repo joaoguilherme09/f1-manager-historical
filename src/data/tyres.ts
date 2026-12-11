@@ -15,3 +15,17 @@ export const SOFTNESS: Record<DryCompound, number> = {
   SH: 0, H: 1, M: 2, S: 3, SS: 4, US: 5, HS: 6,
   C1: 1, C2: 2, C3: 3, C4: 4, C5: 5,
 };
+
+const ERA_2010_2015: DryCompound[] = ['SS', 'S', 'M', 'H'];
+const ERA_2016_2017: DryCompound[] = ['US', 'SS', 'S', 'M', 'H'];
+const ERA_2018: DryCompound[] = ['HS', 'US', 'SS', 'S', 'M', 'H', 'SH'];
+const ERA_C: DryCompound[] = ['C5', 'C4', 'C3', 'C2', 'C1'];
+
+/** Gama oficial de compostos secos de cada temporada (do mais macio ao mais duro). */
+export const TYRE_RANGE: Record<number, DryCompound[]> = {
+  2010: ERA_2010_2015, 2011: ERA_2010_2015, 2012: ERA_2010_2015, 2013: ERA_2010_2015, 2014: ERA_2010_2015, 2015: ERA_2010_2015,
+  2016: ERA_2016_2017, 2017: ERA_2016_2017,
+  2018: ERA_2018,
+  2019: ERA_C, 2020: ERA_C, 2021: ERA_C,
+};
+
