@@ -32,3 +32,16 @@ const EXPECTED: Record<number, { supplier: string; dry: string[] }> = {
 const EN: Record<string, string> = {
   Hipermacio: 'Hyper Soft', Ultramacio: 'Ultra Soft', Supermacio: 'Super Soft', Macio: 'Soft', Médio: 'Medium', Duro: 'Hard', Superduro: 'Super Hard',
 };
+// Cores de época que NÃO podem aparecer antes da estreia do composto
+const PINK = '#ff6fb5', PURPLE = '#af52de', ICE = '#7fdbff';
+const ERA_COLORS: Record<number, string[]> = {}; // preenchido abaixo por era
+for (let y = 2010; y <= 2021; y++) {
+  ERA_COLORS[y] =
+    y === 2010 ? ['#30d158', '#8e8e93']
+      : y === 2011 ? ['#ff3b30', '#ffd60a', '#f2f2f2', '#9ea3ad', '#5ac8fa', '#ff9500']
+        : y <= 2015 ? ['#ff3b30', '#ffd60a', '#f2f2f2', '#ff9500', '#34c759', '#0a84ff']
+          : y <= 2017 ? [PURPLE, '#ff3b30', '#ffd60a', '#f2f2f2', '#ff9500', '#34c759', '#0a84ff']
+            : y === 2018 ? [PINK, PURPLE, '#ff3b30', '#ffd60a', '#f2f2f2', ICE, '#ff9500', '#34c759', '#0a84ff']
+              : ['#ff3b30', '#ffd60a', '#f2f2f2', '#34c759', '#0a84ff'];
+}
+
