@@ -40,3 +40,10 @@ export const COMPOUND_NAMES_EN: Record<Compound, string> = {
   C1: 'C1', C2: 'C2', C3: 'C3', C4: 'C4', C5: 'C5',
   I: 'Intermediate', W: 'Wet',
 };
+/** Sigla exibida no desenho do pneu. */
+export const COMPOUND_LABELS: Record<Compound, string> = {
+  HS: 'HS', US: 'US', SS: 'SS', S: 'S', M: 'M', H: 'H', SH: 'SH',
+  C1: 'C1', C2: 'C2', C3: 'C3', C4: 'C4', C5: 'C5',
+  I: 'I', W: 'W',
+};
+
