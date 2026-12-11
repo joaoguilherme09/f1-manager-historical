@@ -63,3 +63,10 @@ export function eventRegs(year: number, round: number): Regulations {
 
 /** Regulamento do GP atual da carreira. */
 export const careerEventRegs = (career: Career) => eventRegs(career.year, Math.min(career.round, Math.max(0, career.calendar.length - 1)));
+
+/** Composto seco válido para o GP: se não pertence à seleção (ex.: save antigo), usa o equivalente mais próximo. */
+export function nearestAllowed(regs: Regulations, c: Compound): Compound {
+  if (!isDryCompound(c) || regs.dryCompounds.includes(c)) return c;
+  const sel = regs.dryCompounds as DryCompound[];
+  return sel.reduce((best, o) => (Math.abs(SOFTNESS[o] - SOFTNESS[c]) < Math.abs(SOFTNESS[best] - SOFTNESS[c]) ? o : best), sel[0]);
+}
