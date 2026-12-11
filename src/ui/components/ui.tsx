@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import type { Compound } from '../../engine/types';
+import type { Compound, Regulations } from '../../engine/types';
 
 export const fmtM = (v: number) => `${v < 0 ? '−' : ''}US$ ${Math.abs(v).toFixed(1)} mi`;
 export const ord = (n: number | null | undefined) => (n ? `${n}º` : '—');
