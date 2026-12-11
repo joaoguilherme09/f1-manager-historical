@@ -100,3 +100,98 @@ export const DEFAULT_SELECTION: Record<number, DryCompound[]> = {
   2016: ['SS', 'S', 'M'], 2017: ['US', 'SS', 'S'], 2018: ['SS', 'S', 'M'],
   2019: ['C4', 'C3', 'C2'], 2020: ['C4', 'C3', 'C2'], 2021: ['C4', 'C3', 'C2'],
 };
+
+const C123: DryCompound[] = ['C3', 'C2', 'C1'];
+const C234: DryCompound[] = ['C4', 'C3', 'C2'];
+const C345: DryCompound[] = ['C5', 'C4', 'C3'];
+const g = (track: string, sel: DryCompound[] | null): GpTyreSel => (sel ? [track, ...sel] : [track, null]);
+
+/**
+ * Compostos secos levados a cada etapa, na ordem do calendário do jogo (src/data/seasons.ts).
+ * 2010: anúncios da Bridgestone (um composto de intervalo entre os dois); Valência, Silverstone e
+ * Hungaroring sem dado confirmado → seleção padrão da temporada.
+ */
+export const GP_TYRES: Record<number, GpTyreSel[]> = {
+  2010: [
+    g('bahrain_end', ['SS', 'M']), g('albert_park', ['S', 'H']), g('sepang', ['S', 'H']), g('shanghai', ['S', 'H']),
+    g('catalunya', ['S', 'H']), g('monaco', ['SS', 'M']), g('istanbul', ['S', 'H']), g('montreal', ['SS', 'M']),
+    g('valencia', null), g('silverstone', null), g('hockenheim', ['SS', 'H']), g('hungaroring', null),
+    g('spa', ['S', 'H']), g('monza', ['S', 'H']), g('marina_bay', ['SS', 'M']), g('suzuka', ['S', 'H']),
+    g('yeongam', ['S', 'H']), g('interlagos', ['SS', 'M']), g('yas_marina', ['SS', 'M']),
+  ],
+  2011: [
+    g('albert_park', ['S', 'H']), g('sepang', ['S', 'H']), g('shanghai', ['S', 'H']), g('istanbul', ['S', 'H']),
+    g('catalunya', ['S', 'H']), g('monaco', ['SS', 'S']), g('montreal', ['SS', 'S']), g('valencia', ['S', 'M']),
+    g('silverstone', ['S', 'H']), g('nurburgring', ['S', 'M']), g('hungaroring', ['SS', 'S']), g('spa', ['S', 'M']),
+    g('monza', ['S', 'M']), g('marina_bay', ['SS', 'S']), g('suzuka', ['S', 'M']), g('yeongam', ['SS', 'S']),
+    g('buddh', ['S', 'H']), g('yas_marina', ['S', 'M']), g('interlagos', ['S', 'M']),
+  ],
+  2012: [
+    g('albert_park', ['S', 'M']), g('sepang', ['M', 'H']), g('shanghai', ['S', 'M']), g('bahrain', ['S', 'M']),
+    g('catalunya', ['S', 'H']), g('monaco', ['SS', 'S']), g('montreal', ['SS', 'S']), g('valencia', ['S', 'M']),
+    g('silverstone', ['S', 'H']), g('hockenheim', ['SS', 'M']), g('hungaroring', ['S', 'M']), g('spa', ['S', 'M']),
+    g('monza', ['S', 'M']), g('marina_bay', ['SS', 'S']), g('suzuka', ['S', 'H']), g('yeongam', ['SS', 'H']),
+    g('buddh', ['S', 'H']), g('yas_marina', ['S', 'M']), g('cota', ['M', 'H']), g('interlagos', ['S', 'M']),
+  ],
+  2013: [
+    g('albert_park', ['SS', 'M']), g('sepang', ['M', 'H']), g('shanghai', ['S', 'M']), g('bahrain', ['M', 'H']),
+    g('catalunya', ['M', 'H']), g('monaco', ['SS', 'S']), g('montreal', ['SS', 'M']), g('silverstone', ['M', 'H']),
+    g('nurburgring', ['S', 'M']), g('hungaroring', ['S', 'M']), g('spa', ['M', 'H']), g('monza', ['M', 'H']),
+    g('marina_bay', ['SS', 'M']), g('yeongam', ['SS', 'M']), g('suzuka', ['M', 'H']), g('buddh', ['S', 'M']),
+    g('yas_marina', ['S', 'M']), g('cota', ['M', 'H']), g('interlagos', ['M', 'H']),
+  ],
+  2014: [
+    g('albert_park', ['S', 'M']), g('sepang', ['M', 'H']), g('bahrain', ['S', 'M']), g('shanghai', ['S', 'M']),
+    g('catalunya', ['M', 'H']), g('monaco', ['SS', 'S']), g('montreal', ['SS', 'S']), g('red_bull_ring', ['SS', 'S']),
+    g('silverstone', ['M', 'H']), g('hockenheim', ['SS', 'S']), g('hungaroring', ['S', 'M']), g('spa', ['S', 'M']),
+    g('monza', ['M', 'H']), g('marina_bay', ['SS', 'S']), g('suzuka', ['M', 'H']), g('sochi', ['S', 'M']),
+    g('cota', ['S', 'M']), g('interlagos', ['S', 'M']), g('yas_marina', ['SS', 'S']),
+  ],
+  2015: [
+    g('albert_park', ['S', 'M']), g('sepang', ['M', 'H']), g('shanghai', ['S', 'M']), g('bahrain', ['S', 'M']),
+    g('catalunya', ['M', 'H']), g('monaco', ['SS', 'S']), g('montreal', ['SS', 'S']), g('red_bull_ring', ['SS', 'S']),
+    g('silverstone', ['M', 'H']), g('hungaroring', ['S', 'M']), g('spa', ['S', 'M']), g('monza', ['S', 'M']),
+    g('marina_bay', ['SS', 'S']), g('suzuka', ['M', 'H']), g('sochi', ['SS', 'S']), g('cota', ['S', 'M']),
+    g('hermanos_rodriguez', ['S', 'M']), g('interlagos', ['S', 'M']), g('yas_marina', ['SS', 'S']),
+  ],
+  2016: [
+    g('albert_park', ['SS', 'S', 'M']), g('bahrain', ['SS', 'S', 'M']), g('shanghai', ['SS', 'S', 'M']), g('sochi', ['SS', 'S', 'M']),
+    g('catalunya', ['S', 'M', 'H']), g('monaco', ['US', 'SS', 'S']), g('montreal', ['US', 'SS', 'S']), g('baku', ['SS', 'S', 'M']),
+    g('red_bull_ring', ['US', 'SS', 'S']), g('silverstone', ['S', 'M', 'H']), g('hungaroring', ['SS', 'S', 'M']), g('hockenheim', ['US', 'SS', 'S']),
+    g('spa', ['SS', 'S', 'M']), g('monza', ['SS', 'S', 'M']), g('marina_bay', ['US', 'SS', 'S']), g('sepang', ['S', 'M', 'H']),
+    g('suzuka', ['S', 'M', 'H']), g('cota', ['SS', 'S', 'M']), g('hermanos_rodriguez', ['SS', 'S', 'M']), g('interlagos', ['S', 'M', 'H']),
+    g('yas_marina', ['US', 'SS', 'S']),
+  ],
+  2017: [
+    g('albert_park', ['US', 'SS', 'S']), g('shanghai', ['SS', 'S', 'M']), g('bahrain', ['SS', 'S', 'M']), g('sochi', ['US', 'SS', 'S']),
+    g('catalunya', ['S', 'M', 'H']), g('monaco', ['US', 'SS', 'S']), g('montreal', ['US', 'SS', 'S']), g('baku', ['US', 'SS', 'S']),
+    g('red_bull_ring', ['US', 'SS', 'S']), g('silverstone', ['SS', 'S', 'M']), g('hungaroring', ['US', 'SS', 'S']), g('spa', ['US', 'SS', 'S']),
+    g('monza', ['SS', 'S', 'M']), g('marina_bay', ['US', 'SS', 'S']), g('sepang', ['SS', 'S', 'M']), g('suzuka', ['SS', 'S', 'M']),
+    g('cota', ['US', 'SS', 'S']), g('hermanos_rodriguez', ['US', 'SS', 'S']), g('interlagos', ['SS', 'S', 'M']), g('yas_marina', ['US', 'SS', 'S']),
+  ],
+  2018: [
+    g('albert_park', ['US', 'SS', 'S']), g('bahrain', ['SS', 'S', 'M']), g('shanghai', ['SS', 'S', 'M']), g('baku', ['HS', 'US', 'SS']),
+    g('catalunya', ['S', 'M', 'H']), g('monaco', ['HS', 'US', 'SS']), g('montreal', ['HS', 'US', 'SS']), g('paul_ricard', ['US', 'SS', 'S']),
+    g('red_bull_ring', ['US', 'SS', 'S']), g('silverstone', ['SS', 'S', 'M']), g('hockenheim', ['HS', 'US', 'SS']), g('hungaroring', ['HS', 'US', 'SS']),
+    g('spa', ['SS', 'S', 'M']), g('monza', ['SS', 'S', 'M']), g('marina_bay', ['HS', 'US', 'SS']), g('sochi', ['HS', 'US', 'SS']),
+    g('suzuka', ['SS', 'S', 'M']), g('cota', ['US', 'SS', 'S']), g('hermanos_rodriguez', ['HS', 'US', 'SS']), g('interlagos', ['SS', 'S', 'M']),
+    g('yas_marina', ['HS', 'US', 'SS']),
+  ],
+  2019: [
+    g('albert_park', C234), g('bahrain', C123), g('shanghai', C234), g('baku', C345), g('catalunya', C123), g('monaco', C345),
+    g('montreal', C345), g('paul_ricard', C234), g('red_bull_ring', C234), g('silverstone', C123), g('hockenheim', C234),
+    g('hungaroring', C234), g('spa', C123), g('monza', C234), g('marina_bay', C345), g('sochi', C234), g('suzuka', C123),
+    g('hermanos_rodriguez', C234), g('cota', C234), g('interlagos', C123), g('yas_marina', C345),
+  ],
+  2020: [
+    g('red_bull_ring', C234), g('red_bull_ring', C234), g('hungaroring', C234), g('silverstone', C123), g('silverstone', C234),
+    g('catalunya', C123), g('spa', C234), g('monza', C234), g('mugello', C123), g('sochi', C345), g('nurburgring', C234),
+    g('portimao', C123), g('imola', C234), g('istanbul', C234), g('bahrain', C234), g('sakhir_outer', C345), g('yas_marina', C345),
+  ],
+  2021: [
+    g('bahrain', C234), g('imola', C234), g('portimao', C123), g('catalunya', C123), g('monaco', C345), g('baku', C345),
+    g('paul_ricard', C234), g('red_bull_ring', C234), g('red_bull_ring', C345), g('silverstone', C123), g('hungaroring', C234),
+    g('spa', C234), g('zandvoort', C123), g('monza', C234), g('sochi', C345), g('istanbul', C234), g('cota', C234),
+    g('hermanos_rodriguez', C234), g('interlagos', C234), g('losail', C123), g('jeddah', C234), g('yas_marina', C345),
+  ],
+};
