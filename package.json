@@ -5,7 +5,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "tsx tests/sim.test.ts && tsx tests/reserve.test.ts && tsx tests/orders.test.ts && tsx tests/saves.test.ts && tsx tests/tyres2011.test.ts"
+    "test": "tsx tests/sim.test.ts && tsx tests/reserve.test.ts && tsx tests/orders.test.ts && tsx tests/saves.test.ts && tsx tests/tyres.test.ts"
   },
   "dependencies": {
     "@vercel/blob": "^2.9.0",
