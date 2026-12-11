@@ -45,3 +45,6 @@ for (let y = 2010; y <= 2021; y++) {
               : ['#ff3b30', '#ffd60a', '#f2f2f2', '#34c759', '#0a84ff'];
 }
 
+const run = (c: Career, r: RaceState, until = r.totalLaps) => { while (!r.finished && r.lap < until) { r.pausedFor = null; stepLap(c, r); } };
+const report: { year: number; gps: number; hist: number; ai: string; wet: string; hard: number | null }[] = [];
+
