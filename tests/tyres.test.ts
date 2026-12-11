@@ -11,3 +11,8 @@ import { eventRegs, gpSelection, isDryCompound } from '../src/engine/tyres';
 import type { Career, Compound, DryCompound, RaceState } from '../src/engine/types';
 import { createWeekend, runFullQuali, startTyresFromQuali } from '../src/engine/weekend';
 
+let failures = 0;
+const fails: Record<number, number> = {};
+let year = 0;
+const assert = (cond: unknown, msg: string) => { if (!cond) { failures++; fails[year] = (fails[year] ?? 0) + 1; console.error(`FALHA [${year}]:`, msg); } };
+
