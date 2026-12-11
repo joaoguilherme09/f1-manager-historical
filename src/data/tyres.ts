@@ -91,3 +91,6 @@ export const TYRE_STYLE: Record<number, SeasonTyreStyle> = {
   2019: PIRELLI_C, 2020: PIRELLI_C, 2021: PIRELLI_C,
 };
 
+/** Seleção de um GP: [pista, compostos secos do mais macio ao mais duro]. `null` = sem dado histórico cadastrado. */
+export type GpTyreSel = [string, ...DryCompound[]] | [string, null];
+
