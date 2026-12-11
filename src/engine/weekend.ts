@@ -20,7 +20,7 @@ export function createWeekend(career: Career, rng: Rng): WeekendState {
   const drivers = teamDrivers(career, career.playerTeamId);
   const programs: PracticeState['programs'] = {};
   drivers.forEach((d) => (programs[d] = 'setup'));
-  const regs = getRegs(career.year);
+  const regs = eventRegs(career.year, career.round);
   return {
     round: career.round,
     stage: 'practice',
