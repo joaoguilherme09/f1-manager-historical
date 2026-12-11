@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { DRIVERS } from '../../data/drivers';
-import { getRegs } from '../../data/regulations';
+import { eventRegs } from '../../engine/tyres';
 import { getTrack } from '../../data/tracks';
 import { beginWeekend, completeRaceSession, doPractice, doQualiSession, startRaceSession } from '../../engine/flow';
 import { teamDrivers } from '../../engine/people';
