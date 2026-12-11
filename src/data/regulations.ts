@@ -13,8 +13,9 @@ const base = (year: number, o: Partial<Regulations>): Regulations => ({
   year,
   engineType: 'V8', engineLabel: 'V8 2.4L aspirado',
   drs: true, kers: true, ers: false, halo: false, wideCars: false, vsc: false,
-  fastestLapPoint: false, budgetCap: null, tyreSupplier: 'Pirelli',
-  dryCompounds: ['S', 'H'], compoundNames: N2,
+  fastestLapPoint: false, budgetCap: null, tyreSupplier: TYRE_STYLE[year]?.supplier ?? 'Pirelli',
+  // gama completa da temporada; a seleção de cada GP vem de eventRegs (src/engine/tyres.ts)
+  dryCompounds: [...(TYRE_RANGE[year] ?? ['S', 'H'])], compoundNames: { ...COMPOUND_NAMES }, compoundColors: seasonColors(year),
   degMult: 1, overtakeMult: 1, dirtyAir: 1, lapFactor: 1, fuelKg: 160,
   engineAllocation: 8, engineDevMult: 0.25, points: P10, doubleLastRace: false, carryOver: 0.5,
   notes: [], ...o,
