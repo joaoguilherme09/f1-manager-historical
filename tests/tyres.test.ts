@@ -177,3 +177,7 @@ year = 0;
   assert(race.finished && race.cars.every((car) => Number.isFinite(car.cum)), 'save antigo de 2019 (S/M/H) quebrou a corrida');
 }
 
+console.log('\nRELATÓRIO DE VALIDAÇÃO DOS PNEUS');
+for (const r of report) console.log(`${r.year}: ${fails[r.year] ? `FALHOU (${fails[r.year]})` : 'OK'} | ${r.gps} GPs (${r.hist} com seleção histórica) | IA seco: ${r.ai} | IA chuva: ${r.wet}${r.hard === null ? '' : ` | stints no mais duro do GP: ${r.hard}`}`);
+if (failures) { console.error(`${failures} FALHA(S) NOS TESTES DOS PNEUS`); process.exit(1); }
+console.log('TESTES DOS PNEUS 2010–2021 PASSARAM');
