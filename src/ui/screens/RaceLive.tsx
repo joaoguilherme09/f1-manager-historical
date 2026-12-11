@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { DRIVERS } from '../../data/drivers';
-import { getRegs } from '../../data/regulations';
+import { eventRegs } from '../../engine/tyres';
 import { getTrack } from '../../data/tracks';
 import { fmtLap, requestPit, setAuto, setMode, stepLap, tyreModel, tyreWearPct } from '../../engine/race';
 import type { Compound, DriveMode, RaceState } from '../../engine/types';
