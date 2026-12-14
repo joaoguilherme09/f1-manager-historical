@@ -3,6 +3,10 @@ import { DRIVERS } from '../../data/drivers';
 import { TRACK_INFO } from '../../data/trackInfo';
 import { getTrack } from '../../data/tracks';
 import type { EventResult } from '../../engine/types';
+import { SUPPLIER_NAME } from '../../data/regulations';
+import { LAST_YEAR } from '../../data/seasons';
+import { contractFor } from '../../engine/engines';
+import { useGame } from '../../store/game';
 import { useCareer } from '../App';
 import RaceDetails from '../components/RaceDetails';
 import TrackArt, { isSchematic } from '../components/TrackArt';
@@ -38,6 +42,8 @@ export default function Calendar() {
 
   const items = c.calendar.map((ev, i) => ({ ev, i, r: byRound.get(i) })).filter(({ r }) => filter === 'all' || (filter === 'done') === !!r);
   const openEv = open !== null ? c.calendar[open] : undefined;
+  const setScreen = useGame((s) => s.setScreen);
+  const engNext = c.year < LAST_YEAR ? contractFor(c, c.playerTeamId, c.year + 1) : null;
 
   return (
     <div className="space-y-4">
@@ -59,6 +65,16 @@ export default function Calendar() {
           {LEGEND.map(([l, p]) => <span key={l} className="inline-flex items-center gap-1"><TeamDot color={posColor(p)} size={10} />{l}</span>)}
         </div>
       </div>
+
+      {c.year < LAST_YEAR && (
+        <button className="panel w-full text-left p-3 text-sm flex flex-wrap items-center gap-2 hover:brightness-110" onClick={() => setScreen('engines')}>
+          <span>🔩</span>
+          <span className="font-semibold">Contratos de motores para {c.year + 1}:</span>
+          {engNext
+            ? <span className="text-muted">{SUPPLIER_NAME[engNext.supplier]} confirmada (vigência a partir de {engNext.startYear}).</span>
+            : <span className="text-muted">negociação aberta até a última etapa ({c.calendar[total - 1]?.gp}); a troca de fornecedor só vale a partir de {c.year + 1}.</span>}
+        </button>
+      )}
 
       {!items.length && <Empty>Nenhuma etapa neste filtro.</Empty>}
       <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
