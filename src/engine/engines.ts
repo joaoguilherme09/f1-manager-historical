@@ -117,3 +117,57 @@ export function nextFreeYear(career: Career, teamId: string): number {
   }
   return y;
 }
+
+export type EngineDealStatus = 'disponivel' | 'renovacao' | 'sem-vagas' | 'indisponivel' | 'recusa' | 'fim-da-era';
+
+export const DEAL_LABEL: Record<EngineDealStatus, string> = {
+  disponivel: 'Disponível', renovacao: 'Renovação', 'sem-vagas': 'Sem vagas', indisponivel: 'Indisponível', recusa: 'Recusa negociar', 'fim-da-era': 'Encerrada',
+};
+
+export interface EngineQuote {
+  supplier: EngineSupplier;
+  teamId: string;
+  startYear: number;
+  endYear: number;
+  years: number;
+  /** Custo anual pedido (M US$). */
+  cost: number;
+  /** Sinal pago na assinatura (10% do primeiro ano). */
+  deposit: number;
+  /** Desempenho e confiabilidade esperados na primeira temporada do contrato. */
+  power: number;
+  reliability: number;
+  relation: number;
+  works: boolean;
+  clients: number;
+  capacity: number;
+  status: EngineDealStatus;
+  ok: boolean;
+  note: string;
+}
+
+/** Condições que o fabricante oferece à equipe para um contrato de `years` temporadas. */
+export function engineQuote(career: Career, teamId: string, s: EngineSupplier, years: number): EngineQuote {
+  const startYear = nextFreeYear(career, teamId);
+  const n = clamp(Math.round(years), 1, MAX_ENGINE_YEARS);
+  const endYear = startYear + n - 1;
+  const [power, reliability] = engineSpec(dataYear(startYear), s);
+  const relation = supplierRelation(career, teamId, s);
+  const cost = engineAsk(career, teamId, s, startYear, n);
+  const clients = supplierClients(career, s, startYear).filter((id) => id !== teamId).length;
+  const capacity = supplierCapacity(s, startYear);
+  const q: EngineQuote = {
+    supplier: s, teamId, startYear, endYear, years: n, cost, deposit: round1(cost * 0.1), power, reliability, relation,
+    works: worksSupplierOf(teamId, startYear) === s, clients, capacity, status: 'disponivel', ok: true, note: '',
+  };
+  const fail = (status: EngineDealStatus, note: string) => ({ ...q, status, ok: false, note });
+  if (startYear > LAST_YEAR) return fail('fim-da-era', 'Não há temporada seguinte na era histórica.');
+  for (let y = startYear; y <= Math.min(endYear, LAST_YEAR); y++) {
+    if (!supplierAvailable(s, y)) return fail('indisponivel', `${SUPPLIER_NAME[s]} não fornece motores em ${y}.`);
+    const others = supplierClients(career, s, y).filter((id) => id !== teamId).length;
+    if (others >= supplierCapacity(s, y)) return fail('sem-vagas', `${SUPPLIER_NAME[s]} já atende ${others} equipes em ${y}.`);
+  }
+  if (relation < 25) return fail('recusa', `A relação com a ${SUPPLIER_NAME[s]} está desgastada: o fabricante não quer negociar.`);
+  const renewal = plannedSupplier(career, teamId, startYear - 1) === s;
+  return { ...q, status: renewal ? 'renovacao' : 'disponivel', note: renewal ? 'Renovação com o fornecedor atual.' : 'Fabricante aberto a negociar.' };
+}
