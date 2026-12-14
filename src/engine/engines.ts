@@ -64,3 +64,9 @@ export function plannedSupplier(career: Career, teamId: string, year: number): E
   if (year === career.year) return career.teams[teamId]?.engine ?? null;
   return SEASONS[year]?.teams.find((t) => t.id === teamId)?.engine ?? null;
 }
+
+/** Equipes que o fabricante atenderá na temporada (contratos e, sem contrato, a história). */
+export function supplierClients(career: Career, s: EngineSupplier, year: number): string[] {
+  const ids = year === career.year ? career.teamOrder : SEASONS[year]?.teams.map((t) => t.id) ?? career.teamOrder;
+  return ids.filter((id) => plannedSupplier(career, id, year) === s);
+}
