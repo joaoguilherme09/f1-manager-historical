@@ -76,3 +76,15 @@ export function supplierCapacity(s: EngineSupplier, year: number): number {
   const hist = SEASONS[dataYear(year)]?.teams.filter((t) => t.engine === s).length ?? 0;
   return Math.max(ENGINE_CAPACITY, hist);
 }
+
+/** Relação (0–100) da equipe com o fabricante: parceria contínua melhora; rescisões desgastam. */
+export function supplierRelation(career: Career, teamId: string, s: EngineSupplier): number {
+  let r = 50;
+  const together = career.history.filter((h) => h.engines?.[teamId] === s).length + (career.teams[teamId]?.engine === s ? 1 : 0);
+  r += Math.min(30, together * 8);
+  if (worksSupplierOf(teamId, career.year) === s) r += 20;
+  for (const k of engineContracts(career)) {
+    if (k.teamId === teamId && k.supplier === s && k.rescindedAfter !== undefined && k.origin !== 'historico') r -= 25;
+  }
+  return clamp(r, 0, 100);
+}
