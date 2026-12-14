@@ -206,3 +206,22 @@ export function rescissionFee(career: Career, k: EngineContract): number {
   const remaining = contractEnd(k) - from + 1;
   return remaining > 0 ? round1(k.cost * remaining * 0.5) : 0;
 }
+
+/**
+ * Rescisão negociada: o contrato deixa de valer a partir da próxima temporada (a atual nunca muda).
+ * Um contrato que ainda não começou é cancelado. Desgasta a relação com o fabricante.
+ */
+export function rescindEngineContract(career: Career, contractId: string): { ok: boolean; msg: string } {
+  const k = engineContracts(career).find((x) => x.id === contractId);
+  if (!k) return { ok: false, msg: 'Contrato não encontrado.' };
+  if (k.rescindedAfter !== undefined) return { ok: false, msg: 'Contrato já rescindido.' };
+  if (contractEnd(k) <= career.year) return { ok: false, msg: 'O contrato não tem temporadas futuras a rescindir.' };
+  const team = career.teams[k.teamId];
+  const fee = rescissionFee(career, k);
+  if (k.teamId === career.playerTeamId && team && team.balance < fee) return { ok: false, msg: `Saldo insuficiente para a multa (US$ ${fee.toFixed(1)} mi).` };
+  k.rescindedAfter = Math.max(career.year, k.startYear - 1);
+  if (team) team.balance = round1(team.balance - fee);
+  const what = k.startYear > career.year ? 'cancela o contrato' : `encerra o contrato ao fim de ${career.year}`;
+  news(career, 'engine', `${team?.name ?? k.teamId} ${what} com a ${SUPPLIER_NAME[k.supplier]} (multa de US$ ${fee.toFixed(1)} mi).`);
+  return { ok: true, msg: `Rescisão concluída (multa de US$ ${fee.toFixed(1)} mi).` };
+}
