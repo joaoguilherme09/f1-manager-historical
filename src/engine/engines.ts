@@ -105,3 +105,15 @@ export function engineAsk(career: Career, teamId: string, s: EngineSupplier, sta
   const demand = others >= 3 ? 1.08 : 1;
   return round1(baseEngineCost(startYear) * quality * relation * length * demand);
 }
+
+/**
+ * Primeira temporada livre para um novo contrato da equipe: nunca a temporada em curso e
+ * sempre depois dos contratos já assinados (vigente e futuros), para não haver sobreposição.
+ */
+export function nextFreeYear(career: Career, teamId: string): number {
+  let y = career.year + 1;
+  for (const k of engineContracts(career)) {
+    if (k.teamId === teamId && contractEnd(k) >= k.startYear) y = Math.max(y, contractEnd(k) + 1);
+  }
+  return y;
+}
