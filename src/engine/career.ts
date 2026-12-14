@@ -202,7 +202,7 @@ export function raceFinance(career: Career, team: TeamState) {
   const staff = Object.values(career.staff).filter((s) => s.teamId === team.id).reduce((a, s) => a + s.salary, 0) / races;
   const reserve = reserveDriver(career, team.id);
   const drv = [...drivers, ...(reserve ? [reserve] : [])].reduce((a, d) => a + career.drivers[d].salary, 0) / races;
-  const engine = team.works ? 0 : (regs.engineType === 'V8' ? 8 : 16) / races;
+  const engine = engineCostFor(career, team) / races;
   const upkeep = facilityUpkeep(team);
   const income = sponsors + prize + owner;
   const expense = ops + staff + drv + engine + upkeep;
