@@ -283,6 +283,7 @@ export function finishEvent(career: Career, w: WeekendState, race: RaceEntryResu
   if (career.round >= career.calendar.length) career.phase = 'seasonEnd';
   aiMarketTick(career);
   commit(career, rng);
+  aiEngineTick(career);
 }
 
 export function weatherLabel(w: number) {
