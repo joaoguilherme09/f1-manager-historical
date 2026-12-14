@@ -29,3 +29,8 @@ export function contractEnd(k: EngineContract): number {
   const full = k.startYear + k.years - 1;
   return k.rescindedAfter !== undefined ? Math.min(full, k.rescindedAfter) : full;
 }
+
+/** Contrato da equipe que cobre a temporada (no máximo um: contratos nunca se sobrepõem). */
+export function contractFor(career: Career, teamId: string, year: number): EngineContract | null {
+  return engineContracts(career).find((k) => k.teamId === teamId && year >= k.startYear && year <= contractEnd(k)) ?? null;
+}
