@@ -308,6 +308,7 @@ export function seasonSummary(career: Career): SeasonSummary {
     playerWins: career.results.reduce((a, r) => a + r.race.filter((x) => x.t === pt && x.pos === 1).length, 0),
     playerPodiums: career.results.reduce((a, r) => a + r.race.filter((x) => x.t === pt && x.pos && x.pos <= 3).length, 0),
     objective: career.board.objective,
+    engines: Object.fromEntries(Object.values(career.teams).map((t) => [t.id, t.engine])),
   };
 }
 
