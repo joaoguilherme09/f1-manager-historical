@@ -53,3 +53,14 @@ export function worksSupplierOf(teamId: string, year: number): EngineSupplier | 
   const def = SEASONS[dataYear(year)]?.teams.find((t) => t.id === teamId);
   return def?.works ? def.engine : null;
 }
+
+/**
+ * Fornecedor previsto para a equipe na temporada: o contrato que a cobre; sem contrato,
+ * o motor em uso (temporada atual) ou o fornecedor histórico (temporadas futuras).
+ */
+export function plannedSupplier(career: Career, teamId: string, year: number): EngineSupplier | null {
+  const k = contractFor(career, teamId, year);
+  if (k) return k.supplier;
+  if (year === career.year) return career.teams[teamId]?.engine ?? null;
+  return SEASONS[year]?.teams.find((t) => t.id === teamId)?.engine ?? null;
+}
