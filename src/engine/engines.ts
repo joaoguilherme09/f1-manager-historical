@@ -265,3 +265,20 @@ function historicalRun(teamId: string, s: EngineSupplier, from: number): number 
   while (n < MAX_ENGINE_YEARS && from + n <= LAST_YEAR && SEASONS[from + n]?.teams.find((t) => t.id === teamId)?.engine === s) n++;
   return n;
 }
+
+/**
+ * Nota que a IA dá a um fabricante: desempenho e confiabilidade esperados, custo em relação ao
+ * orçamento (pesa mais para equipes pequenas), relação, competitividade e continuidade histórica.
+ */
+export function aiEngineScore(career: Career, teamId: string, s: EngineSupplier, year: number): number {
+  const team = career.teams[teamId];
+  const [power, rel] = engineSpec(dataYear(year), s);
+  const cost = engineAsk(career, teamId, s, year, 1);
+  const pos = career.teamOrder.indexOf(teamId) + 1 || career.teamOrder.length;
+  const ambition = clamp(1.3 - pos * 0.05, 0.7, 1.25); // equipes da frente priorizam desempenho
+  const thrift = team.budget < 150 ? 1.6 : team.budget < 250 ? 1.1 : 0.7;
+  let score = power * ambition + rel * 0.5 - (cost / Math.max(40, team.budget)) * 150 * thrift + supplierRelation(career, teamId, s) * 0.1;
+  if (SEASONS[year]?.teams.find((t) => t.id === teamId)?.engine === s) score += 12; // roteiro histórico
+  if (worksSupplierOf(teamId, year) === s) score += 40; // equipe de fábrica fica com o próprio motor
+  return score;
+}
