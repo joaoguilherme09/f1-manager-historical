@@ -10,7 +10,7 @@ import { Rng, clamp, round1 } from './rng';
 import type { Career, EngineContract, EngineContractOrigin, EngineSupplier, SeasonTeamDef, TeamState } from './types';
 
 /** Equipes que um fabricante consegue atender numa temporada (ou o número histórico, se maior). */
-export const ENGINE_CAPACITY = 4;
+export const ENGINE_CAPACITY = 5;
 /** Duração máxima de um contrato de motor (temporadas). */
 export const MAX_ENGINE_YEARS = 3;
 export const SUPPLIERS: EngineSupplier[] = ['mercedes', 'ferrari', 'renault', 'honda', 'cosworth'];
