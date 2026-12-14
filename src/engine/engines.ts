@@ -310,3 +310,12 @@ export function aiEngineTick(career: Career) {
   }
   commit(career, rng);
 }
+
+export type EngineContractStatus = 'confirmado' | 'vigente' | 'encerrado' | 'cancelado';
+
+/** Situação do contrato na temporada em curso. */
+export function contractStatus(career: Career, k: EngineContract): EngineContractStatus {
+  if (contractEnd(k) < k.startYear) return 'cancelado';
+  if (k.startYear > career.year) return 'confirmado';
+  return contractEnd(k) >= career.year ? 'vigente' : 'encerrado';
+}
