@@ -47,3 +47,9 @@ export function engineLabelFor(s: EngineSupplier, year: number): string {
   if (pick) return pick.engineLabel;
   return `${SUPPLIER_NAME[s]} ${getRegs(dataYear(year)).engineType === 'V8' ? 'V8' : 'V6 turbo híbrido'}`;
 }
+
+/** Fabricante de fábrica da equipe na temporada (ex.: Ferrari para a Scuderia Ferrari), se houver. */
+export function worksSupplierOf(teamId: string, year: number): EngineSupplier | null {
+  const def = SEASONS[dataYear(year)]?.teams.find((t) => t.id === teamId);
+  return def?.works ? def.engine : null;
+}
