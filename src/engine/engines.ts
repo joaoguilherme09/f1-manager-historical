@@ -93,3 +93,15 @@ export function supplierRelation(career: Career, teamId: string, s: EngineSuppli
 export function baseEngineCost(year: number): number {
   return getRegs(dataYear(year)).engineType === 'V8' ? 8 : 16;
 }
+
+/** Preço anual pedido pelo fabricante (M US$): qualidade do motor, relação, duração e procura. */
+export function engineAsk(career: Career, teamId: string, s: EngineSupplier, startYear: number, years: number): number {
+  if (worksSupplierOf(teamId, startYear) === s) return 0;
+  const [power, rel] = engineSpec(dataYear(startYear), s);
+  const quality = clamp(1 + (power - 88) * 0.03 + (rel - 85) * 0.01, 0.6, 1.5);
+  const relation = 1.1 - supplierRelation(career, teamId, s) / 500;
+  const length = years >= 3 ? 0.92 : years === 2 ? 0.96 : 1;
+  const others = supplierClients(career, s, startYear).filter((id) => id !== teamId).length;
+  const demand = others >= 3 ? 1.08 : 1;
+  return round1(baseEngineCost(startYear) * quality * relation * length * demand);
+}
