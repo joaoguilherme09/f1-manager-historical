@@ -1,0 +1,25 @@
+// ===== Contratos de fornecimento de motores =====
+// Os contratos são negociados durante a temporada, mas só passam a valer na temporada seguinte
+// (ou depois do contrato em vigor). O motor usado nas corridas da temporada atual nunca muda:
+// a troca acontece apenas na virada de temporada, em startNextSeason.
+import { ENGINES, SUPPLIER_NAME, getRegs } from '../data/regulations';
+import { LAST_YEAR, SEASONS } from '../data/seasons';
+import { engineSpec } from './car';
+import { commit, news, rngOf } from './career';
+import { Rng, clamp, round1 } from './rng';
+import type { Career, EngineContract, EngineContractOrigin, EngineSupplier, SeasonTeamDef, TeamState } from './types';
+
+/** Equipes que um fabricante consegue atender numa temporada (ou o número histórico, se maior). */
+export const ENGINE_CAPACITY = 4;
+/** Duração máxima de um contrato de motor (temporadas). */
+export const MAX_ENGINE_YEARS = 3;
+export const SUPPLIERS: EngineSupplier[] = ['mercedes', 'ferrari', 'renault', 'honda', 'cosworth'];
+
+/** Temporada de referência para dados (regulamento/especificação) além da era histórica. */
+const dataYear = (year: number) => Math.min(year, LAST_YEAR);
+
+/** Lista de contratos da carreira (saves antigos recebem a lista vazia sob demanda). */
+export function engineContracts(career: Career): EngineContract[] {
+  if (!career.engineContracts) career.engineContracts = [];
+  return career.engineContracts;
+}
