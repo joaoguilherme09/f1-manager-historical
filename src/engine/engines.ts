@@ -39,3 +39,11 @@ export function contractFor(career: Career, teamId: string, year: number): Engin
 export function supplierAvailable(s: EngineSupplier, year: number): boolean {
   return !!ENGINES[dataYear(year)]?.[s];
 }
+
+/** Nome comercial do motor do fabricante na temporada (ex.: "Renault RS27"). */
+export function engineLabelFor(s: EngineSupplier, year: number): string {
+  const teams = SEASONS[dataYear(year)]?.teams.filter((t) => t.engine === s) ?? [];
+  const pick = teams.find((t) => t.works) ?? teams[0];
+  if (pick) return pick.engineLabel;
+  return `${SUPPLIER_NAME[s]} ${getRegs(dataYear(year)).engineType === 'V8' ? 'V8' : 'V6 turbo híbrido'}`;
+}
