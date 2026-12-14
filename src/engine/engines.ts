@@ -225,3 +225,18 @@ export function rescindEngineContract(career: Career, contractId: string): { ok:
   news(career, 'engine', `${team?.name ?? k.teamId} ${what} com a ${SUPPLIER_NAME[k.supplier]} (multa de US$ ${fee.toFixed(1)} mi).`);
   return { ok: true, msg: `Rescisão concluída (multa de US$ ${fee.toFixed(1)} mi).` };
 }
+
+/**
+ * Garante que cada equipe tenha o contrato da temporada em curso. Sem contrato negociado,
+ * registra o fornecimento histórico (1 temporada). Também migra saves antigos.
+ */
+export function ensureEngineContracts(career: Career) {
+  const list = engineContracts(career);
+  for (const team of Object.values(career.teams)) {
+    if (contractFor(career, team.id, career.year)) continue;
+    list.push({
+      id: `hist-${career.year}-${team.id}`, teamId: team.id, supplier: team.engine, signedYear: career.year - 1, signedRound: 0,
+      startYear: career.year, years: 1, cost: team.works ? 0 : baseEngineCost(career.year), origin: 'historico',
+    });
+  }
+}
