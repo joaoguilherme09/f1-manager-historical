@@ -319,3 +319,10 @@ export function contractStatus(career: Career, k: EngineContract): EngineContrac
   if (k.startYear > career.year) return 'confirmado';
   return contractEnd(k) >= career.year ? 'vigente' : 'encerrado';
 }
+
+/** Custo anual do motor da equipe na temporada (contrato vigente ou o valor padrão). */
+export function engineCostFor(career: Career, team: TeamState, year = career.year): number {
+  const k = contractFor(career, team.id, year);
+  if (k) return k.cost;
+  return team.works ? 0 : baseEngineCost(year);
+}
