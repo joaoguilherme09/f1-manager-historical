@@ -88,3 +88,8 @@ export function supplierRelation(career: Career, teamId: string, s: EngineSuppli
   }
   return clamp(r, 0, 100);
 }
+
+/** Custo anual padrão do motor de cliente (sem contrato negociado). */
+export function baseEngineCost(year: number): number {
+  return getRegs(dataYear(year)).engineType === 'V8' ? 8 : 16;
+}
