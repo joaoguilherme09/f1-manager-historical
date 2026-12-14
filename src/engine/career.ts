@@ -9,6 +9,7 @@ import {
   makeStaff, ratingsOf, reserveAsk, reserveDriver, salaryFor, staffAsk, teamDrivers,
 } from './people';
 import { evaluateContract, noTerms, settleGoals } from './contracts';
+import { aiEngineTick, announceEngineChanges, engineCostFor, ensureEngineContracts, withContractedEngine } from './engines';
 import { makeCustomDriver, type CustomDriverInput } from './customDriver';
 import { Rng, clamp, round1 } from './rng';
 import { clearOldTalks, hasAgreedFee } from './transfer';
@@ -134,6 +135,7 @@ export function createCareer(o: NewCareerOpts): Career {
   generateStaffPool(career, rng);
   career.teamOrder = expectedOrder(career);
   setObjective(career);
+  ensureEngineContracts(career);
   const regs = getRegs(o.year);
   news(career, 'info', `Bem-vindo à ${career.teams[o.teamId].name}! Temporada ${o.year}: ${regs.notes[0]}.`);
   news(career, 'board', `Objetivo da diretoria: terminar em ${career.board.objective}º no Mundial de Construtores.`);
