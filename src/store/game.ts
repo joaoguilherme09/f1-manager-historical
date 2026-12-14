@@ -3,11 +3,12 @@ import { registerCustomDrivers } from '../data/drivers';
 import { SAVE_VERSION, createCareer, type NewCareerOpts } from '../engine/career';
 import type { Career } from '../engine/types';
 import { cloneCareer, renameCareer } from '../engine/saves';
+import { ensureEngineContracts } from '../engine/engines';
 import { SLOTS, cloudSave, getCloudCode, saveLocal, storeCareer, usedSlots } from './persist';
 
 export type Screen =
   | 'home' | 'new' | 'load' | 'hq' | 'weekend' | 'drivers' | 'staff' | 'car' | 'facilities' | 'finance'
-  | 'market' | 'calendar' | 'standings' | 'history' | 'news' | 'settings' | 'season' | 'lineups';
+  | 'market' | 'calendar' | 'standings' | 'history' | 'news' | 'settings' | 'season' | 'lineups' | 'engines';
 
 export type SyncStatus = 'idle' | 'saving' | 'saved' | 'local' | 'error';
 
@@ -61,6 +62,7 @@ export const useGame = create<GameState>((setState, getState) => ({
   loadCareer: (c) => {
     registerCustomDrivers(c.customDrivers);
     if (c.version !== SAVE_VERSION) c.version = SAVE_VERSION;
+    ensureEngineContracts(c); // saves antigos: registra o fornecimento da temporada em curso
     setState({ career: c, rev: getState().rev + 1, screen: c.weekend ? 'weekend' : c.phase === 'season' ? 'hq' : 'season' });
   },
   mutate: (fn, opts) => {

@@ -9,6 +9,7 @@ import {
   makeStaff, ratingsOf, reserveAsk, reserveDriver, salaryFor, staffAsk, teamDrivers,
 } from './people';
 import { evaluateContract, noTerms, settleGoals } from './contracts';
+import { aiEngineTick, announceEngineChanges, engineCostFor, ensureEngineContracts, withContractedEngine } from './engines';
 import { makeCustomDriver, type CustomDriverInput } from './customDriver';
 import { Rng, clamp, round1 } from './rng';
 import { clearOldTalks, hasAgreedFee } from './transfer';
@@ -134,6 +135,7 @@ export function createCareer(o: NewCareerOpts): Career {
   generateStaffPool(career, rng);
   career.teamOrder = expectedOrder(career);
   setObjective(career);
+  ensureEngineContracts(career);
   const regs = getRegs(o.year);
   news(career, 'info', `Bem-vindo à ${career.teams[o.teamId].name}! Temporada ${o.year}: ${regs.notes[0]}.`);
   news(career, 'board', `Objetivo da diretoria: terminar em ${career.board.objective}º no Mundial de Construtores.`);
@@ -200,7 +202,7 @@ export function raceFinance(career: Career, team: TeamState) {
   const staff = Object.values(career.staff).filter((s) => s.teamId === team.id).reduce((a, s) => a + s.salary, 0) / races;
   const reserve = reserveDriver(career, team.id);
   const drv = [...drivers, ...(reserve ? [reserve] : [])].reduce((a, d) => a + career.drivers[d].salary, 0) / races;
-  const engine = team.works ? 0 : (regs.engineType === 'V8' ? 8 : 16) / races;
+  const engine = engineCostFor(career, team) / races;
   const upkeep = facilityUpkeep(team);
   const income = sponsors + prize + owner;
   const expense = ops + staff + drv + engine + upkeep;
@@ -281,6 +283,7 @@ export function finishEvent(career: Career, w: WeekendState, race: RaceEntryResu
   if (career.round >= career.calendar.length) career.phase = 'seasonEnd';
   aiMarketTick(career);
   commit(career, rng);
+  aiEngineTick(career);
 }
 
 export function weatherLabel(w: number) {
@@ -305,6 +308,7 @@ export function seasonSummary(career: Career): SeasonSummary {
     playerWins: career.results.reduce((a, r) => a + r.race.filter((x) => x.t === pt && x.pos === 1).length, 0),
     playerPodiums: career.results.reduce((a, r) => a + r.race.filter((x) => x.t === pt && x.pos && x.pos <= 3).length, 0),
     objective: career.board.objective,
+    engines: Object.fromEntries(Object.values(career.teams).map((t) => [t.id, t.engine])),
   };
 }
 
@@ -375,7 +379,8 @@ export function startNextSeason(career: Career, newTeamId?: string) {
   const teams: Record<string, TeamState> = {};
   for (const t of def.teams) {
     const prev = oldTeams[t.id];
-    const team = buildTeam(t, Y, rng, prev, prev ? prev.devGain - avgDev : 0);
+    // contratos de motor que começam em Y trocam o fornecedor; sem contrato vale a história
+    const team = buildTeam(withContractedEngine(career, t, Y), Y, rng, prev, prev ? prev.devGain - avgDev : 0);
     if (t.id === pt && prev) {
       // orçamento do jogador reage aos resultados
       const perf = clamp((prev.lastConstructorPos <= career.board.objective ? 1 : -1) * 0.05 + (career.board.objective - prev.lastConstructorPos) * 0.02, -0.12, 0.15);
@@ -397,6 +402,8 @@ export function startNextSeason(career: Career, newTeamId?: string) {
   }
   career.teams = teams;
   career.teamOrder = def.teams.map((t) => t.id);
+  ensureEngineContracts(career);
+  announceEngineChanges(career, oldTeams, Y);
 
   // ---- pilotos ----
   const keepLineups = career.save?.kind === 'alt' && !!career.save.keepLineups;

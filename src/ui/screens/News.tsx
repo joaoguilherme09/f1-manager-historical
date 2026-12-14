@@ -1,7 +1,7 @@
 import { useCareer } from '../App';
 import { PageTitle, Panel } from '../components/ui';
 
-const ICON = { info: 'ℹ️', good: '✅', bad: '❌', race: '🏁', market: '🤝', board: '🏛️' } as const;
+const ICON = { info: 'ℹ️', good: '✅', bad: '❌', race: '🏁', market: '🤝', board: '🏛️', engine: '🔩' } as const;
 
 export default function News() {
   const c = useCareer();

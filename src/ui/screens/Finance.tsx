@@ -1,6 +1,10 @@
 import { getRegs } from '../../data/regulations';
 import { capRemaining } from '../../engine/car';
 import { raceFinance } from '../../engine/career';
+import { SUPPLIER_NAME } from '../../data/regulations';
+import { LAST_YEAR } from '../../data/seasons';
+import { contractFor, plannedSupplier } from '../../engine/engines';
+import { useGame } from '../../store/game';
 import { useCareer } from '../App';
 import { LineChart } from '../components/Charts';
 import { Meter, PageTitle, Panel, Stat, TeamDot, fmtM } from '../components/ui';
@@ -19,6 +23,10 @@ export default function Finance() {
     ['Fornecimento de motor', -f.items.engine, false], ['Manutenção das instalações', -f.items.upkeep, false],
   ];
   const budgets = c.teamOrder.map((t) => c.teams[t]).sort((a, b) => b.budget - a.budget);
+  const setScreen = useGame((s) => s.setScreen);
+  const engNow = contractFor(c, team.id, c.year);
+  const engNext = c.year < LAST_YEAR ? contractFor(c, team.id, c.year + 1) : null;
+  const nextSup = c.year < LAST_YEAR ? plannedSupplier(c, team.id, c.year + 1) : null;
   return (
     <div className="space-y-4">
       <PageTitle title="Finanças" sub="Valores em milhões de dólares" />
@@ -41,6 +49,13 @@ export default function Finance() {
             <tr><td className="font-bold">Saldo por GP</td><td className="num text-right font-bold">{(f.income - f.expense).toFixed(2)}</td></tr>
           </tbody></table>
           <p className="text-xs text-muted mt-2">Projetos de desenvolvimento e obras são pagos no início. Acidentes geram custos de reparo.</p>
+        </Panel>
+        <Panel title="Contratos de motor" right={<button className="btn-ghost btn-sm" onClick={() => setScreen('engines')}>Negociar</button>}>
+          <table className="tbl"><tbody>
+            <tr><td>{c.year} · {SUPPLIER_NAME[team.engine]}</td><td className="num text-right">{engNow ? fmtM(engNow.cost) : '—'}/ano</td></tr>
+            {c.year < LAST_YEAR && <tr><td>{c.year + 1} · {nextSup ? SUPPLIER_NAME[nextSup] : '—'}{engNext ? '' : ' (sem contrato)'}</td><td className="num text-right">{engNext ? `${fmtM(engNext.cost)}/ano` : 'a negociar'}</td></tr>}
+          </tbody></table>
+          <p className="text-xs text-muted mt-2">O custo do motor é cobrado por GP conforme o contrato vigente; o contrato assinado para a próxima temporada só pesa no caixa a partir dela.</p>
         </Panel>
         <Panel title="Evolução do saldo">
           <LineChart series={[{ name: 'Saldo', color: '#e10600', values: team.ledger.map((l) => l.balance) }]} labels={labels} unit="mi" />
