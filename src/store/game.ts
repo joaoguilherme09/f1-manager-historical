@@ -8,7 +8,7 @@ import { SLOTS, cloudSave, getCloudCode, saveLocal, storeCareer, usedSlots } fro
 
 export type Screen =
   | 'home' | 'new' | 'load' | 'hq' | 'weekend' | 'drivers' | 'staff' | 'car' | 'facilities' | 'finance'
-  | 'market' | 'calendar' | 'standings' | 'history' | 'news' | 'settings' | 'season' | 'lineups';
+  | 'market' | 'calendar' | 'standings' | 'history' | 'news' | 'settings' | 'season' | 'lineups' | 'engines';
 
 export type SyncStatus = 'idle' | 'saving' | 'saved' | 'local' | 'error';
 
