@@ -18,6 +18,7 @@ import News from './screens/News';
 import Settings from './screens/Settings';
 import SeasonEnd from './screens/SeasonEnd';
 import Lineups from './screens/Lineups';
+import Engines from './screens/Engines';
 
 export function useCareer() {
   useGame((s) => s.rev);
@@ -33,6 +34,7 @@ const NAV: { id: Screen; label: string; icon: string }[] = [
   { id: 'facilities', label: 'Instalações', icon: '🏭' },
   { id: 'finance', label: 'Finanças', icon: '💰' },
   { id: 'market', label: 'Mercado', icon: '🤝' },
+  { id: 'engines', label: 'Motores', icon: '🔩' },
   { id: 'lineups', label: 'Personalizar equipes', icon: '🔀' },
   { id: 'calendar', label: 'Calendário', icon: '📅' },
   { id: 'standings', label: 'Campeonatos', icon: '🏆' },
