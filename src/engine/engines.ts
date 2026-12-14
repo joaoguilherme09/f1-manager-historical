@@ -23,3 +23,9 @@ export function engineContracts(career: Career): EngineContract[] {
   if (!career.engineContracts) career.engineContracts = [];
   return career.engineContracts;
 }
+
+/** Última temporada atendida pelo contrato, já considerando uma rescisão negociada. */
+export function contractEnd(k: EngineContract): number {
+  const full = k.startYear + k.years - 1;
+  return k.rescindedAfter !== undefined ? Math.min(full, k.rescindedAfter) : full;
+}
