@@ -247,3 +247,14 @@ export function withContractedEngine(career: Career, def: SeasonTeamDef, year: n
   if (!k || k.supplier === def.engine) return def;
   return { ...def, engine: k.supplier, engineLabel: engineLabelFor(k.supplier, year), works: false, engineOverride: undefined };
 }
+
+/** Notícias da virada de temporada: equipes que passam a usar outro fornecedor. */
+export function announceEngineChanges(career: Career, oldTeams: Record<string, TeamState>, year: number) {
+  for (const team of Object.values(career.teams)) {
+    const prev = oldTeams[team.id];
+    if (!prev || prev.engine === team.engine) continue;
+    const k = contractFor(career, team.id, year);
+    const signed = k && k.origin !== 'historico' ? ` (contrato assinado em ${k.signedYear})` : '';
+    news(career, 'engine', `Início da vigência: ${team.name} troca ${SUPPLIER_NAME[prev.engine]} por ${SUPPLIER_NAME[team.engine]} em ${year}${signed}.`);
+  }
+}
