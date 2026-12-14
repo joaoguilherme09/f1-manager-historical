@@ -196,6 +196,31 @@ export interface MarketEvent {
   note: string;
 }
 
+/** Origem do contrato de motor: herdado da história, fechado pelo jogador ou pela IA. */
+export type EngineContractOrigin = 'historico' | 'jogador' | 'ia';
+
+/**
+ * Contrato de fornecimento de motores. É assinado numa temporada (signedYear) e só passa a valer
+ * em startYear (sempre a temporada seguinte ou depois): nunca altera o motor da temporada em curso.
+ */
+export interface EngineContract {
+  id: string;
+  teamId: string;
+  supplier: EngineSupplier;
+  /** Temporada e etapa em que o contrato foi assinado. */
+  signedYear: number;
+  signedRound: number;
+  /** Primeira temporada atendida. */
+  startYear: number;
+  /** Duração em temporadas (startYear..startYear + years - 1). */
+  years: number;
+  /** Custo anual (M US$); 0 para a equipe de fábrica. */
+  cost: number;
+  origin: EngineContractOrigin;
+  /** Rescisão negociada: última temporada atendida (menor que startYear = cancelado antes de começar). */
+  rescindedAfter?: number;
+}
+
 export interface StaffMember {
   id: string;
   name: string;
