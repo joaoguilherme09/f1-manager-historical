@@ -3,6 +3,7 @@ import { registerCustomDrivers } from '../data/drivers';
 import { SAVE_VERSION, createCareer, type NewCareerOpts } from '../engine/career';
 import type { Career } from '../engine/types';
 import { cloneCareer, renameCareer } from '../engine/saves';
+import { ensureEngineContracts } from '../engine/engines';
 import { SLOTS, cloudSave, getCloudCode, saveLocal, storeCareer, usedSlots } from './persist';
 
 export type Screen =
@@ -61,6 +62,7 @@ export const useGame = create<GameState>((setState, getState) => ({
   loadCareer: (c) => {
     registerCustomDrivers(c.customDrivers);
     if (c.version !== SAVE_VERSION) c.version = SAVE_VERSION;
+    ensureEngineContracts(c); // saves antigos: registra o fornecimento da temporada em curso
     setState({ career: c, rev: getState().rev + 1, screen: c.weekend ? 'weekend' : c.phase === 'season' ? 'hq' : 'season' });
   },
   mutate: (fn, opts) => {
