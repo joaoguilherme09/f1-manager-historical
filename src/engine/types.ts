@@ -304,7 +304,7 @@ export interface NewsItem {
   id: string;
   year: number;
   round: number;
-  type: 'info' | 'good' | 'bad' | 'race' | 'market' | 'board';
+  type: 'info' | 'good' | 'bad' | 'race' | 'market' | 'board' | 'engine';
   text: string;
 }
 
