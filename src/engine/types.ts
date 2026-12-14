@@ -322,6 +322,8 @@ export interface SeasonSummary {
   playerWins: number;
   playerPodiums: number;
   objective: number;
+  /** Fornecedor de motor de cada equipe nesta temporada (registro histórico imutável). */
+  engines?: Record<string, EngineSupplier>;
 }
 
 export interface PracticeState {
