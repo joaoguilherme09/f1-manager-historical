@@ -34,3 +34,8 @@ export function contractEnd(k: EngineContract): number {
 export function contractFor(career: Career, teamId: string, year: number): EngineContract | null {
   return engineContracts(career).find((k) => k.teamId === teamId && year >= k.startYear && year <= contractEnd(k)) ?? null;
 }
+
+/** O fabricante fornece motores na temporada? (Cosworth sai após 2013; Honda volta em 2015.) */
+export function supplierAvailable(s: EngineSupplier, year: number): boolean {
+  return !!ENGINES[dataYear(year)]?.[s];
+}
