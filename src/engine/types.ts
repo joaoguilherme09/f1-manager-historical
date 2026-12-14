@@ -506,5 +506,7 @@ export interface Career {
   marketFeed?: MarketEvent[];
   /** Controle de movimentações da IA na temporada. */
   market?: { year: number; moves: number; bids: number; renewals: number; teams: string[] };
+  /** Contratos de motores (vigentes, futuros e encerrados). Ausente em saves antigos. */
+  engineContracts?: EngineContract[];
   stats: { races: number; wins: number; podiums: number; poles: number; titles: number; cTitles: number };
 }
