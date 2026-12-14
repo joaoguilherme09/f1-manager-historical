@@ -199,3 +199,10 @@ export function signEngineContract(career: Career, teamId: string, s: EngineSupp
     : `${team.name} renova com a ${SUPPLIER_NAME[s]} para ${period}.`);
   return { ok: true, msg: `Contrato com a ${SUPPLIER_NAME[s]} confirmado para ${q.startYear}.`, contract: k };
 }
+
+/** Multa de rescisão: 50% do que faltava pagar nas temporadas futuras do contrato. */
+export function rescissionFee(career: Career, k: EngineContract): number {
+  const from = Math.max(career.year + 1, k.startYear);
+  const remaining = contractEnd(k) - from + 1;
+  return remaining > 0 ? round1(k.cost * remaining * 0.5) : 0;
+}
