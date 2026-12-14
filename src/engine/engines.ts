@@ -282,3 +282,31 @@ export function aiEngineScore(career: Career, teamId: string, s: EngineSupplier,
   if (worksSupplierOf(teamId, year) === s) score += 40; // equipe de fábrica fica com o próprio motor
   return score;
 }
+
+/**
+ * IA: a partir de 40% da temporada, cada equipe sem motor garantido para o ano seguinte negocia
+ * (até a última etapa todas fecham). A vigência começa sempre na próxima temporada.
+ */
+export function aiEngineTick(career: Career) {
+  if (career.year >= LAST_YEAR) return;
+  const Y = career.year + 1;
+  const total = career.calendar.length;
+  if (career.round < Math.ceil(total * 0.4)) return;
+  const last = career.round >= total;
+  const rng = rngOf(career);
+  for (const teamId of career.teamOrder) {
+    if (teamId === career.playerTeamId || !career.teams[teamId]) continue;
+    if (!SEASONS[Y]?.teams.some((t) => t.id === teamId)) continue;
+    if (contractFor(career, teamId, Y) || nextFreeYear(career, teamId) > Y) continue;
+    if (!last && !rng.chance(0.3)) continue;
+    const options = SUPPLIERS.filter((s) => engineQuote(career, teamId, s, 1).ok)
+      .sort((a, b) => aiEngineScore(career, teamId, b, Y) - aiEngineScore(career, teamId, a, Y));
+    for (const s of options) {
+      const run = historicalRun(teamId, s, Y);
+      let years = run > 0 ? run : rng.int(1, 2);
+      while (years > 1 && !engineQuote(career, teamId, s, years).ok) years--;
+      if (signEngineContract(career, teamId, s, years, 'ia', rng).ok) break;
+    }
+  }
+  commit(career, rng);
+}
