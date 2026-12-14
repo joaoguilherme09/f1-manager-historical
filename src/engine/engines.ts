@@ -258,3 +258,10 @@ export function announceEngineChanges(career: Career, oldTeams: Record<string, T
     news(career, 'engine', `Início da vigência: ${team.name} troca ${SUPPLIER_NAME[prev.engine]} por ${SUPPLIER_NAME[team.engine]} em ${year}${signed}.`);
   }
 }
+
+/** Temporadas seguidas, a partir de `from`, em que a história mantém a equipe com o fabricante. */
+function historicalRun(teamId: string, s: EngineSupplier, from: number): number {
+  let n = 0;
+  while (n < MAX_ENGINE_YEARS && from + n <= LAST_YEAR && SEASONS[from + n]?.teams.find((t) => t.id === teamId)?.engine === s) n++;
+  return n;
+}
