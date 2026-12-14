@@ -171,3 +171,31 @@ export function engineQuote(career: Career, teamId: string, s: EngineSupplier, y
   const renewal = plannedSupplier(career, teamId, startYear - 1) === s;
   return { ...q, status: renewal ? 'renovacao' : 'disponivel', note: renewal ? 'Renovação com o fornecedor atual.' : 'Fabricante aberto a negociar.' };
 }
+
+/**
+ * Assina um contrato de motor. A vigência começa em nextFreeYear (no mínimo a próxima temporada):
+ * o motor usado na temporada atual não é alterado. Paga 10% do primeiro ano como sinal.
+ */
+export function signEngineContract(career: Career, teamId: string, s: EngineSupplier, years: number, origin: Exclude<EngineContractOrigin, 'historico'>, rng?: Rng): { ok: boolean; msg: string; contract?: EngineContract } {
+  const team = career.teams[teamId];
+  if (!team) return { ok: false, msg: 'Equipe inexistente.' };
+  const q = engineQuote(career, teamId, s, years);
+  if (!q.ok) return { ok: false, msg: q.note };
+  const clash = engineContracts(career).some((k) => k.teamId === teamId && k.startYear <= q.endYear && contractEnd(k) >= q.startYear);
+  if (clash) return { ok: false, msg: 'Já existe contrato de motor para essas temporadas.' };
+  if (origin === 'jogador' && team.balance < q.deposit) return { ok: false, msg: `Saldo insuficiente para o sinal (US$ ${q.deposit.toFixed(1)} mi).` };
+  const r = rng ?? rngOf(career);
+  const k: EngineContract = {
+    id: r.id('eng'), teamId, supplier: s, signedYear: career.year, signedRound: career.round,
+    startYear: q.startYear, years: q.years, cost: q.cost, origin,
+  };
+  engineContracts(career).push(k);
+  if (!rng) commit(career, r);
+  team.balance = round1(team.balance - q.deposit);
+  const period = q.endYear > q.startYear ? `${q.startYear}–${q.endYear}` : `${q.startYear}`;
+  const change = plannedSupplier(career, teamId, q.startYear - 1) !== s;
+  news(career, 'engine', change
+    ? `${team.name} fecha com a ${SUPPLIER_NAME[s]} para ${period}: troca de fornecedor a partir de ${q.startYear} (segue com ${SUPPLIER_NAME[team.engine]} até o fim de ${career.year}).`
+    : `${team.name} renova com a ${SUPPLIER_NAME[s]} para ${period}.`);
+  return { ok: true, msg: `Contrato com a ${SUPPLIER_NAME[s]} confirmado para ${q.startYear}.`, contract: k };
+}
