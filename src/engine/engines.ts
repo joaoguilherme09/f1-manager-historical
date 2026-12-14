@@ -70,3 +70,9 @@ export function supplierClients(career: Career, s: EngineSupplier, year: number)
   const ids = year === career.year ? career.teamOrder : SEASONS[year]?.teams.map((t) => t.id) ?? career.teamOrder;
   return ids.filter((id) => plannedSupplier(career, id, year) === s);
 }
+
+/** Vagas do fabricante na temporada: o padrão ou o número de clientes que ele teve na história. */
+export function supplierCapacity(s: EngineSupplier, year: number): number {
+  const hist = SEASONS[dataYear(year)]?.teams.filter((t) => t.engine === s).length ?? 0;
+  return Math.max(ENGINE_CAPACITY, hist);
+}
