@@ -223,3 +223,14 @@ export function setOwnEngineFunding(career: Career, teamId: string, funding: Own
   logEvent(career, p, 'marco', `Investimento ajustado para "${FUNDING_LABEL[funding]}".`);
   return null;
 }
+
+/** Abandona o projeto: o dinheiro investido é perdido e a equipe continua com fornecedor externo. */
+export function abandonOwnEngine(career: Career, teamId: string): string | null {
+  const p = activeProject(career, teamId);
+  if (!p) return 'Nenhum projeto em andamento.';
+  if (career.teams[teamId]?.engine === 'proprio') return 'O motor próprio está em uso nesta temporada: contrate um fornecedor para a próxima antes de encerrar o programa.';
+  p.abandoned = career.year;
+  logEvent(career, p, 'marco', `Projeto abandonado após US$ ${p.invested.toFixed(1)} mi investidos.`);
+  news(career, 'engine', `${career.teams[teamId]?.name ?? teamId} abandona o projeto de motor próprio ${p.name}.`);
+  return null;
+}
