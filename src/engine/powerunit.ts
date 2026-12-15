@@ -124,3 +124,8 @@ export function estimateFromResearch(research: OwnEngineProject['research'], yea
 function refreshEstimate(p: OwnEngineProject) {
   Object.assign(p, estimateFromResearch(p.research, p.plannedDebut));
 }
+
+/** Nome padrão do motor (ex.: "RBR PU-13"). */
+export function defaultEngineName(team: TeamState, debut: number): string {
+  return `${team.short} ${getRegs(dataYear(debut)).engineType === 'V8' ? 'V8' : 'PU'}-${String(debut).slice(2)}`;
+}
