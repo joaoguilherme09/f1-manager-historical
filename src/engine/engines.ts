@@ -306,6 +306,7 @@ export function aiEngineTick(career: Career) {
     if (teamId === career.playerTeamId || !career.teams[teamId]) continue;
     if (!SEASONS[Y]?.teams.some((t) => t.id === teamId)) continue;
     if (contractFor(career, teamId, Y) || nextFreeYear(career, teamId) > Y) continue;
+    if (ownEnginePlanned(career, teamId, Y)) continue; // estreia do motor próprio
     if (!last && !rng.chance(0.3)) continue;
     const options = SUPPLIERS.filter((s) => engineQuote(career, teamId, s, 1).ok)
       .sort((a, b) => aiEngineScore(career, teamId, b, Y) - aiEngineScore(career, teamId, a, Y));
