@@ -252,7 +252,7 @@ export function ensureEngineContracts(career: Career) {
 /** Definição da equipe para a temporada com o motor contratado (sem contrato, vale a história). */
 export function withContractedEngine(career: Career, def: SeasonTeamDef, year: number): SeasonTeamDef {
   const k = contractFor(career, def.id, year);
-  if (!k || k.supplier === def.engine) return def;
+  if (!k || k.supplier === def.engine || k.supplier === 'proprio') return def; // motor próprio: withOwnEngine
   return { ...def, engine: k.supplier, engineLabel: engineLabelFor(k.supplier, year), works: false, engineOverride: undefined };
 }
 
