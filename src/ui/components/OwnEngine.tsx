@@ -115,3 +115,19 @@ function ProjectStatus({ c, p }: { c: Career; p: OwnEngineProject }) {
     </Panel>
   );
 }
+
+/** Para onde foi o dinheiro: categorias e temporadas. */
+function ProjectCosts({ p }: { p: OwnEngineProject }) {
+  const cats = (Object.keys(COST_LABEL) as OwnEngineCost[]).filter((k) => (p.costs[k] ?? 0) > 0);
+  const years = Object.keys(p.seasonCosts).map(Number).sort((a, b) => a - b);
+  return (
+    <Panel title="Custos do projeto">
+      <table className="tbl"><tbody>
+        {cats.map((k) => <tr key={k}><td>{COST_LABEL[k]}</td><td className="num text-right">{fmtM(p.costs[k] ?? 0)}</td></tr>)}
+        <tr><td className="font-bold">Total investido</td><td className="num text-right font-bold">{fmtM(p.invested)}</td></tr>
+      </tbody></table>
+      <div className="text-xs text-muted mt-3 mb-1">Por temporada</div>
+      <div className="flex flex-wrap gap-2 text-xs">{years.map((y) => <span key={y} className="chip bg-panel2">{y}: {fmtM(p.seasonCosts[y])}</span>)}</div>
+    </Panel>
+  );
+}
