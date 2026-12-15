@@ -379,12 +379,14 @@ export function startNextSeason(career: Career, newTeamId?: string) {
   if (newTeamId) career.playerTeamId = newTeamId;
   const pt = career.playerTeamId;
 
+  ownEngineSeasonTransition(career, Y); // etapas concluídas avançam; incompletas atrasam a estreia
   career.year = Y;
   const teams: Record<string, TeamState> = {};
   for (const t of def.teams) {
     const prev = oldTeams[t.id];
     // contratos de motor que começam em Y trocam o fornecedor; sem contrato vale a história
-    const team = buildTeam(withContractedEngine(career, t, Y), Y, rng, prev, prev ? prev.devGain - avgDev : 0);
+    const team = buildTeam(withOwnEngine(career, withContractedEngine(career, t, Y), Y), Y, rng, prev, prev ? prev.devGain - avgDev : 0);
+    applyOwnEngineTeam(career, team, Y);
     if (t.id === pt && prev) {
       // orçamento do jogador reage aos resultados
       const perf = clamp((prev.lastConstructorPos <= career.board.objective ? 1 : -1) * 0.05 + (career.board.objective - prev.lastConstructorPos) * 0.02, -0.12, 0.15);
