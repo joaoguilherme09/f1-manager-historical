@@ -146,3 +146,35 @@ function ProjectLog({ p }: { p: OwnEngineProject }) {
     </Panel>
   );
 }
+
+/** Depois da estreia: desempenho e confiabilidade por temporada, falhas, componentes e abandonos. */
+function ProjectReport({ c, p }: { c: Career; p: OwnEngineProject }) {
+  const rep = ownEngineReport(c, p);
+  if (!rep.length) return null;
+  const recent = [...p.failures].reverse().slice(0, 12);
+  return (
+    <Panel title="Relatório de desempenho e confiabilidade" pad={false}>
+      <div className="overflow-x-auto">
+        <table className="tbl">
+          <thead><tr><th>Temporada</th><th>Uso</th><th className="text-right">Confiab.</th><th className="text-right">Penalidade</th><th className="text-right">Falhas treino</th><th className="text-right">Falhas corrida</th><th className="text-right">Abandonos</th><th>Componentes</th></tr></thead>
+          <tbody>
+            {rep.map((r) => (
+              <tr key={r.year}>
+                <td>{r.year}</td><td>{r.use}ª</td><td className="text-right"><Rating v={r.reliability} /></td>
+                <td className="num text-right">{r.penalty > 0 ? `−${r.penalty.toFixed(1)}` : '—'}</td>
+                <td className="num text-right">{r.practice}</td><td className="num text-right">{r.race}</td><td className="num text-right font-bold">{r.dnfs}</td>
+                <td className="text-xs text-muted">{Object.entries(r.components).map(([k, v]) => `${k} (${v})`).join(', ') || '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-xs text-muted px-4 py-2">Nas duas primeiras temporadas de uso a confiabilidade sofre uma penalidade que investimento, experiência e engenheiros reduzem em no máximo 35%. Depois, ela cai gradualmente; manutenção mínima volta a desgastar o motor.</p>
+      {!!recent.length && (
+        <ul className="divide-y divide-line px-4 pb-3">
+          {recent.map((f, i) => <li key={i} className="py-1 text-xs"><span className={f.dnf ? 'text-accent-soft font-semibold' : 'text-[#ffd60a]'}>{f.dnf ? 'Abandono' : f.session === 'treino' ? 'Quebra no treino' : 'Problema'}</span> · {f.year} etapa {f.round + 1} · {DRIVERS[f.driverId]?.name ?? f.driverId}: {f.reason}</li>)}
+        </ul>
+      )}
+    </Panel>
+  );
+}
