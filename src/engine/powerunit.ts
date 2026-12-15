@@ -565,3 +565,9 @@ export function ownEngineReport(career: Career, p: OwnEngineProject): OwnEngineS
   }
   return out;
 }
+
+/** Progresso total do projeto (0–100). */
+export function ownEngineProgress(p: OwnEngineProject): number {
+  if (p.stage === 4) return 100;
+  return round1(((p.stage - 1) * 100 + p.stageProgress) / MIN_DEV_SEASONS);
+}
