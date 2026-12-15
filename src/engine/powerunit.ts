@@ -257,3 +257,26 @@ function spend(career: Career, p: OwnEngineProject, amount: number, mix: Partial
   p.invested = round1(p.invested + amount);
   p.seasonCosts[career.year] = round1((p.seasonCosts[career.year] ?? 0) + amount);
 }
+
+const ISSUES_V8 = ['Vibração no virabrequim', 'Superaquecimento dos cabeçotes', 'Pressão de óleo irregular', 'Desgaste prematuro dos pistões', 'Falha na injeção', 'Vazamento no sistema de arrefecimento'];
+const ISSUES_HY = ['Superaquecimento do turbo', 'Instabilidade do MGU-K', 'Falha de software do MGU-H', 'Desgaste da bateria', 'Pressão de óleo irregular', 'Falha na injeção direta', 'Vibração no virabrequim'];
+
+/** Testes de bancada, de resistência e de temperatura: identificam e corrigem problemas. */
+function testEvent(career: Career, p: OwnEngineProject, rng: Rng) {
+  if (p.stage === 1 || !rng.chance(p.stage === 2 ? 0.35 : 0.5)) return;
+  const pool = (p.engineType === 'V8' ? ISSUES_V8 : ISSUES_HY).filter((x) => !p.issues.includes(x));
+  const solve = p.stage === 3 && p.issues.length > 0 && rng.chance(p.funding === 'intenso' ? 0.75 : p.funding === 'minimo' ? 0.45 : 0.6);
+  if (solve) {
+    const fixed = p.issues.splice(rng.int(0, p.issues.length - 1), 1)[0];
+    p.research.reliability = clamp(p.research.reliability + 1.5, 0, 100);
+    logEvent(career, p, 'solucao', `Problema corrigido: ${fixed.toLowerCase()}.`);
+  } else if (pool.length && rng.chance(p.stage === 2 ? 0.45 : 0.25)) {
+    const found = rng.pick(pool);
+    p.issues.push(found);
+    logEvent(career, p, 'problema', `Problema identificado nos testes: ${found.toLowerCase()}.`);
+  } else {
+    const kind = p.stage === 2 ? 'Teste de bancada' : rng.pick(['Teste de resistência', 'Avaliação de temperatura', 'Teste de desempenho']);
+    const est = estimateFromResearch(p.research, p.plannedDebut);
+    logEvent(career, p, 'teste', `${kind}: potência estimada ${est.power.toFixed(1)}, confiabilidade ${est.reliability.toFixed(1)}.`);
+  }
+}
