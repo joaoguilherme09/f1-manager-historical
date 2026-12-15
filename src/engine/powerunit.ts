@@ -434,7 +434,10 @@ function applyUpgrade(career: Career, p: OwnEngineProject, area: OwnEngineArea, 
 /** Um GP com o motor homologado: manutenção, atualizações em produção e experiência de pista. */
 function serviceRace(career: Career, p: OwnEngineProject, team: TeamState) {
   spend(career, p, ownEngineRaceCost(career, team), { manutencao: 0.7, correcoes: 0.3 });
-  if (team.engine === 'proprio') p.experience = round1(Math.min(100, p.experience + 0.4));
+  if (team.engine === 'proprio') {
+    p.experience = round1(Math.min(100, p.experience + 0.4));
+    team.engineRel = ownEngineEffectiveRel(career, p); // a experiência de pista reduz a penalidade aos poucos
+  }
   for (const u of [...p.upgrades]) {
     u.remaining -= 1;
     if (u.remaining <= 0) { p.upgrades = p.upgrades.filter((x) => x !== u); applyUpgrade(career, p, u.area, u.gain); }
