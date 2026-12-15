@@ -131,3 +131,18 @@ function ProjectCosts({ p }: { p: OwnEngineProject }) {
     </Panel>
   );
 }
+
+/** Problemas identificados e histórico de testes, marcos e falhas. */
+function ProjectLog({ p }: { p: OwnEngineProject }) {
+  return (
+    <Panel title="Problemas e histórico de testes">
+      <div className="text-xs text-muted mb-1">Problemas identificados ({p.issues.length})</div>
+      {p.issues.length ? <div className="flex flex-wrap gap-1 mb-3">{p.issues.map((i) => <span key={i} className="chip bg-[#ff453a]/15 text-[#ff453a] text-[11px]">{i}</span>)}</div> : <p className="text-xs text-muted mb-3">Nenhum problema em aberto.</p>}
+      {!p.log.length ? <Empty>Sem registros ainda.</Empty> : (
+        <ul className="divide-y divide-line max-h-80 overflow-y-auto">
+          {p.log.slice(0, 60).map((l, i) => <li key={i} className="py-1.5 text-sm flex gap-2"><span>{LOG_ICON[l.kind]}</span><div className="flex-1">{l.text}<div className="text-[11px] text-muted">{l.year} · etapa {l.round + 1}</div></div></li>)}
+        </ul>
+      )}
+    </Panel>
+  );
+}
