@@ -213,3 +213,13 @@ export function setOwnEngineFocus(career: Career, teamId: string, focus: OwnEngi
   logEvent(career, p, 'marco', `Prioridade da pesquisa alterada para "${FOCUS_LABEL[focus]}".`);
   return null;
 }
+
+/** Muda o nível de investimento (vale a partir do próximo GP; não encurta o prazo). */
+export function setOwnEngineFunding(career: Career, teamId: string, funding: OwnEngineFunding): string | null {
+  const p = activeProject(career, teamId);
+  if (!p) return 'Nenhum projeto em andamento.';
+  if (p.funding === funding) return null;
+  p.funding = funding;
+  logEvent(career, p, 'marco', `Investimento ajustado para "${FUNDING_LABEL[funding]}".`);
+  return null;
+}
