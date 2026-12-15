@@ -523,3 +523,10 @@ export function withOwnEngine(career: Career, def: SeasonTeamDef, year: number):
   if (k && k.supplier !== 'proprio') return def;
   return { ...def, engine: 'proprio', engineLabel: p.name, works: true, engineOverride: p.power };
 }
+
+/** Ajusta a confiabilidade efetiva da equipe que usa motor próprio. */
+export function applyOwnEngineTeam(career: Career, team: TeamState, year = career.year) {
+  const p = team.engine === 'proprio' ? ownEngineReady(career, team.id, year) : null;
+  if (p) team.engineRel = ownEngineEffectiveRel(career, p, year);
+  else delete team.engineRel;
+}
