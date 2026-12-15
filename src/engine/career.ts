@@ -10,6 +10,7 @@ import {
 } from './people';
 import { evaluateContract, noTerms, settleGoals } from './contracts';
 import { aiEngineTick, announceEngineChanges, engineCostFor, ensureEngineContracts, withContractedEngine } from './engines';
+import { aiOwnEngineTick, applyOwnEngineTeam, ownEngineRaceCost, ownEngineSeasonTransition, ownEngineTick, withOwnEngine } from './powerunit';
 import { makeCustomDriver, type CustomDriverInput } from './customDriver';
 import { Rng, clamp, round1 } from './rng';
 import { clearOldTalks, hasAgreedFee } from './transfer';
@@ -204,11 +205,12 @@ export function raceFinance(career: Career, team: TeamState) {
   const drv = [...drivers, ...(reserve ? [reserve] : [])].reduce((a, d) => a + career.drivers[d].salary, 0) / races;
   const engine = engineCostFor(career, team) / races;
   const upkeep = facilityUpkeep(team);
+  const ownEngine = ownEngineRaceCost(career, team); // P&D e manutenção do motor próprio
   const income = sponsors + prize + owner;
-  const expense = ops + staff + drv + engine + upkeep;
+  const expense = ops + staff + drv + engine + upkeep + ownEngine;
   return {
     income: round1(income), expense: round1(expense),
-    items: { sponsors: round1(sponsors), prize: round1(prize), owner: round1(owner), ops: round1(ops), staff: round1(staff), drivers: round1(drv), engine: round1(engine), upkeep: round1(upkeep) },
+    items: { sponsors: round1(sponsors), prize: round1(prize), owner: round1(owner), ops: round1(ops), staff: round1(staff), drivers: round1(drv), engine: round1(engine), upkeep: round1(upkeep), ownEngine: round1(ownEngine) },
     capCounted: ops + staff + upkeep,
   };
 }
