@@ -96,3 +96,8 @@ export function ownEnginePlanned(career: Career, teamId: string, year: number): 
   const p = activeProject(career, teamId);
   return !!p && (p.debutYear ?? p.plannedDebut) <= year;
 }
+
+/** Potência do melhor fabricante na temporada (referência do regulamento da época). */
+export function eraTopPower(year: number): number {
+  return Math.max(...Object.values(ENGINES[dataYear(year)] ?? {}).map((v) => v![0]), 85);
+}
