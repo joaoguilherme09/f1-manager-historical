@@ -240,3 +240,13 @@ export function stageRaces(career: Career, p: OwnEngineProject): number {
   const n = career.calendar.length;
   return p.stage === 1 && career.year === p.startYear ? Math.max(1, n - p.startRound) : n;
 }
+
+/** Custo do motor próprio por GP: desenvolvimento (etapas 1–3) ou manutenção (homologado). */
+export function ownEngineRaceCost(career: Career, team: TeamState): number {
+  const p = activeProject(career, team.id);
+  if (!p) return 0;
+  const n = career.calendar.length;
+  const costs = ownEngineCosts(career.year);
+  if (p.stage < 4) return round1((costs.season * FUND[p.funding].cost) / n);
+  return round1((costs.maintenance * FUND[p.funding].maint) / n);
+}
