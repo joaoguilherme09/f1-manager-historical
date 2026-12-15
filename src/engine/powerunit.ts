@@ -351,3 +351,13 @@ export function ownEngineFailure(rng: Rng, year: number): { dnf: boolean; reason
   const pool = OWN_ENGINE_REASONS.filter((r) => year >= 2014 || r !== 'Falha no MGU-K');
   return { dnf: true, reason: rng.pick(pool) };
 }
+
+/** Registra uma falha do motor próprio (treino ou corrida): alimenta relatórios e experiência. */
+export function logOwnEngineFailure(career: Career, teamId: string, driverId: string, session: 'treino' | 'corrida', reason: string, dnf: boolean) {
+  const p = ownEngineReady(career, teamId, career.year);
+  if (!p) return;
+  p.failures.push({ year: career.year, round: career.round, driverId, session, reason, dnf });
+  if (p.failures.length > 400) p.failures.splice(0, p.failures.length - 400);
+  p.experience = round1(clamp(p.experience + (dnf ? 1.2 : 0.6), 0, 100)); // cada falha analisada ensina
+  logEvent(career, p, 'falha', `${session === 'treino' ? 'Treino' : 'Corrida'}: ${reason.toLowerCase()}${dnf ? ' (abandono)' : ''}.`);
+}
