@@ -351,6 +351,8 @@ export interface TeamState {
   enginePenaltyPending: Record<string, number>;
   ledger: { round: number; income: number; expense: number; balance: number }[];
   lastConstructorPos: number;
+  /** Confiabilidade efetiva do motor próprio na temporada (substitui a do fabricante). */
+  engineRel?: number;
 }
 
 export interface RaceEntryResult {
@@ -466,7 +468,7 @@ export interface CarRun {
   inPitThisLap: boolean;
   retiredLap?: number;
   posHistory: number[];
-  k: { rel: number; cons: number; wet: number; tyre: number; rc: number; pit: number; player: boolean };
+  k: { rel: number; cons: number; wet: number; tyre: number; rc: number; pit: number; player: boolean; eng?: number };
   warned?: string[];
 }
 
