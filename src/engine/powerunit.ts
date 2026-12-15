@@ -293,7 +293,7 @@ function developRace(career: Career, p: OwnEngineProject, team: TeamState, rng: 
   let pace = (100 / stageRaces(career, p)) * 1.1 * f.pace * Math.sqrt(staffK) * fac;
   if (team.balance < 0) pace *= 0.5; // sem caixa, o trabalho desacelera
   p.stageProgress = round1(Math.min(100, p.stageProgress + pace));
-  const gain = (28 / career.calendar.length) * f.quality * Math.pow(staffK, 0.7);
+  const gain = (20 / career.calendar.length) * f.quality * Math.pow(staffK, 0.7);
   for (const k of ['power', 'reliability', 'efficiency'] as const) {
     p.research[k] = round1(clamp(p.research[k] + gain * FOCUS[p.focus][k] * STAGE_MIX[stage][k] * rng.range(0.7, 1.3), 0, 100));
   }
