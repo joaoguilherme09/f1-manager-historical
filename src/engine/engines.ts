@@ -7,7 +7,7 @@ import { LAST_YEAR, SEASONS } from '../data/seasons';
 import { engineSpec } from './car';
 import { commit, news, rngOf } from './career';
 import { Rng, clamp, round1 } from './rng';
-import { ownEnginePlanned } from './powerunit';
+import { activeProject as engineProjectFor, ownEnginePlanned } from './powerunit';
 import type { Career, EngineContract, EngineContractOrigin, EngineSupplier, SeasonTeamDef, TeamState } from './types';
 
 /** Equipes que um fabricante consegue atender numa temporada (ou o número histórico, se maior). */
@@ -168,6 +168,12 @@ export function engineQuote(career: Career, teamId: string, s: EngineSupplier, y
     if (!supplierAvailable(s, y)) return fail('indisponivel', `${SUPPLIER_NAME[s]} não fornece motores em ${y}.`);
     const others = supplierClients(career, s, y).filter((id) => id !== teamId).length;
     if (others >= supplierCapacity(s, y)) return fail('sem-vagas', `${SUPPLIER_NAME[s]} já atende ${others} equipes em ${y}.`);
+  }
+  const own = engineProjectFor(career, teamId);
+  if (own && own.stage < 4 && endYear >= own.plannedDebut) {
+    return fail('motor-proprio', startYear >= own.plannedDebut
+      ? `O motor próprio estreia em ${own.plannedDebut}: não há temporada a contratar antes disso.`
+      : `O motor próprio estreia em ${own.plannedDebut}: o contrato externo pode ir no máximo até ${own.plannedDebut - 1}.`);
   }
   if (relation < 25) return fail('recusa', `A relação com a ${SUPPLIER_NAME[s]} está desgastada: o fabricante não quer negociar.`);
   const renewal = plannedSupplier(career, teamId, startYear - 1) === s;
