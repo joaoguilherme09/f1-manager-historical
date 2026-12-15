@@ -79,3 +79,8 @@ export function engineProjects(career: Career): OwnEngineProject[] {
   if (!career.engineProjects) career.engineProjects = [];
   return career.engineProjects;
 }
+
+/** Projeto em andamento ou concluído da equipe (ignora os abandonados). */
+export function activeProject(career: Career, teamId: string): OwnEngineProject | null {
+  return engineProjects(career).find((p) => p.teamId === teamId && p.abandoned === undefined) ?? null;
+}
