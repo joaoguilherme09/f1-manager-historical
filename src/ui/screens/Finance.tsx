@@ -21,6 +21,7 @@ export default function Finance() {
     ['Patrocinadores', f.items.sponsors, true], ['Premiação (posição do ano anterior)', f.items.prize, true], ['Aporte dos donos/fábrica', f.items.owner, true],
     ['Operações e logística', -f.items.ops, false], ['Salários da equipe técnica', -f.items.staff, false], ['Salários dos pilotos', -f.items.drivers, false],
     ['Fornecimento de motor', -f.items.engine, false], ['Manutenção das instalações', -f.items.upkeep, false],
+    ...(f.items.ownEngine ? [['Motor próprio (P&D e manutenção)', -f.items.ownEngine, false] as [string, number, boolean]] : []),
   ];
   const budgets = c.teamOrder.map((t) => c.teams[t]).sort((a, b) => b.budget - a.budget);
   const setScreen = useGame((s) => s.setScreen);
