@@ -234,3 +234,9 @@ export function abandonOwnEngine(career: Career, teamId: string): string | null 
   news(career, 'engine', `${career.teams[teamId]?.name ?? teamId} abandona o projeto de motor próprio ${p.name}.`);
   return null;
 }
+
+/** GPs disponíveis para a etapa atual nesta temporada (a etapa 1 começa no GP em que o projeto nasceu). */
+export function stageRaces(career: Career, p: OwnEngineProject): number {
+  const n = career.calendar.length;
+  return p.stage === 1 && career.year === p.startYear ? Math.max(1, n - p.startRound) : n;
+}
