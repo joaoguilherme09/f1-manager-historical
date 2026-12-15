@@ -318,3 +318,8 @@ export function ownEnginePenalty(career: Career, p: OwnEngineProject, year: numb
   if (u === 1) return round1(15 * (1 - mitig));
   return round1(Math.max(0, 8 - (u - 2) * 3) * (1 - p.experience / 150));
 }
+
+/** Confiabilidade efetiva do motor próprio na temporada. */
+export function ownEngineEffectiveRel(career: Career, p: OwnEngineProject, year = career.year): number {
+  return round1(clamp(p.reliability - ownEnginePenalty(career, p, year), 40, 97));
+}
