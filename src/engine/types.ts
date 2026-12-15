@@ -198,7 +198,7 @@ export interface MarketEvent {
 }
 
 /** Origem do contrato de motor: herdado da história, fechado pelo jogador ou pela IA. */
-export type EngineContractOrigin = 'historico' | 'jogador' | 'ia';
+export type EngineContractOrigin = 'historico' | 'jogador' | 'ia' | 'proprio';
 
 /**
  * Contrato de fornecimento de motores. É assinado numa temporada (signedYear) e só passa a valer
