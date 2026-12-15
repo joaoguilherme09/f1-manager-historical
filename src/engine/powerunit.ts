@@ -323,3 +323,24 @@ export function ownEnginePenalty(career: Career, p: OwnEngineProject, year: numb
 export function ownEngineEffectiveRel(career: Career, p: OwnEngineProject, year = career.year): number {
   return round1(clamp(p.reliability - ownEnginePenalty(career, p, year), 40, 97));
 }
+
+/**
+ * Probabilidade extra, por volta, de falha do motor próprio. Muito alta na estreia, ainda alta na
+ * segunda temporada; depois depende da confiabilidade. Cresce com a exigência de potência do circuito,
+ * o calor, o desgaste ao longo do ano e a falta de manutenção.
+ */
+export function ownEngineRisk(career: Career, team: TeamState, trackId: string): number {
+  if (team.engine !== 'proprio') return 0;
+  const p = ownEngineReady(career, team.id, career.year);
+  if (!p || p.debutYear === null) return 0;
+  const u = career.year - p.debutYear;
+  const rel = ownEngineEffectiveRel(career, p);
+  const base = u <= 0 ? 0.0052 : u === 1 ? 0.0031 : 0.0009 * clamp((92 - rel) / 12, 0, 2);
+  const early = u <= 1 ? 1 - earlyMitigation(career, p) * 0.8 : 1; // nunca some na fase inicial
+  const track = getTrack(trackId);
+  const demand = 0.7 + (track?.power ?? 0.5) * 0.6;
+  const heat = HOT_TRACKS.has(trackId) ? 1.25 * (1.3 - p.thermal / 250) : 1.15 - p.thermal / 400;
+  const wear = (1 + (career.round / Math.max(1, career.calendar.length)) * 0.35) * (1.2 - p.wear / 300);
+  const upkeep = p.funding === 'minimo' ? 1.15 : 1;
+  return base * early * demand * heat * wear * upkeep;
+}
