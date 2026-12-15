@@ -205,3 +205,28 @@ function ProjectUpgrades({ c, p }: { c: Career; p: OwnEngineProject }) {
     </Panel>
   );
 }
+
+/** Área do motor próprio na tela de motores. */
+export default function OwnEngine() {
+  const c = useGame((s) => s.career)!;
+  useGame((s) => s.rev);
+  const p = activeProject(c, c.playerTeamId);
+  const ai = (c.engineProjects ?? []).filter((x) => x.teamId !== c.playerTeamId && x.abandoned === undefined && c.teams[x.teamId]);
+  return (
+    <div className="space-y-4">
+      {!p ? <ProjectPreview c={c} /> : (
+        <>
+          <ProjectStatus c={c} p={p} />
+          <ProjectReport c={c} p={p} />
+          <ProjectUpgrades c={c} p={p} />
+          <div className="grid lg:grid-cols-2 gap-4"><ProjectLog p={p} /><ProjectCosts p={p} /></div>
+        </>
+      )}
+      {!!ai.length && (
+        <Panel title="Outros fabricantes independentes">
+          {ai.map((x) => <div key={x.id} className="flex justify-between text-sm py-1 border-b border-line/50"><span>{c.teams[x.teamId].name} · {x.name}</span><span className="text-muted">{x.stage < 4 ? `${STAGE_NAME[x.stage]} · estreia prevista ${x.plannedDebut}` : `em uso desde ${x.debutYear}`}</span></div>)}
+        </Panel>
+      )}
+    </div>
+  );
+}
