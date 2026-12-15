@@ -381,3 +381,19 @@ export function ownEnginePracticeIssues(career: Career, w: WeekendState, drivers
     if (team.id === career.playerTeamId) news(career, 'bad', `Treino livre: quebra no motor próprio de ${d} (${reason.toLowerCase()})${swap ? '; unidade substituída' : ''}.`);
   }
 }
+
+const UPGRADE: Record<OwnEngineArea, { cost: number; races: number; gain: number }> = {
+  potencia: { cost: 9, races: 5, gain: 1.2 },
+  confiabilidade: { cost: 8, races: 4, gain: 2.5 },
+  eficiencia: { cost: 6, races: 4, gain: 4 },
+  consumo: { cost: 5, races: 3, gain: 3 },
+  termica: { cost: 6, races: 4, gain: 5 },
+  desgaste: { cost: 6, races: 4, gain: 5 },
+};
+
+/** Custo, prazo e ganho de uma atualização do motor homologado. */
+export function upgradeQuote(year: number, area: OwnEngineArea) {
+  const u = UPGRADE[area];
+  const mult = getRegs(dataYear(year)).engineType === 'V8' ? 1 : 1.3;
+  return { cost: round1(u.cost * mult), races: u.races, gain: u.gain };
+}
