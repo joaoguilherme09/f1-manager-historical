@@ -571,3 +571,39 @@ export function ownEngineProgress(p: OwnEngineProject): number {
   if (p.stage === 4) return 100;
   return round1(((p.stage - 1) * 100 + p.stageProgress) / MIN_DEV_SEASONS);
 }
+
+/**
+ * IA: na metade da temporada, equipes clientes ricas, estruturadas e ambiciosas podem iniciar um motor
+ * próprio (no máximo um projeto da IA em desenvolvimento por vez). Também ajusta o investimento e
+ * escolhe atualizações depois da estreia (priorizando confiabilidade nas primeiras temporadas).
+ */
+export function aiOwnEngineTick(career: Career) {
+  const rng = rngOf(career);
+  const n = career.calendar.length;
+  for (const p of engineProjects(career)) {
+    if (p.abandoned !== undefined || p.teamId === career.playerTeamId) continue;
+    const team = career.teams[p.teamId];
+    if (!team) continue;
+    if (team.balance < 0 && p.funding !== 'minimo') p.funding = 'minimo';
+    else if (team.balance > team.budget * 0.25 && p.funding === 'minimo') p.funding = 'padrao';
+    if (p.stage === 4 && p.upgrades.length < 2 && team.balance > 20 && rng.chance(0.08)) {
+      const early = p.debutYear !== null && career.year - p.debutYear <= 1;
+      const area = rng.pick<OwnEngineArea>(early ? ['confiabilidade', 'confiabilidade', 'termica', 'desgaste'] : ['potencia', 'confiabilidade', 'eficiencia', 'consumo', 'termica', 'desgaste']);
+      startOwnEngineUpgrade(career, p.teamId, area);
+    }
+  }
+  const busy = engineProjects(career).some((p) => p.abandoned === undefined && p.teamId !== career.playerTeamId && p.stage < 4);
+  if (career.round === Math.ceil(n / 2) && !busy && career.year + MIN_DEV_SEASONS <= LAST_YEAR - 1) {
+    for (const id of career.teamOrder) {
+      const team = career.teams[id];
+      if (id === career.playerTeamId || team.works || activeProject(career, id)) continue;
+      if (team.budget < 220 || team.prestige < 70 || team.facilities.factory < MIN_FACTORY) continue;
+      const pos = career.teamOrder.indexOf(id) + 1;
+      const ambition = (team.prestige - 60) / 100 + (pos <= 4 ? 0.05 : 0);
+      if (!rng.chance(0.03 + ambition * 0.1)) continue;
+      const focus = rng.pick<OwnEngineFocus>(['potencia', 'equilibrio', 'equilibrio', 'confiabilidade', 'eficiencia']);
+      if (startOwnEngine(career, id, { focus, funding: team.budget >= 300 ? 'intenso' : 'padrao' }, rng).ok) break;
+    }
+  }
+  commit(career, rng);
+}
