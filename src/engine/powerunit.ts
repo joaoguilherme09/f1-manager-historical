@@ -413,3 +413,20 @@ export function startOwnEngineUpgrade(career: Career, teamId: string, area: OwnE
   logEvent(career, p, 'atualizacao', `Atualização iniciada: ${AREA_LABEL[area].toLowerCase()} (${q.races} GPs, US$ ${q.cost.toFixed(1)} mi).`);
   return { ok: true, msg: `${AREA_LABEL[area]}: pronta em ${q.races} GPs.` };
 }
+
+/** Aplica uma atualização concluída ao projeto e, se o motor estiver em uso, ao carro. */
+function applyUpgrade(career: Career, p: OwnEngineProject, area: OwnEngineArea, gain: number) {
+  const team = career.teams[p.teamId];
+  if (area === 'potencia') p.power = round1(Math.min(eraTopPower(career.year) + 2, p.power + gain));
+  if (area === 'confiabilidade') { p.reliability = round1(Math.min(96, p.reliability + gain)); p.experience = round1(Math.min(100, p.experience + 2)); }
+  if (area === 'eficiencia' || area === 'consumo') p.efficiency = round1(Math.min(98, p.efficiency + gain));
+  if (area === 'termica') p.thermal = round1(Math.min(98, p.thermal + gain));
+  if (area === 'desgaste') p.wear = round1(Math.min(98, p.wear + gain));
+  p.done[area] = (p.done[area] ?? 0) + 1;
+  if (team?.engine === 'proprio') {
+    if (area === 'potencia') team.parts.engine = round1(Math.min(100, team.parts.engine + gain));
+    team.engineRel = ownEngineEffectiveRel(career, p);
+  }
+  logEvent(career, p, 'atualizacao', `Atualização concluída: ${AREA_LABEL[area].toLowerCase()}.`);
+  if (p.teamId === career.playerTeamId) news(career, 'good', `${p.name}: atualização concluída (${AREA_LABEL[area].toLowerCase()}).`);
+}
