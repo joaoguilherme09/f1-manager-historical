@@ -61,7 +61,7 @@ export function computeAttrs(team: TeamState, year: number): Record<AttrId, numb
   });
   const b = team.aeroBias;
   res.downforce += 3 * b; res.cornering += 1.5 * b; res.topSpeed -= 3 * b; res.aeroEff -= 0.5 * Math.abs(b);
-  const engRel = engineSpec(year, team.engine)[1];
+  const engRel = team.engineRel ?? engineSpec(year, team.engine)[1]; // motor próprio: confiabilidade efetiva da temporada
   res.reliability = 0.45 * team.reliabilityBase + 0.25 * engRel + 0.3 * (0.4 * p.cooling + 0.35 * p.gearbox + 0.25 * p.brakes) + (team.facilities.factory - 3) * 0.6;
   (Object.keys(res) as AttrId[]).forEach((k) => (res[k] = round1(clamp(res[k], 20, 100))));
   return res;
