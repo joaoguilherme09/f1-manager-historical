@@ -202,3 +202,14 @@ export function startOwnEngine(career: Career, teamId: string, opts: { name?: st
   if (!rng) commit(career, r);
   return { ok: true, msg: `Projeto ${p.name} iniciado. Estreia prevista: ${pv.plannedDebut}.`, project: p };
 }
+
+/** Muda a prioridade da pesquisa (só durante o desenvolvimento). */
+export function setOwnEngineFocus(career: Career, teamId: string, focus: OwnEngineFocus): string | null {
+  const p = activeProject(career, teamId);
+  if (!p) return 'Nenhum projeto em andamento.';
+  if (p.stage === 4) return 'O motor já foi homologado: use as atualizações.';
+  if (p.focus === focus) return null;
+  p.focus = focus;
+  logEvent(career, p, 'marco', `Prioridade da pesquisa alterada para "${FOCUS_LABEL[focus]}".`);
+  return null;
+}
