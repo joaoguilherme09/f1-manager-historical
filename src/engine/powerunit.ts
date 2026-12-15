@@ -250,3 +250,10 @@ export function ownEngineRaceCost(career: Career, team: TeamState): number {
   if (p.stage < 4) return round1((costs.season * FUND[p.funding].cost) / n);
   return round1((costs.maintenance * FUND[p.funding].maint) / n);
 }
+
+/** Distribui um gasto entre as categorias de custo do projeto. */
+function spend(career: Career, p: OwnEngineProject, amount: number, mix: Partial<Record<OwnEngineCost, number>>) {
+  for (const [k, w] of Object.entries(mix) as [OwnEngineCost, number][]) p.costs[k] = round1((p.costs[k] ?? 0) + amount * w);
+  p.invested = round1(p.invested + amount);
+  p.seasonCosts[career.year] = round1((p.seasonCosts[career.year] ?? 0) + amount);
+}
