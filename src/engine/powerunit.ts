@@ -511,3 +511,15 @@ export function ownEngineSeasonTransition(career: Career, nextYear: number) {
   }
   commit(career, rng);
 }
+
+/**
+ * Definição da equipe com o motor próprio, se ele estiver homologado para a temporada e não houver
+ * contrato externo cobrindo o ano (o contrato vigente sempre é respeitado).
+ */
+export function withOwnEngine(career: Career, def: SeasonTeamDef, year: number): SeasonTeamDef {
+  const p = ownEngineReady(career, def.id, year);
+  if (!p) return def;
+  const k = contractFor(career, def.id, year);
+  if (k && k.supplier !== 'proprio') return def;
+  return { ...def, engine: 'proprio', engineLabel: p.name, works: true, engineOverride: p.power };
+}
