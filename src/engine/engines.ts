@@ -120,10 +120,10 @@ export function nextFreeYear(career: Career, teamId: string): number {
   return y;
 }
 
-export type EngineDealStatus = 'disponivel' | 'renovacao' | 'sem-vagas' | 'indisponivel' | 'recusa' | 'fim-da-era';
+export type EngineDealStatus = 'disponivel' | 'renovacao' | 'sem-vagas' | 'indisponivel' | 'recusa' | 'fim-da-era' | 'motor-proprio';
 
 export const DEAL_LABEL: Record<EngineDealStatus, string> = {
-  disponivel: 'Disponível', renovacao: 'Renovação', 'sem-vagas': 'Sem vagas', indisponivel: 'Indisponível', recusa: 'Recusa negociar', 'fim-da-era': 'Encerrada',
+  disponivel: 'Disponível', renovacao: 'Renovação', 'sem-vagas': 'Sem vagas', indisponivel: 'Indisponível', recusa: 'Recusa negociar', 'fim-da-era': 'Encerrada', 'motor-proprio': 'Motor próprio',
 };
 
 export interface EngineQuote {
