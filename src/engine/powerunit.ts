@@ -335,7 +335,7 @@ export function ownEngineRisk(career: Career, team: TeamState, trackId: string):
   if (!p || p.debutYear === null) return 0;
   const u = career.year - p.debutYear;
   const rel = ownEngineEffectiveRel(career, p);
-  const base = u <= 0 ? 0.0052 : u === 1 ? 0.0031 : 0.0009 * clamp((92 - rel) / 12, 0, 2);
+  const base = u <= 0 ? 0.0068 : u === 1 ? 0.0042 : 0.0009 * clamp((92 - rel) / 12, 0, 2);
   const early = u <= 1 ? 1 - earlyMitigation(career, p) * 0.8 : 1; // nunca some na fase inicial
   const track = getTrack(trackId);
   const demand = 0.7 + (track?.power ?? 0.5) * 0.6;
