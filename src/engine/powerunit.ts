@@ -90,3 +90,9 @@ export function ownEngineReady(career: Career, teamId: string, year: number): Ow
   const p = activeProject(career, teamId);
   return p && p.stage === 4 && p.debutYear !== null && p.debutYear <= year ? p : null;
 }
+
+/** A equipe planeja usar o motor próprio na temporada (projeto com estreia prevista até lá)? */
+export function ownEnginePlanned(career: Career, teamId: string, year: number): boolean {
+  const p = activeProject(career, teamId);
+  return !!p && (p.debutYear ?? p.plannedDebut) <= year;
+}
