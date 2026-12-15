@@ -13,6 +13,7 @@ import { Empty, PageTitle, Panel, Rating, Tabs, TeamDot, fmtM } from '../compone
 const DEAL_CLASS: Record<EngineDealStatus, string> = {
   disponivel: 'bg-[#30d158]/15 text-[#30d158]', renovacao: 'bg-accent/15 text-accent-soft', 'sem-vagas': 'bg-[#ffd60a]/15 text-[#ffd60a]',
   indisponivel: 'bg-panel2 text-muted', recusa: 'bg-[#ff453a]/15 text-[#ff453a]', 'fim-da-era': 'bg-panel2 text-muted',
+  'motor-proprio': 'bg-[#bf5af2]/15 text-[#d4a5ff]',
 };
 
 const plural = (n: number) => `${n} temporada${n > 1 ? 's' : ''}`;
