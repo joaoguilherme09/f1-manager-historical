@@ -64,7 +64,7 @@ export default function Engines() {
     ['Próximo fornecedor', Y > LAST_YEAR ? '— (fim da era histórica)' : next ? SUPPLIER_NAME[next.supplier] : `A definir · sem contrato, segue ${nextSupplier ? SUPPLIER_NAME[nextSupplier] : '—'} (histórico)`],
   ];
   if (next) {
-    rows.push(['Contrato assinado', next.origin === 'historico' ? 'Fornecimento histórico' : `${next.signedYear} (etapa ${next.signedRound + 1})`]);
+    rows.push(['Contrato assinado', next.origin === 'historico' ? 'Fornecimento histórico' : next.origin === 'proprio' ? 'Fabricação própria' : `${next.signedYear} (etapa ${next.signedRound + 1})`]);
     rows.push(['Início da vigência', String(next.startYear)]);
     rows.push(['Duração', `${plural(next.years)} (${period(next)})`]);
     rows.push(['Custo anual', fmtM(next.cost)]);
@@ -128,7 +128,7 @@ export default function Engines() {
                   return (
                     <tr key={k.id}>
                       <td className="font-semibold">{SUPPLIER_NAME[k.supplier]}</td>
-                      <td>{k.origin === 'historico' ? <span className="text-muted">histórico</span> : k.signedYear}</td>
+                      <td>{k.origin === 'historico' ? <span className="text-muted">histórico</span> : k.origin === 'proprio' ? <span className="text-muted">fabricação própria</span> : k.signedYear}</td>
                       <td>{k.startYear}</td>
                       <td>{plural(k.years)}{k.rescindedAfter !== undefined && contractEnd(k) >= k.startYear ? ` (até ${contractEnd(k)})` : ''}</td>
                       <td className="num text-right">{k.cost.toFixed(1)}</td>
