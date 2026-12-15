@@ -179,3 +179,26 @@ export function ownEnginePreview(career: Career, teamId: string): OwnEnginePrevi
     problems, ok: problems.length === 0,
   };
 }
+
+/** Confirma o investimento e inicia o projeto (etapa 1). A equipe segue com o fornecedor atual. */
+export function startOwnEngine(career: Career, teamId: string, opts: { name?: string; focus: OwnEngineFocus; funding: OwnEngineFunding }, rng?: Rng): { ok: boolean; msg: string; project?: OwnEngineProject } {
+  const pv = ownEnginePreview(career, teamId);
+  if (!pv.ok) return { ok: false, msg: pv.problems[0] };
+  const team = career.teams[teamId];
+  const r = rng ?? rngOf(career);
+  const p: OwnEngineProject = {
+    id: r.id('pu'), teamId, name: opts.name?.trim().slice(0, 30) || defaultEngineName(team, pv.plannedDebut),
+    startYear: career.year, startRound: career.round, stage: 1, stageProgress: 0, plannedDebut: pv.plannedDebut, debutYear: null,
+    engineType: pv.engineType, focus: opts.focus, funding: opts.funding, research: { power: 0, reliability: 0, efficiency: 0 },
+    power: 0, reliability: 0, efficiency: 0, thermal: 0, wear: 0, experience: 0, invested: pv.initial,
+    costs: { pesquisa: round1(pv.initial * 0.4), engenheiros: round1(pv.initial * 0.35), desenvolvimento: round1(pv.initial * 0.25) },
+    seasonCosts: { [career.year]: pv.initial }, issues: [], log: [], failures: [], upgrades: [], done: {},
+  };
+  refreshEstimate(p);
+  engineProjects(career).push(p);
+  team.balance = round1(team.balance - pv.initial);
+  logEvent(career, p, 'marco', `Projeto iniciado: investimento inicial de US$ ${pv.initial} mi. Estreia prevista para ${pv.plannedDebut}.`);
+  news(career, 'engine', `${team.name} anuncia motor próprio (${p.name}): desenvolvimento a partir de ${career.year}, estreia prevista para ${pv.plannedDebut}. Até lá segue com motores ${team.engineLabel}.`);
+  if (!rng) commit(career, r);
+  return { ok: true, msg: `Projeto ${p.name} iniciado. Estreia prevista: ${pv.plannedDebut}.`, project: p };
+}
