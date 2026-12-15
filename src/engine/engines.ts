@@ -7,6 +7,7 @@ import { LAST_YEAR, SEASONS } from '../data/seasons';
 import { engineSpec } from './car';
 import { commit, news, rngOf } from './career';
 import { Rng, clamp, round1 } from './rng';
+import { ownEnginePlanned } from './powerunit';
 import type { Career, EngineContract, EngineContractOrigin, EngineSupplier, SeasonTeamDef, TeamState } from './types';
 
 /** Equipes que um fabricante consegue atender numa temporada (ou o número histórico, se maior). */
@@ -62,6 +63,7 @@ export function plannedSupplier(career: Career, teamId: string, year: number): E
   const k = contractFor(career, teamId, year);
   if (k) return k.supplier;
   if (year === career.year) return career.teams[teamId]?.engine ?? null;
+  if (ownEnginePlanned(career, teamId, year)) return 'proprio';
   return SEASONS[year]?.teams.find((t) => t.id === teamId)?.engine ?? null;
 }
 
