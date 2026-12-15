@@ -386,7 +386,6 @@ export function startNextSeason(career: Career, newTeamId?: string) {
     const prev = oldTeams[t.id];
     // contratos de motor que começam em Y trocam o fornecedor; sem contrato vale a história
     const team = buildTeam(withOwnEngine(career, withContractedEngine(career, t, Y), Y), Y, rng, prev, prev ? prev.devGain - avgDev : 0);
-    applyOwnEngineTeam(career, team, Y);
     if (t.id === pt && prev) {
       // orçamento do jogador reage aos resultados
       const perf = clamp((prev.lastConstructorPos <= career.board.objective ? 1 : -1) * 0.05 + (career.board.objective - prev.lastConstructorPos) * 0.02, -0.12, 0.15);
@@ -528,6 +527,8 @@ export function startNextSeason(career: Career, newTeamId?: string) {
     else if (s.age < 40) s.rating = round1(Math.min(97, s.rating + rng.range(0, 2)));
   }
   aiStaffMarket(career, rng);
+  // confiabilidade do motor próprio depois das mudanças na equipe técnica
+  for (const team of Object.values(career.teams)) applyOwnEngineTeam(career, team, Y);
 
   career.calendar = def.calendar;
   career.round = 0;
