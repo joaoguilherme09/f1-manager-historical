@@ -530,3 +530,10 @@ export function applyOwnEngineTeam(career: Career, team: TeamState, year = caree
   if (p) team.engineRel = ownEngineEffectiveRel(career, p, year);
   else delete team.engineRel;
 }
+
+/** Ganho de ritmo (s/volta) da eficiência do motor próprio: menos combustível a bordo. */
+export function ownEngineEfficiencyGain(career: Career, team: TeamState): number {
+  if (team.engine !== 'proprio') return 0;
+  const p = ownEngineReady(career, team.id, career.year);
+  return p ? (p.efficiency - 70) * 0.003 : 0;
+}
