@@ -537,3 +537,31 @@ export function ownEngineEfficiencyGain(career: Career, team: TeamState): number
   const p = ownEngineReady(career, team.id, career.year);
   return p ? (p.efficiency - 70) * 0.003 : 0;
 }
+
+export interface OwnEngineSeasonReport {
+  year: number;
+  use: number; // 1 = estreia
+  reliability: number;
+  penalty: number;
+  practice: number;
+  race: number;
+  dnfs: number;
+  components: Record<string, number>;
+}
+
+/** Relatório por temporada de uso: falhas em treinos e corridas, abandonos e componentes. */
+export function ownEngineReport(career: Career, p: OwnEngineProject): OwnEngineSeasonReport[] {
+  if (p.debutYear === null) return [];
+  const out: OwnEngineSeasonReport[] = [];
+  for (let y = p.debutYear; y <= career.year; y++) {
+    const fs = p.failures.filter((f) => f.year === y);
+    const components: Record<string, number> = {};
+    for (const f of fs) components[f.reason] = (components[f.reason] ?? 0) + 1;
+    out.push({
+      year: y, use: y - p.debutYear + 1, reliability: ownEngineEffectiveRel(career, p, y), penalty: ownEnginePenalty(career, p, y),
+      practice: fs.filter((f) => f.session === 'treino').length, race: fs.filter((f) => f.session === 'corrida').length,
+      dnfs: fs.filter((f) => f.dnf).length, components,
+    });
+  }
+  return out;
+}
