@@ -335,6 +335,16 @@ export function stepLap(career: Career, race: RaceState) {
       }
     } else if (rng.chance(pMech)) {
       retire(career, race, c, mechReason(career.year, rng), lap, rng, 'mech');
+    } else if (c.k.eng && !sc && rng.chance(c.k.eng * (c.mode === 'push' ? 1.25 : c.mode === 'save' ? 0.85 : 1))) {
+      // motor próprio nas primeiras temporadas: abandono ou perda de potência
+      const f = ownEngineFailure(rng, career.year);
+      logOwnEngineFailure(career, c.t, c.d, 'corrida', f.reason, f.dnf);
+      if (f.dnf) retire(career, race, c, f.reason, lap, rng, 'mech');
+      else {
+        c.damage = round1(c.damage + rng.range(0.3, 0.9));
+        pushEv(race, lap, 'radio', `${name(c.d)}: perda de potência no motor.`, c.k.player);
+        if (c.k.player) trigger(career, race, `${name(c.d)} está com perda de potência no motor.`);
+      }
     } else if (rng.chance(0.0006)) {
       const pen = career.year >= 2014 ? 5 : 0;
       if (pen) { c.penalty += pen; pushEv(race, lap, 'penalty', `${name(c.d)}: +5s por exceder os limites da pista.`, c.k.player); }
