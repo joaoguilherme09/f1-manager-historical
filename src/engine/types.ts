@@ -16,7 +16,8 @@ export type Difficulty = 'facil' | 'realista' | 'dificil';
 export type SimMode = 'hibrido' | 'rapido';
 export type FacilityId = 'windTunnel' | 'cfd' | 'simulator' | 'factory' | 'marketing';
 export type StaffRole = 'td' | 'aero' | 'design' | 'power' | 'engineer' | 'pit' | 'commercial';
-export type EngineSupplier = 'mercedes' | 'ferrari' | 'renault' | 'cosworth' | 'honda';
+/** 'proprio' = motor desenvolvido pela própria equipe (fabricante independente). */
+export type EngineSupplier = 'mercedes' | 'ferrari' | 'renault' | 'cosworth' | 'honda' | 'proprio';
 
 // ---------- Dados estáticos ----------
 export interface TrackDef {
