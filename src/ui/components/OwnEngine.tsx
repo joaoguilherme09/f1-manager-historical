@@ -178,3 +178,30 @@ function ProjectReport({ c, p }: { c: Career; p: OwnEngineProject }) {
     </Panel>
   );
 }
+
+/** Desenvolvimento contínuo após a homologação. */
+function ProjectUpgrades({ c, p }: { c: Career; p: OwnEngineProject }) {
+  const mutate = useGame((s) => s.mutate), toast = useGame((s) => s.toast);
+  if (p.stage !== 4) return null;
+  const early = p.debutYear !== null && c.year - p.debutYear <= 1;
+  const go = (a: OwnEngineArea) => { const r = mutate((cc) => startOwnEngineUpgrade(cc, cc.playerTeamId, a)); if (r) toast(r.msg, r.ok ? 'ok' : 'err'); };
+  return (
+    <Panel title="Atualizações do motor">
+      {early && <p className="text-xs text-[#ffd60a] mb-2">Fase de adaptação: as atualizações atenuam as falhas, mas não eliminam a penalidade de confiabilidade das duas primeiras temporadas (atual −{ownEnginePenalty(c, p, c.year).toFixed(1)}).</p>}
+      <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-2">
+        {AREAS.map((a) => {
+          const q = upgradeQuote(c.year, a);
+          const running = p.upgrades.find((u) => u.area === a);
+          return (
+            <div key={a} className="bg-panel2 rounded-lg p-3 border border-line text-sm">
+              <div className="font-bold">{AREA_LABEL[a]}</div>
+              <div className="text-xs text-muted">{fmtM(q.cost)} · {q.races} GPs · concluídas: {p.done[a] ?? 0}</div>
+              {running ? <div className="text-xs text-[#ffd60a] mt-2">Em produção · {running.remaining} GP(s)</div>
+                : <button className="btn-primary btn-sm w-full mt-2" disabled={p.upgrades.length >= 2} onClick={() => go(a)}>Desenvolver</button>}
+            </div>
+          );
+        })}
+      </div>
+    </Panel>
+  );
+}
