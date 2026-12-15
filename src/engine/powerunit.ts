@@ -452,3 +452,19 @@ export function ownEngineTick(career: Career) {
   }
   commit(career, rng);
 }
+
+/** Homologação: fixa os atributos reais (com variação) e a temporada de estreia. */
+function homologate(career: Career, p: OwnEngineProject, debut: number, rng: Rng) {
+  const est = estimateFromResearch(p.research, debut);
+  const n = () => rng.normal(0, 1.5);
+  p.power = round1(clamp(est.power + n(), 66, eraTopPower(debut) + 1));
+  p.reliability = round1(clamp(est.reliability + n() - p.issues.length * 1.5, 55, 95)); // problemas não resolvidos pesam
+  p.efficiency = round1(clamp(est.efficiency + n(), 30, 98));
+  p.thermal = round1(clamp(est.thermal + n(), 30, 98));
+  p.wear = round1(clamp(est.wear + n(), 30, 98));
+  p.debutYear = debut;
+  p.plannedDebut = debut;
+  const team = career.teams[p.teamId];
+  logEvent(career, p, 'marco', `Motor homologado para ${debut}: potência ${p.power.toFixed(1)}, confiabilidade de projeto ${p.reliability.toFixed(1)}${p.issues.length ? ` (${p.issues.length} problema(s) sem solução)` : ''}.`);
+  news(career, 'engine', `${team?.name ?? p.teamId} conclui o motor próprio ${p.name}: estreia em ${debut}. As duas primeiras temporadas devem ser de baixa confiabilidade.`);
+}
