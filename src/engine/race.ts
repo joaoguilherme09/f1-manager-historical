@@ -6,6 +6,7 @@ import { computeAttrs, staffRating, trackScore } from './car';
 import { ratingsOf } from './people';
 import { applySwap, defendFactor, defendLapCost, emptyOrders, holdBlocks, resolvePitPriority, swapLapCost, teammateRadio, tickDefend, tidyOrders, type PitCall } from './teamOrders';
 import { contractPitPriority } from './contracts';
+import { OWN_ENGINE_REASONS, logOwnEngineFailure, ownEngineEfficiencyGain, ownEngineFailure, ownEngineRisk } from './powerunit';
 import { Rng, clamp, round1 } from './rng';
 import { careerEventRegs, eventRegs, isDryCompound, nearestAllowed, roleOf } from './tyres';
 import type { CarRun, Career, Compound, DryCompound, DriveMode, PracticeState, RaceEntryResult, RaceEvent, RaceState, Regulations, TrackDef } from './types';
@@ -152,6 +153,7 @@ export function initRace(career: Career, round: number, init: RaceInit): RaceSta
     const setup = init.practice?.setup[d] ?? 0.5;
     const drv = 0.65 * r.pace + 0.2 * r.racecraft + 0.15 * r.consistency + (st.morale - 60) * 0.03;
     let pace = baseLap * (0.0013 * (100 - score) + 0.0007 * (100 - drv)) - baseLap * 0.0045 * setup - (eng - 60) * 0.004 + rng.normal(0, 0.22);
+    pace -= ownEngineEfficiencyGain(career, team); // eficiência do motor próprio
     if (team.id !== career.playerTeamId) pace += career.difficulty === 'facil' ? 0.15 : career.difficulty === 'dificil' ? -0.1 : 0;
     const tyreMult = clamp(1.25 - attrs.tyreCare / 400 - r.tyre / 400 - (init.practice?.tyreKnow[d] ?? 0.4) * 0.08, 0.7, 1.3);
     const player = team.id === career.playerTeamId;
@@ -159,7 +161,7 @@ export function initRace(career: Career, round: number, init: RaceInit): RaceSta
       d, t: team.id, grid: i + 1, cum: i * 0.22, lap: 0, lastLap: 0, bestLap: 9999, tyre: regs.dryCompounds[0], tyreAge: 0, usedCompounds: [],
       fuel: regs.fuelKg * (init.kind === 'sprint' ? init.laps / track.laps + 0.05 : 1), mode: 'normal', stops: 0, status: 'run',
       penalty: 0, damage: 0, pitRequest: null, plan: [], planTyres: [], auto: true, pace, inPitThisLap: false, posHistory: [i + 1],
-      k: { rel: attrs.reliability, cons: r.consistency, wet: r.wet, tyre: tyreMult, rc: r.racecraft, pit: pitEra + (100 - staffRating(career, team.id, 'pit')) * 0.015, player },
+      k: { rel: attrs.reliability, cons: r.consistency, wet: r.wet, tyre: tyreMult, rc: r.racecraft, pit: pitEra + (100 - staffRating(career, team.id, 'pit')) * 0.015, player, eng: ownEngineRisk(career, team, track.id) || undefined },
     };
   });
 
@@ -333,6 +335,16 @@ export function stepLap(career: Career, race: RaceState) {
       }
     } else if (rng.chance(pMech)) {
       retire(career, race, c, mechReason(career.year, rng), lap, rng, 'mech');
+    } else if (c.k.eng && !sc && rng.chance(c.k.eng * (c.mode === 'push' ? 1.25 : c.mode === 'save' ? 0.85 : 1))) {
+      // motor próprio nas primeiras temporadas: abandono ou perda de potência
+      const f = ownEngineFailure(rng, career.year);
+      logOwnEngineFailure(career, c.t, c.d, 'corrida', f.reason, f.dnf);
+      if (f.dnf) retire(career, race, c, f.reason, lap, rng, 'mech');
+      else {
+        c.damage = round1(c.damage + rng.range(0.3, 0.9));
+        pushEv(race, lap, 'radio', `${name(c.d)}: perda de potência no motor.`, c.k.player);
+        if (c.k.player) trigger(career, race, `${name(c.d)} está com perda de potência no motor.`);
+      }
     } else if (rng.chance(0.0006)) {
       const pen = career.year >= 2014 ? 5 : 0;
       if (pen) { c.penalty += pen; pushEv(race, lap, 'penalty', `${name(c.d)}: +5s por exceder os limites da pista.`, c.k.player); }
@@ -543,7 +555,7 @@ function retire(career: Career, race: RaceState, c: CarRun, reason: string, lap:
     } else pushEv(race, lap, 'flag', 'Bandeira amarela no setor.');
   }
   if (c.k.player) trigger(career, race, `${name(c.d)} abandonou a prova (${reason}).`);
-  if (kind === 'mech' && ENGINE_REASONS.includes(reason)) {
+  if (kind === 'mech' && (ENGINE_REASONS.includes(reason) || OWN_ENGINE_REASONS.includes(reason))) {
     const team = career.teams[c.t];
     team.engineUses[c.d] = (team.engineUses[c.d] ?? 1) + 1;
   }

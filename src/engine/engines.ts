@@ -7,6 +7,7 @@ import { LAST_YEAR, SEASONS } from '../data/seasons';
 import { engineSpec } from './car';
 import { commit, news, rngOf } from './career';
 import { Rng, clamp, round1 } from './rng';
+import { activeProject as engineProjectFor, ownEnginePlanned } from './powerunit';
 import type { Career, EngineContract, EngineContractOrigin, EngineSupplier, SeasonTeamDef, TeamState } from './types';
 
 /** Equipes que um fabricante consegue atender numa temporada (ou o número histórico, se maior). */
@@ -62,6 +63,7 @@ export function plannedSupplier(career: Career, teamId: string, year: number): E
   const k = contractFor(career, teamId, year);
   if (k) return k.supplier;
   if (year === career.year) return career.teams[teamId]?.engine ?? null;
+  if (ownEnginePlanned(career, teamId, year)) return 'proprio';
   return SEASONS[year]?.teams.find((t) => t.id === teamId)?.engine ?? null;
 }
 
@@ -118,10 +120,10 @@ export function nextFreeYear(career: Career, teamId: string): number {
   return y;
 }
 
-export type EngineDealStatus = 'disponivel' | 'renovacao' | 'sem-vagas' | 'indisponivel' | 'recusa' | 'fim-da-era';
+export type EngineDealStatus = 'disponivel' | 'renovacao' | 'sem-vagas' | 'indisponivel' | 'recusa' | 'fim-da-era' | 'motor-proprio';
 
 export const DEAL_LABEL: Record<EngineDealStatus, string> = {
-  disponivel: 'Disponível', renovacao: 'Renovação', 'sem-vagas': 'Sem vagas', indisponivel: 'Indisponível', recusa: 'Recusa negociar', 'fim-da-era': 'Encerrada',
+  disponivel: 'Disponível', renovacao: 'Renovação', 'sem-vagas': 'Sem vagas', indisponivel: 'Indisponível', recusa: 'Recusa negociar', 'fim-da-era': 'Encerrada', 'motor-proprio': 'Motor próprio',
 };
 
 export interface EngineQuote {
@@ -166,6 +168,12 @@ export function engineQuote(career: Career, teamId: string, s: EngineSupplier, y
     if (!supplierAvailable(s, y)) return fail('indisponivel', `${SUPPLIER_NAME[s]} não fornece motores em ${y}.`);
     const others = supplierClients(career, s, y).filter((id) => id !== teamId).length;
     if (others >= supplierCapacity(s, y)) return fail('sem-vagas', `${SUPPLIER_NAME[s]} já atende ${others} equipes em ${y}.`);
+  }
+  const own = engineProjectFor(career, teamId);
+  if (own && own.stage < 4 && endYear >= own.plannedDebut) {
+    return fail('motor-proprio', startYear >= own.plannedDebut
+      ? `O motor próprio estreia em ${own.plannedDebut}: não há temporada a contratar antes disso.`
+      : `O motor próprio estreia em ${own.plannedDebut}: o contrato externo pode ir no máximo até ${own.plannedDebut - 1}.`);
   }
   if (relation < 25) return fail('recusa', `A relação com a ${SUPPLIER_NAME[s]} está desgastada: o fabricante não quer negociar.`);
   const renewal = plannedSupplier(career, teamId, startYear - 1) === s;
@@ -236,7 +244,7 @@ export function ensureEngineContracts(career: Career) {
     if (contractFor(career, team.id, career.year)) continue;
     list.push({
       id: `hist-${career.year}-${team.id}`, teamId: team.id, supplier: team.engine, signedYear: career.year - 1, signedRound: 0,
-      startYear: career.year, years: 1, cost: team.works ? 0 : baseEngineCost(career.year), origin: 'historico',
+      startYear: career.year, years: 1, cost: team.works ? 0 : baseEngineCost(career.year), origin: team.engine === 'proprio' ? 'proprio' : 'historico',
     });
   }
 }
@@ -244,7 +252,7 @@ export function ensureEngineContracts(career: Career) {
 /** Definição da equipe para a temporada com o motor contratado (sem contrato, vale a história). */
 export function withContractedEngine(career: Career, def: SeasonTeamDef, year: number): SeasonTeamDef {
   const k = contractFor(career, def.id, year);
-  if (!k || k.supplier === def.engine) return def;
+  if (!k || k.supplier === def.engine || k.supplier === 'proprio') return def; // motor próprio: withOwnEngine
   return { ...def, engine: k.supplier, engineLabel: engineLabelFor(k.supplier, year), works: false, engineOverride: undefined };
 }
 
@@ -298,6 +306,7 @@ export function aiEngineTick(career: Career) {
     if (teamId === career.playerTeamId || !career.teams[teamId]) continue;
     if (!SEASONS[Y]?.teams.some((t) => t.id === teamId)) continue;
     if (contractFor(career, teamId, Y) || nextFreeYear(career, teamId) > Y) continue;
+    if (ownEnginePlanned(career, teamId, Y)) continue; // estreia do motor próprio
     if (!last && !rng.chance(0.3)) continue;
     const options = SUPPLIERS.filter((s) => engineQuote(career, teamId, s, 1).ok)
       .sort((a, b) => aiEngineScore(career, teamId, b, Y) - aiEngineScore(career, teamId, a, Y));

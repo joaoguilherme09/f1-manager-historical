@@ -10,6 +10,7 @@ import {
 } from './people';
 import { evaluateContract, noTerms, settleGoals } from './contracts';
 import { aiEngineTick, announceEngineChanges, engineCostFor, ensureEngineContracts, withContractedEngine } from './engines';
+import { aiOwnEngineTick, applyOwnEngineTeam, ownEngineRaceCost, ownEngineSeasonTransition, ownEngineTick, withOwnEngine } from './powerunit';
 import { makeCustomDriver, type CustomDriverInput } from './customDriver';
 import { Rng, clamp, round1 } from './rng';
 import { clearOldTalks, hasAgreedFee } from './transfer';
@@ -204,11 +205,12 @@ export function raceFinance(career: Career, team: TeamState) {
   const drv = [...drivers, ...(reserve ? [reserve] : [])].reduce((a, d) => a + career.drivers[d].salary, 0) / races;
   const engine = engineCostFor(career, team) / races;
   const upkeep = facilityUpkeep(team);
+  const ownEngine = ownEngineRaceCost(career, team); // P&D e manutenção do motor próprio
   const income = sponsors + prize + owner;
-  const expense = ops + staff + drv + engine + upkeep;
+  const expense = ops + staff + drv + engine + upkeep + ownEngine;
   return {
     income: round1(income), expense: round1(expense),
-    items: { sponsors: round1(sponsors), prize: round1(prize), owner: round1(owner), ops: round1(ops), staff: round1(staff), drivers: round1(drv), engine: round1(engine), upkeep: round1(upkeep) },
+    items: { sponsors: round1(sponsors), prize: round1(prize), owner: round1(owner), ops: round1(ops), staff: round1(staff), drivers: round1(drv), engine: round1(engine), upkeep: round1(upkeep), ownEngine: round1(ownEngine) },
     capCounted: ops + staff + upkeep,
   };
 }
@@ -284,6 +286,8 @@ export function finishEvent(career: Career, w: WeekendState, race: RaceEntryResu
   aiMarketTick(career);
   commit(career, rng);
   aiEngineTick(career);
+  ownEngineTick(career);
+  aiOwnEngineTick(career);
 }
 
 export function weatherLabel(w: number) {
@@ -375,12 +379,13 @@ export function startNextSeason(career: Career, newTeamId?: string) {
   if (newTeamId) career.playerTeamId = newTeamId;
   const pt = career.playerTeamId;
 
+  ownEngineSeasonTransition(career, Y); // etapas concluídas avançam; incompletas atrasam a estreia
   career.year = Y;
   const teams: Record<string, TeamState> = {};
   for (const t of def.teams) {
     const prev = oldTeams[t.id];
     // contratos de motor que começam em Y trocam o fornecedor; sem contrato vale a história
-    const team = buildTeam(withContractedEngine(career, t, Y), Y, rng, prev, prev ? prev.devGain - avgDev : 0);
+    const team = buildTeam(withOwnEngine(career, withContractedEngine(career, t, Y), Y), Y, rng, prev, prev ? prev.devGain - avgDev : 0);
     if (t.id === pt && prev) {
       // orçamento do jogador reage aos resultados
       const perf = clamp((prev.lastConstructorPos <= career.board.objective ? 1 : -1) * 0.05 + (career.board.objective - prev.lastConstructorPos) * 0.02, -0.12, 0.15);
@@ -522,6 +527,8 @@ export function startNextSeason(career: Career, newTeamId?: string) {
     else if (s.age < 40) s.rating = round1(Math.min(97, s.rating + rng.range(0, 2)));
   }
   aiStaffMarket(career, rng);
+  // confiabilidade do motor próprio depois das mudanças na equipe técnica
+  for (const team of Object.values(career.teams)) applyOwnEngineTeam(career, team, Y);
 
   career.calendar = def.calendar;
   career.round = 0;

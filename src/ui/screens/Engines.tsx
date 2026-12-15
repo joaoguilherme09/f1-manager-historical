@@ -8,11 +8,13 @@ import {
 import type { Career, EngineContract } from '../../engine/types';
 import { useGame } from '../../store/game';
 import { useCareer } from '../App';
+import OwnEngine from '../components/OwnEngine';
 import { Empty, PageTitle, Panel, Rating, Tabs, TeamDot, fmtM } from '../components/ui';
 
 const DEAL_CLASS: Record<EngineDealStatus, string> = {
   disponivel: 'bg-[#30d158]/15 text-[#30d158]', renovacao: 'bg-accent/15 text-accent-soft', 'sem-vagas': 'bg-[#ffd60a]/15 text-[#ffd60a]',
   indisponivel: 'bg-panel2 text-muted', recusa: 'bg-[#ff453a]/15 text-[#ff453a]', 'fim-da-era': 'bg-panel2 text-muted',
+  'motor-proprio': 'bg-[#bf5af2]/15 text-[#d4a5ff]',
 };
 
 const plural = (n: number) => `${n} temporada${n > 1 ? 's' : ''}`;
@@ -31,6 +33,7 @@ export default function Engines() {
   const c = useCareer();
   const mutate = useGame((s) => s.mutate), toast = useGame((s) => s.toast), askConfirm = useGame((s) => s.askConfirm);
   const [years, setYears] = useState<'1' | '2' | '3'>('2');
+  const [tab, setTab] = useState<'contratos' | 'proprio'>('contratos');
   const pt = c.playerTeamId;
   const team = c.teams[pt];
   const Y = c.year + 1;
@@ -63,7 +66,7 @@ export default function Engines() {
     ['Próximo fornecedor', Y > LAST_YEAR ? '— (fim da era histórica)' : next ? SUPPLIER_NAME[next.supplier] : `A definir · sem contrato, segue ${nextSupplier ? SUPPLIER_NAME[nextSupplier] : '—'} (histórico)`],
   ];
   if (next) {
-    rows.push(['Contrato assinado', next.origin === 'historico' ? 'Fornecimento histórico' : `${next.signedYear} (etapa ${next.signedRound + 1})`]);
+    rows.push(['Contrato assinado', next.origin === 'historico' ? 'Fornecimento histórico' : next.origin === 'proprio' ? 'Fabricação própria' : `${next.signedYear} (etapa ${next.signedRound + 1})`]);
     rows.push(['Início da vigência', String(next.startYear)]);
     rows.push(['Duração', `${plural(next.years)} (${period(next)})`]);
     rows.push(['Custo anual', fmtM(next.cost)]);
@@ -75,7 +78,9 @@ export default function Engines() {
 
   return (
     <div className="space-y-4">
-      <PageTitle title="Contratos de motores" sub={`Negociados durante a temporada ${c.year} · a vigência começa na temporada seguinte`} />
+      <PageTitle title="Motores" sub={`Contratos negociados em ${c.year} valem a partir da temporada seguinte · motor próprio leva no mínimo 3 temporadas`}
+        right={<Tabs value={tab} onChange={setTab} tabs={[{ id: 'contratos', label: 'Contratos' }, { id: 'proprio', label: 'Motor próprio' }]} />} />
+      {tab === 'proprio' ? <OwnEngine /> : <>
 
       <div className="grid xl:grid-cols-[380px_1fr] gap-4">
         <Panel title="Seu fornecimento">
@@ -127,7 +132,7 @@ export default function Engines() {
                   return (
                     <tr key={k.id}>
                       <td className="font-semibold">{SUPPLIER_NAME[k.supplier]}</td>
-                      <td>{k.origin === 'historico' ? <span className="text-muted">histórico</span> : k.signedYear}</td>
+                      <td>{k.origin === 'historico' ? <span className="text-muted">histórico</span> : k.origin === 'proprio' ? <span className="text-muted">fabricação própria</span> : k.signedYear}</td>
                       <td>{k.startYear}</td>
                       <td>{plural(k.years)}{k.rescindedAfter !== undefined && contractEnd(k) >= k.startYear ? ` (até ${contractEnd(k)})` : ''}</td>
                       <td className="num text-right">{k.cost.toFixed(1)}</td>
@@ -174,6 +179,7 @@ export default function Engines() {
           )}
         </Panel>
       </div>
+      </>}
     </div>
   );
 }

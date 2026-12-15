@@ -16,7 +16,8 @@ export type Difficulty = 'facil' | 'realista' | 'dificil';
 export type SimMode = 'hibrido' | 'rapido';
 export type FacilityId = 'windTunnel' | 'cfd' | 'simulator' | 'factory' | 'marketing';
 export type StaffRole = 'td' | 'aero' | 'design' | 'power' | 'engineer' | 'pit' | 'commercial';
-export type EngineSupplier = 'mercedes' | 'ferrari' | 'renault' | 'cosworth' | 'honda';
+/** 'proprio' = motor desenvolvido pela própria equipe (fabricante independente). */
+export type EngineSupplier = 'mercedes' | 'ferrari' | 'renault' | 'cosworth' | 'honda' | 'proprio';
 
 // ---------- Dados estáticos ----------
 export interface TrackDef {
@@ -197,7 +198,7 @@ export interface MarketEvent {
 }
 
 /** Origem do contrato de motor: herdado da história, fechado pelo jogador ou pela IA. */
-export type EngineContractOrigin = 'historico' | 'jogador' | 'ia';
+export type EngineContractOrigin = 'historico' | 'jogador' | 'ia' | 'proprio';
 
 /**
  * Contrato de fornecimento de motores. É assinado numa temporada (signedYear) e só passa a valer
@@ -219,6 +220,88 @@ export interface EngineContract {
   origin: EngineContractOrigin;
   /** Rescisão negociada: última temporada atendida (menor que startYear = cancelado antes de começar). */
   rescindedAfter?: number;
+}
+
+// ---------- Motor próprio ----------
+/** Prioridade da pesquisa durante o desenvolvimento do motor próprio. */
+export type OwnEngineFocus = 'potencia' | 'equilibrio' | 'confiabilidade' | 'eficiencia';
+/** Nível de investimento por temporada (afeta custo, ritmo e qualidade, nunca o prazo mínimo). */
+export type OwnEngineFunding = 'minimo' | 'padrao' | 'intenso';
+/** Áreas de atualização do motor após a estreia. */
+export type OwnEngineArea = 'potencia' | 'confiabilidade' | 'eficiencia' | 'consumo' | 'termica' | 'desgaste';
+/** Categorias de custo do projeto. */
+export type OwnEngineCost = 'pesquisa' | 'desenvolvimento' | 'fabricacao' | 'testes' | 'engenheiros' | 'manutencao' | 'correcoes' | 'atualizacoes';
+
+export interface OwnEngineLog {
+  year: number;
+  round: number;
+  kind: 'marco' | 'teste' | 'problema' | 'solucao' | 'falha' | 'atualizacao';
+  text: string;
+}
+
+export interface OwnEngineFailure {
+  year: number;
+  round: number;
+  driverId: string;
+  session: 'treino' | 'corrida';
+  /** Componente afetado / causa. */
+  reason: string;
+  /** true quando terminou em abandono. */
+  dnf: boolean;
+}
+
+export interface OwnEngineUpgrade {
+  area: OwnEngineArea;
+  remaining: number; // GPs até ficar pronta
+  total: number;
+  cost: number;
+  gain: number;
+}
+/**
+ * Projeto de motor próprio. Três etapas, uma por temporada completa (pesquisa, construção,
+ * homologação): a estreia é no mínimo startYear + 3 e o prazo nunca é encurtado.
+ */
+export interface OwnEngineProject {
+  id: string;
+  teamId: string;
+  name: string;
+  startYear: number;
+  startRound: number;
+  /** 1 pesquisa e concepção · 2 construção e engenharia · 3 testes e homologação · 4 concluído. */
+  stage: 1 | 2 | 3 | 4;
+  /** Progresso (0–100) da etapa atual. */
+  stageProgress: number;
+  /** Estreia prevista (muda se uma etapa atrasar). */
+  plannedDebut: number;
+  /** Temporada de estreia, definida na homologação. */
+  debutYear: number | null;
+  /** Tipo de motor exigido pelo regulamento da estreia prevista. */
+  engineType: 'V8' | 'V6H';
+  focus: OwnEngineFocus;
+  funding: OwnEngineFunding;
+  /** Pesquisa acumulada (0–100) em cada frente: são independentes entre si. */
+  research: { power: number; reliability: number; efficiency: number };
+  /** Atributos do motor (estimados durante o projeto, reais após a homologação). */
+  power: number;
+  /** Confiabilidade madura (sem a penalidade das primeiras temporadas). */
+  reliability: number;
+  efficiency: number;
+  thermal: number;
+  wear: number;
+  /** Experiência acumulada (0–100): corridas, testes e falhas analisadas. */
+  experience: number;
+  invested: number;
+  costs: Partial<Record<OwnEngineCost, number>>;
+  seasonCosts: Record<number, number>;
+  /** Problemas identificados ainda sem solução. */
+  issues: string[];
+  log: OwnEngineLog[];
+  failures: OwnEngineFailure[];
+  upgrades: OwnEngineUpgrade[];
+  /** Atualizações concluídas por área. */
+  done: Partial<Record<OwnEngineArea, number>>;
+  /** Temporada em que o projeto foi abandonado. */
+  abandoned?: number;
 }
 
 export interface StaffMember {
@@ -268,6 +351,8 @@ export interface TeamState {
   enginePenaltyPending: Record<string, number>;
   ledger: { round: number; income: number; expense: number; balance: number }[];
   lastConstructorPos: number;
+  /** Confiabilidade efetiva do motor próprio na temporada (substitui a do fabricante). */
+  engineRel?: number;
 }
 
 export interface RaceEntryResult {
@@ -383,7 +468,7 @@ export interface CarRun {
   inPitThisLap: boolean;
   retiredLap?: number;
   posHistory: number[];
-  k: { rel: number; cons: number; wet: number; tyre: number; rc: number; pit: number; player: boolean };
+  k: { rel: number; cons: number; wet: number; tyre: number; rc: number; pit: number; player: boolean; eng?: number };
   warned?: string[];
 }
 
@@ -508,5 +593,7 @@ export interface Career {
   market?: { year: number; moves: number; bids: number; renewals: number; teams: string[] };
   /** Contratos de motores (vigentes, futuros e encerrados). Ausente em saves antigos. */
   engineContracts?: EngineContract[];
+  /** Projetos de motor próprio (jogador e IA). Ausente em saves antigos. */
+  engineProjects?: OwnEngineProject[];
   stats: { races: number; wins: number; podiums: number; poles: number; titles: number; cTitles: number };
 }

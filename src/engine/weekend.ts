@@ -2,6 +2,7 @@ import { getRegs } from '../data/regulations';
 import { getTrack } from '../data/tracks';
 import { computeAttrs, staffRating, trackScore } from './car';
 import { ratingsOf, teamDrivers } from './people';
+import { ownEnginePracticeIssues } from './powerunit';
 import { tyreModel } from './race';
 import { Rng, clamp, round2 } from './rng';
 import { eventRegs, nearestAllowed } from './tyres';
@@ -74,6 +75,7 @@ export function runPractice(career: Career, w: WeekendState, rng: Rng) {
     w.practice.tyreKnow[d] = clamp((prog === 'longrun' ? 0.55 : 0.2) + bonus + roll(), 0, 1);
     w.practice.qualiPrep[d] = clamp((prog === 'quali' ? 0.55 : 0.2) + bonus + roll(), 0, 1);
   }
+  ownEnginePracticeIssues(career, w, drivers, rng); // quebras do motor próprio nos treinos
   const wet = sessionWet(w.forecast[0].rainChance, new Rng(w.weatherSeed));
   w.practice.times = drivers.map((d) => ({
     d, time: singleLap(career, d, { tyre: wet > 0.2 ? 'I' : 'S', wet, evo: 0, setup: w.practice.setup[d], prep: w.practice.qualiPrep[d] * 0.6, risk: 'normal' }, rng) + rng.range(0.1, 0.8),

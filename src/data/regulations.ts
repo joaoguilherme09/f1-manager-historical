@@ -77,7 +77,7 @@ export const ENGINES: Record<number, Partial<Record<EngineSupplier, [number, num
 };
 
 export const SUPPLIER_NAME: Record<EngineSupplier, string> = {
-  mercedes: 'Mercedes', ferrari: 'Ferrari', renault: 'Renault', cosworth: 'Cosworth', honda: 'Honda',
+  mercedes: 'Mercedes', ferrari: 'Ferrari', renault: 'Renault', cosworth: 'Cosworth', honda: 'Honda', proprio: 'Motor próprio',
 };
 
 export function eraName(year: number) {
