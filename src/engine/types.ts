@@ -257,6 +257,53 @@ export interface OwnEngineUpgrade {
   cost: number;
   gain: number;
 }
+/**
+ * Projeto de motor próprio. Três etapas, uma por temporada completa (pesquisa, construção,
+ * homologação): a estreia é no mínimo startYear + 3 e o prazo nunca é encurtado.
+ */
+export interface OwnEngineProject {
+  id: string;
+  teamId: string;
+  name: string;
+  startYear: number;
+  startRound: number;
+  /** 1 pesquisa e concepção · 2 construção e engenharia · 3 testes e homologação · 4 concluído. */
+  stage: 1 | 2 | 3 | 4;
+  /** Progresso (0–100) da etapa atual. */
+  stageProgress: number;
+  /** Estreia prevista (muda se uma etapa atrasar). */
+  plannedDebut: number;
+  /** Temporada de estreia, definida na homologação. */
+  debutYear: number | null;
+  /** Tipo de motor exigido pelo regulamento da estreia prevista. */
+  engineType: 'V8' | 'V6H';
+  focus: OwnEngineFocus;
+  funding: OwnEngineFunding;
+  /** Pesquisa acumulada (0–100) em cada frente: são independentes entre si. */
+  research: { power: number; reliability: number; efficiency: number };
+  /** Atributos do motor (estimados durante o projeto, reais após a homologação). */
+  power: number;
+  /** Confiabilidade madura (sem a penalidade das primeiras temporadas). */
+  reliability: number;
+  efficiency: number;
+  thermal: number;
+  wear: number;
+  /** Experiência acumulada (0–100): corridas, testes e falhas analisadas. */
+  experience: number;
+  invested: number;
+  costs: Partial<Record<OwnEngineCost, number>>;
+  seasonCosts: Record<number, number>;
+  /** Problemas identificados ainda sem solução. */
+  issues: string[];
+  log: OwnEngineLog[];
+  failures: OwnEngineFailure[];
+  upgrades: OwnEngineUpgrade[];
+  /** Atualizações concluídas por área. */
+  done: Partial<Record<OwnEngineArea, number>>;
+  /** Temporada em que o projeto foi abandonado. */
+  abandoned?: number;
+}
+
 export interface StaffMember {
   id: string;
   name: string;
@@ -544,5 +591,7 @@ export interface Career {
   market?: { year: number; moves: number; bids: number; renewals: number; teams: string[] };
   /** Contratos de motores (vigentes, futuros e encerrados). Ausente em saves antigos. */
   engineContracts?: EngineContract[];
+  /** Projetos de motor próprio (jogador e IA). Ausente em saves antigos. */
+  engineProjects?: OwnEngineProject[];
   stats: { races: number; wins: number; podiums: number; poles: number; titles: number; cTitles: number };
 }
