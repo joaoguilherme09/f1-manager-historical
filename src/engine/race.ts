@@ -555,7 +555,7 @@ function retire(career: Career, race: RaceState, c: CarRun, reason: string, lap:
     } else pushEv(race, lap, 'flag', 'Bandeira amarela no setor.');
   }
   if (c.k.player) trigger(career, race, `${name(c.d)} abandonou a prova (${reason}).`);
-  if (kind === 'mech' && ENGINE_REASONS.includes(reason)) {
+  if (kind === 'mech' && (ENGINE_REASONS.includes(reason) || OWN_ENGINE_REASONS.includes(reason))) {
     const team = career.teams[c.t];
     team.engineUses[c.d] = (team.engineUses[c.d] ?? 1) + 1;
   }
