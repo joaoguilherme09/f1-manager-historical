@@ -440,3 +440,15 @@ function serviceRace(career: Career, p: OwnEngineProject, team: TeamState) {
     if (u.remaining <= 0) { p.upgrades = p.upgrades.filter((x) => x !== u); applyUpgrade(career, p, u.area, u.gain); }
   }
 }
+
+/** Avança todos os projetos após um GP (os custos por GP são cobrados em raceFinance). */
+export function ownEngineTick(career: Career) {
+  const rng = rngOf(career);
+  for (const p of engineProjects(career)) {
+    const team = career.teams[p.teamId];
+    if (p.abandoned !== undefined || !team) continue;
+    if (p.stage < 4) developRace(career, p, team, rng);
+    else serviceRace(career, p, team);
+  }
+  commit(career, rng);
+}
