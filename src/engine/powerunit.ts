@@ -475,6 +475,14 @@ function homologate(career: Career, p: OwnEngineProject, debut: number, rng: Rng
  */
 function closeStage(career: Career, p: OwnEngineProject, nextYear: number, rng: Rng) {
   if (p.stage === 4) {
+    const next = getRegs(dataYear(nextYear)).engineType;
+    if (p.debutYear !== null && next !== p.engineType) {
+      // novo regulamento: a unidade é refeita a partir da experiência acumulada
+      p.power = round1(clamp(eraTopPower(nextYear) - (eraTopPower(career.year) - p.power) - 3, 66, eraTopPower(nextYear) + 1));
+      p.reliability = round1(Math.max(55, p.reliability - 4));
+      p.engineType = next;
+      logEvent(career, p, 'marco', `Unidade adaptada ao novo regulamento (${next === 'V8' ? 'V8' : 'V6 turbo híbrido'}) para ${nextYear}.`);
+    }
     if (p.funding === 'minimo') { p.reliability = round1(Math.max(55, p.reliability - 1.5)); logEvent(career, p, 'problema', 'Manutenção mínima: a confiabilidade de projeto caiu.'); }
     p.experience = round1(Math.min(100, p.experience + 3));
     return;
