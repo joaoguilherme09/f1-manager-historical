@@ -468,3 +468,35 @@ function homologate(career: Career, p: OwnEngineProject, debut: number, rng: Rng
   logEvent(career, p, 'marco', `Motor homologado para ${debut}: potência ${p.power.toFixed(1)}, confiabilidade de projeto ${p.reliability.toFixed(1)}${p.issues.length ? ` (${p.issues.length} problema(s) sem solução)` : ''}.`);
   news(career, 'engine', `${team?.name ?? p.teamId} conclui o motor próprio ${p.name}: estreia em ${debut}. As duas primeiras temporadas devem ser de baixa confiabilidade.`);
 }
+
+/**
+ * Virada de temporada de um projeto: etapa concluída avança (uma por temporada, no máximo);
+ * etapa incompleta atrasa a estreia em um ano. Mudança de regulamento de motor custa pesquisa.
+ */
+function closeStage(career: Career, p: OwnEngineProject, nextYear: number, rng: Rng) {
+  if (p.stage === 4) {
+    if (p.funding === 'minimo') { p.reliability = round1(Math.max(55, p.reliability - 1.5)); logEvent(career, p, 'problema', 'Manutenção mínima: a confiabilidade de projeto caiu.'); }
+    p.experience = round1(Math.min(100, p.experience + 3));
+    return;
+  }
+  const team = career.teams[p.teamId];
+  const completed = p.stageProgress >= 99.5;
+  if (completed) {
+    p.stage = (p.stage + 1) as 2 | 3 | 4;
+    p.stageProgress = 0;
+    if (p.stage < 4) logEvent(career, p, 'marco', `Etapa concluída. Início da etapa ${p.stage}: ${STAGE_NAME[p.stage].toLowerCase()}.`);
+  } else {
+    p.plannedDebut += 1;
+    logEvent(career, p, 'problema', `Etapa ${p.stage} não concluída (${p.stageProgress.toFixed(0)}%): estreia adiada para ${p.plannedDebut}.`);
+    news(career, 'engine', `${team?.name ?? p.teamId}: atraso no motor ${p.name}, estreia adiada para ${p.plannedDebut}.`);
+  }
+  const type = getRegs(dataYear(p.plannedDebut)).engineType;
+  if (type !== p.engineType) {
+    p.research.power = round1(p.research.power * 0.6);
+    p.research.efficiency = round1(p.research.efficiency * 0.7);
+    logEvent(career, p, 'problema', `Novo regulamento de motores (${type === 'V8' ? 'V8' : 'V6 turbo híbrido'}) para ${p.plannedDebut}: parte da pesquisa foi perdida.`);
+    p.engineType = type;
+  }
+  if (p.stage === 4) homologate(career, p, nextYear, rng);
+  else refreshEstimate(p);
+}
