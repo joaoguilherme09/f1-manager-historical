@@ -135,3 +135,47 @@ function logEvent(career: Career, p: OwnEngineProject, kind: OwnEngineLog['kind'
   p.log.unshift({ year: career.year, round: career.round, kind, text });
   if (p.log.length > 150) p.log.length = 150;
 }
+
+export interface OwnEnginePreview {
+  initial: number;
+  seasonCost: Record<OwnEngineFunding, number>;
+  maintenance: number;
+  startYear: number;
+  plannedDebut: number;
+  engineType: 'V8' | 'V6H';
+  power: [number, number];
+  reliability: [number, number];
+  staff: { rating: number; required: number; ok: boolean };
+  factory: { level: number; required: number; ok: boolean };
+  contractWarning: string | null;
+  problems: string[];
+  ok: boolean;
+}
+
+/** O que a equipe vê antes de confirmar o investimento. */
+export function ownEnginePreview(career: Career, teamId: string): OwnEnginePreview {
+  const team = career.teams[teamId];
+  const plannedDebut = career.year + MIN_DEV_SEASONS;
+  const costs = ownEngineCosts(plannedDebut);
+  const top = eraTopPower(plannedDebut);
+  const staff = staffRating(career, teamId, 'power');
+  const problems: string[] = [];
+  if (team.works && team.engine !== 'proprio') problems.push('A equipe já é fabricante: usa o motor da própria fábrica.');
+  if (activeProject(career, teamId)) problems.push('A equipe já tem um projeto de motor próprio.');
+  if (plannedDebut > LAST_YEAR) problems.push(`Sem tempo para estrear na era histórica: o motor só ficaria pronto em ${plannedDebut}.`);
+  if (career.phase !== 'season' || career.round >= career.calendar.length) problems.push('Inicie o projeto durante a temporada, com GPs a disputar.');
+  if (team.facilities.factory < MIN_FACTORY) problems.push(`Estrutura insuficiente: a Fábrica precisa do nível ${MIN_FACTORY} (atual ${team.facilities.factory}).`);
+  if (team.balance < costs.initial) problems.push(`Saldo insuficiente para o investimento inicial (US$ ${costs.initial} mi).`);
+  const ext = engineContracts(career).find((k) => k.teamId === teamId && k.supplier !== 'proprio' && contractEnd(k) >= plannedDebut && contractEnd(k) >= k.startYear);
+  return {
+    initial: costs.initial,
+    seasonCost: { minimo: round1(costs.season * FUND.minimo.cost), padrao: costs.season, intenso: round1(costs.season * FUND.intenso.cost) },
+    maintenance: costs.maintenance,
+    startYear: career.year, plannedDebut, engineType: getRegs(dataYear(plannedDebut)).engineType,
+    power: [round1(top - 9), round1(top + 1)], reliability: [76, 93],
+    staff: { rating: round1(staff), required: MIN_POWER_STAFF, ok: staff >= MIN_POWER_STAFF },
+    factory: { level: team.facilities.factory, required: MIN_FACTORY, ok: team.facilities.factory >= MIN_FACTORY },
+    contractWarning: ext ? `O contrato com a ${SUPPLIER_NAME[ext.supplier]} vai até ${contractEnd(ext)}: rescinda-o ou o motor próprio só estreará em ${contractEnd(ext) + 1}.` : null,
+    problems, ok: problems.length === 0,
+  };
+}
