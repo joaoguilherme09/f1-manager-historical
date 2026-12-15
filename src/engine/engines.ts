@@ -244,7 +244,7 @@ export function ensureEngineContracts(career: Career) {
     if (contractFor(career, team.id, career.year)) continue;
     list.push({
       id: `hist-${career.year}-${team.id}`, teamId: team.id, supplier: team.engine, signedYear: career.year - 1, signedRound: 0,
-      startYear: career.year, years: 1, cost: team.works ? 0 : baseEngineCost(career.year), origin: 'historico',
+      startYear: career.year, years: 1, cost: team.works ? 0 : baseEngineCost(career.year), origin: team.engine === 'proprio' ? 'proprio' : 'historico',
     });
   }
 }
