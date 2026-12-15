@@ -301,3 +301,10 @@ function developRace(career: Career, p: OwnEngineProject, team: TeamState, rng: 
   testEvent(career, p, rng);
   refreshEstimate(p);
 }
+
+/** Atenuação (0–0,35) que investimento, experiência, atualizações e engenheiros dão à fase inicial. */
+function earlyMitigation(career: Career, p: OwnEngineProject): number {
+  const staff = staffRating(career, p.teamId, 'power');
+  const fund = p.funding === 'intenso' ? 0.08 : p.funding === 'minimo' ? -0.05 : 0;
+  return clamp((p.experience / 100) * 0.15 + (p.done.confiabilidade ?? 0) * 0.04 + fund + (staff - 60) / 300, 0, 0.35);
+}
