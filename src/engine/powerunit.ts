@@ -119,3 +119,8 @@ export function estimateFromResearch(research: OwnEngineProject['research'], yea
     wear: round1(clamp(45 + research.reliability * 0.35 + research.power * 0.05, 30, 98)),
   };
 }
+
+/** Atualiza as estimativas do projeto em desenvolvimento. */
+function refreshEstimate(p: OwnEngineProject) {
+  Object.assign(p, estimateFromResearch(p.research, p.plannedDebut));
+}
