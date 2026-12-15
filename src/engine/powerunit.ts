@@ -308,3 +308,13 @@ function earlyMitigation(career: Career, p: OwnEngineProject): number {
   const fund = p.funding === 'intenso' ? 0.08 : p.funding === 'minimo' ? -0.05 : 0;
   return clamp((p.experience / 100) * 0.15 + (p.done.confiabilidade ?? 0) * 0.04 + fund + (staff - 60) / 300, 0, 0.35);
 }
+
+/** Penalidade de confiabilidade conforme a temporada de uso (0 = estreia). Nas duas primeiras é inevitável. */
+export function ownEnginePenalty(career: Career, p: OwnEngineProject, year: number): number {
+  if (p.debutYear === null) return 0;
+  const u = year - p.debutYear;
+  const mitig = earlyMitigation(career, p);
+  if (u <= 0) return round1(24 * (1 - mitig));
+  if (u === 1) return round1(15 * (1 - mitig));
+  return round1(Math.max(0, 8 - (u - 2) * 3) * (1 - p.experience / 150));
+}
