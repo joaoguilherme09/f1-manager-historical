@@ -430,3 +430,13 @@ function applyUpgrade(career: Career, p: OwnEngineProject, area: OwnEngineArea, 
   logEvent(career, p, 'atualizacao', `Atualização concluída: ${AREA_LABEL[area].toLowerCase()}.`);
   if (p.teamId === career.playerTeamId) news(career, 'good', `${p.name}: atualização concluída (${AREA_LABEL[area].toLowerCase()}).`);
 }
+
+/** Um GP com o motor homologado: manutenção, atualizações em produção e experiência de pista. */
+function serviceRace(career: Career, p: OwnEngineProject, team: TeamState) {
+  spend(career, p, ownEngineRaceCost(career, team), { manutencao: 0.7, correcoes: 0.3 });
+  if (team.engine === 'proprio') p.experience = round1(Math.min(100, p.experience + 0.4));
+  for (const u of [...p.upgrades]) {
+    u.remaining -= 1;
+    if (u.remaining <= 0) { p.upgrades = p.upgrades.filter((x) => x !== u); applyUpgrade(career, p, u.area, u.gain); }
+  }
+}
