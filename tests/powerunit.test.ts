@@ -74,14 +74,15 @@ const raceDnfs = (p: OwnEngineProject, y: number) => p.failures.filter((f) => f.
 
   // estreia: baixa confiabilidade e abandonos regulares
   const pen13 = ownEnginePenalty(c, p, 2013);
-  assert(pen13 >= 24 * 0.65 && c.teams[PT].engineRel! <= p.reliability - pen13 + 0.1, `penalidade na estreia (${pen13})`);
+  assert(pen13 >= 24 * 0.65 && Math.abs(c.teams[PT].engineRel! - ownEngineEffectiveRel(c, p)) < 0.15, `penalidade na estreia (${pen13}; ${c.teams[PT].engineRel} x ${ownEngineEffectiveRel(c, p)})`);
   assert(ownEngineRisk(c, c.teams[PT], 'monza') > 0, 'risco extra de falha em corrida');
   assert(startOwnEngineUpgrade(c, PT, 'confiabilidade').ok, 'atualização de confiabilidade iniciada');
   seasonRuns(c);
   const races = c.results.length;
   const dnf13 = raceDnfs(p, 2013);
   const others = c.results.reduce((a, ev) => a + ev.race.filter((x) => x.t !== PT && x.status === 'DNF' && ENGINE_REASONS.includes(x.reason ?? '')).length, 0) / ((c.teamOrder.length - 1) * 2);
-  assert(dnf13 >= 4 && dnf13 < races * 2 * 0.7, `2013: abandonos regulares, mas não em todas as corridas (${dnf13} em ${races} GPs)`);
+  const events13 = p.failures.filter((f) => f.year === 2013 && f.session === 'corrida').length;
+  assert(dnf13 >= 2 && events13 >= 5 && dnf13 < races * 2 * 0.7, `2013: falhas e abandonos regulares, mas não em todas as corridas (${events13} falhas, ${dnf13} abandonos em ${races} GPs)`);
   assert(dnf13 / 2 > others * 2, `muito mais quebras que os fabricantes estabelecidos (${dnf13 / 2} x ${others.toFixed(2)} por carro)`);
   assert(p.failures.some((f) => f.session === 'treino'), 'quebras nos treinos');
   assert((p.done.confiabilidade ?? 0) >= 1 && ownEnginePenalty(c, p, 2013) >= 24 * 0.65, 'atualização não elimina a penalidade inicial');
@@ -93,7 +94,7 @@ const raceDnfs = (p: OwnEngineProject, y: number) => p.failures.filter((f) => f.
   const pen15 = ownEnginePenalty(c, p, 2015);
   assert(pen15 <= 8 && ownEngineEffectiveRel(c, p) > ownEngineEffectiveRel(c, p, 2013), `2015: confiabilidade evolui (${pen15})`);
   const rep = ownEngineReport(c, p);
-  assert(rep.length === 3 && rep[0].dnfs >= 4 && rep[0].year === 2013, 'relatório por temporada de uso');
+  assert(rep.length === 3 && rep[0].dnfs === dnf13 && rep[0].race === events13 && rep[0].year === 2013, 'relatório por temporada de uso');
 }
 
 // ---------- orçamento reduzido: atraso; nunca sem fornecedor ----------
