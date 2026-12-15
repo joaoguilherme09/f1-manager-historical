@@ -107,3 +107,15 @@ export function ownEngineCosts(year: number) {
   const v8 = getRegs(dataYear(year)).engineType === 'V8';
   return v8 ? { initial: 35, season: 55, maintenance: 12 } : { initial: 50, season: 80, maintenance: 18 };
 }
+
+/** Atributos que a pesquisa acumulada produz. Potência e confiabilidade vêm de frentes independentes. */
+export function estimateFromResearch(research: OwnEngineProject['research'], year: number) {
+  const top = eraTopPower(year);
+  return {
+    power: round1(clamp(top - 15 + research.power * 0.17, 66, top + 1)),
+    reliability: round1(clamp(66 + research.reliability * 0.27, 55, 95)),
+    efficiency: round1(clamp(45 + research.efficiency * 0.5, 30, 98)),
+    thermal: round1(clamp(45 + research.reliability * 0.3 + research.efficiency * 0.15, 30, 98)),
+    wear: round1(clamp(45 + research.reliability * 0.35 + research.power * 0.05, 30, 98)),
+  };
+}
