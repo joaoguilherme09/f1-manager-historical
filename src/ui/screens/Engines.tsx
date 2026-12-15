@@ -8,6 +8,7 @@ import {
 import type { Career, EngineContract } from '../../engine/types';
 import { useGame } from '../../store/game';
 import { useCareer } from '../App';
+import OwnEngine from '../components/OwnEngine';
 import { Empty, PageTitle, Panel, Rating, Tabs, TeamDot, fmtM } from '../components/ui';
 
 const DEAL_CLASS: Record<EngineDealStatus, string> = {
@@ -32,6 +33,7 @@ export default function Engines() {
   const c = useCareer();
   const mutate = useGame((s) => s.mutate), toast = useGame((s) => s.toast), askConfirm = useGame((s) => s.askConfirm);
   const [years, setYears] = useState<'1' | '2' | '3'>('2');
+  const [tab, setTab] = useState<'contratos' | 'proprio'>('contratos');
   const pt = c.playerTeamId;
   const team = c.teams[pt];
   const Y = c.year + 1;
@@ -76,7 +78,9 @@ export default function Engines() {
 
   return (
     <div className="space-y-4">
-      <PageTitle title="Contratos de motores" sub={`Negociados durante a temporada ${c.year} · a vigência começa na temporada seguinte`} />
+      <PageTitle title="Motores" sub={`Contratos negociados em ${c.year} valem a partir da temporada seguinte · motor próprio leva no mínimo 3 temporadas`}
+        right={<Tabs value={tab} onChange={setTab} tabs={[{ id: 'contratos', label: 'Contratos' }, { id: 'proprio', label: 'Motor próprio' }]} />} />
+      {tab === 'proprio' ? <OwnEngine /> : <>
 
       <div className="grid xl:grid-cols-[380px_1fr] gap-4">
         <Panel title="Seu fornecimento">
@@ -175,6 +179,7 @@ export default function Engines() {
           )}
         </Panel>
       </div>
+      </>}
     </div>
   );
 }
