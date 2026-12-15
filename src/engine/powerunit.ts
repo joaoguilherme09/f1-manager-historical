@@ -101,3 +101,9 @@ export function ownEnginePlanned(career: Career, teamId: string, year: number): 
 export function eraTopPower(year: number): number {
   return Math.max(...Object.values(ENGINES[dataYear(year)] ?? {}).map((v) => v![0]), 85);
 }
+
+/** Custos de referência (M US$): investimento inicial, desenvolvimento por temporada e manutenção. */
+export function ownEngineCosts(year: number) {
+  const v8 = getRegs(dataYear(year)).engineType === 'V8';
+  return v8 ? { initial: 35, season: 55, maintenance: 12 } : { initial: 50, season: 80, maintenance: 18 };
+}
