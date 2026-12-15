@@ -361,3 +361,23 @@ export function logOwnEngineFailure(career: Career, teamId: string, driverId: st
   p.experience = round1(clamp(p.experience + (dnf ? 1.2 : 0.6), 0, 100)); // cada falha analisada ensina
   logEvent(career, p, 'falha', `${session === 'treino' ? 'Treino' : 'Corrida'}: ${reason.toLowerCase()}${dnf ? ' (abandono)' : ''}.`);
 }
+
+/**
+ * Quebras nos treinos livres: o piloto perde tempo de pista (acerto e leitura de pneus piores) e,
+ * às vezes, a unidade precisa ser trocada (conta para as punições de motor).
+ */
+export function ownEnginePracticeIssues(career: Career, w: WeekendState, drivers: string[], rng: Rng) {
+  const track = career.calendar[w.round]?.track ?? '';
+  for (const d of drivers) {
+    const team = career.teams[career.drivers[d].teamId!];
+    const risk = ownEngineRisk(career, team, track);
+    if (!risk || !rng.chance(Math.min(0.45, risk * 35))) continue;
+    const { reason } = ownEngineFailure(rng, career.year);
+    w.practice.setup[d] = clamp((w.practice.setup[d] ?? 0.5) - 0.15, 0, 1);
+    w.practice.tyreKnow[d] = clamp((w.practice.tyreKnow[d] ?? 0.4) - 0.15, 0, 1);
+    const swap = rng.chance(0.4);
+    if (swap) team.engineUses[d] = (team.engineUses[d] ?? 1) + 1;
+    logOwnEngineFailure(career, team.id, d, 'treino', reason, false);
+    if (team.id === career.playerTeamId) news(career, 'bad', `Treino livre: quebra no motor próprio de ${d} (${reason.toLowerCase()})${swap ? '; unidade substituída' : ''}.`);
+  }
+}
