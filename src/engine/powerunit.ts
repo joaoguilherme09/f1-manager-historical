@@ -1,0 +1,81 @@
+// ===== Motor próprio: a equipe vira fabricante independente de unidades de potência =====
+// O projeto passa por três etapas, uma por temporada completa (pesquisa e concepção, construção e
+// engenharia, testes e homologação). A estreia é no mínimo três temporadas depois do início e o prazo
+// nunca é encurtado por dinheiro. Nas duas primeiras temporadas de uso a confiabilidade é reduzida e o
+// motor quebra com frequência (em treinos e corridas); investimento e experiência atenuam, sem eliminar.
+import { ENGINES, SUPPLIER_NAME, getRegs } from '../data/regulations';
+import { LAST_YEAR, SEASONS } from '../data/seasons';
+import { getTrack } from '../data/tracks';
+import { staffRating } from './car';
+import { commit, news, rngOf } from './career';
+import { contractEnd, contractFor, engineContracts } from './engines';
+import { Rng, clamp, round1 } from './rng';
+import type {
+  Career, OwnEngineArea, OwnEngineCost, OwnEngineFocus, OwnEngineFunding, OwnEngineLog, OwnEngineProject, SeasonTeamDef, TeamState, WeekendState,
+} from './types';
+
+/** Temporadas completas mínimas de desenvolvimento (uma por etapa). */
+export const MIN_DEV_SEASONS = 3;
+/** Nível mínimo da Fábrica para iniciar o projeto. */
+export const MIN_FACTORY = 3;
+/** Nota recomendada do chefe de motores (abaixo disso o projeto rende menos e atrasa mais). */
+export const MIN_POWER_STAFF = 60;
+
+export const STAGE_NAME: Record<1 | 2 | 3 | 4, string> = {
+  1: 'Pesquisa e concepção', 2: 'Construção e engenharia', 3: 'Testes e homologação', 4: 'Concluído',
+};
+export const STAGE_TASKS: Record<1 | 2 | 3, string[]> = {
+  1: ['Definição da arquitetura do motor', 'Primeiros componentes', 'Contratação de especialistas', 'Pesquisa de desempenho e eficiência'],
+  2: ['Componentes internos', 'Integração dos sistemas', 'Testes de bancada', 'Identificação de falhas', 'Ganhos de potência e eficiência'],
+  3: ['Testes de resistência', 'Avaliação de temperatura', 'Testes de desempenho', 'Correção de problemas', 'Preparação para a estreia'],
+};
+export const FOCUS_LABEL: Record<OwnEngineFocus, string> = {
+  potencia: 'Potência máxima', equilibrio: 'Equilibrado', confiabilidade: 'Confiabilidade', eficiencia: 'Eficiência',
+};
+export const FUNDING_LABEL: Record<OwnEngineFunding, string> = { minimo: 'Mínimo', padrao: 'Padrão', intenso: 'Intenso' };
+export const AREA_LABEL: Record<OwnEngineArea, string> = {
+  potencia: 'Aumentar potência', confiabilidade: 'Melhorar confiabilidade', eficiencia: 'Melhorar eficiência',
+  consumo: 'Reduzir consumo', termica: 'Resistência térmica', desgaste: 'Reduzir desgaste',
+};
+export const COST_LABEL: Record<OwnEngineCost, string> = {
+  pesquisa: 'Pesquisa', desenvolvimento: 'Desenvolvimento', fabricacao: 'Fabricação', testes: 'Testes', engenheiros: 'Contratação de engenheiros',
+  manutencao: 'Manutenção', correcoes: 'Correção de falhas', atualizacoes: 'Atualização de componentes',
+};
+
+/** Efeito do investimento: custo, ritmo da etapa e qualidade da pesquisa. */
+const FUND: Record<OwnEngineFunding, { cost: number; pace: number; quality: number; maint: number }> = {
+  minimo: { cost: 0.6, pace: 0.78, quality: 0.75, maint: 0.6 },
+  padrao: { cost: 1, pace: 1, quality: 1, maint: 1 },
+  intenso: { cost: 1.7, pace: 1.12, quality: 1.3, maint: 1.5 },
+};
+/** Peso de cada frente de pesquisa conforme o foco escolhido (frentes independentes). */
+const FOCUS: Record<OwnEngineFocus, { power: number; reliability: number; efficiency: number }> = {
+  potencia: { power: 1.4, reliability: 0.7, efficiency: 0.8 },
+  equilibrio: { power: 1, reliability: 1, efficiency: 1 },
+  confiabilidade: { power: 0.75, reliability: 1.4, efficiency: 0.9 },
+  eficiencia: { power: 0.85, reliability: 1, efficiency: 1.5 },
+};
+/** O que cada etapa pesquisa. */
+const STAGE_MIX: Record<1 | 2 | 3, { power: number; reliability: number; efficiency: number }> = {
+  1: { power: 1, reliability: 0.4, efficiency: 1 },
+  2: { power: 1.1, reliability: 0.9, efficiency: 0.7 },
+  3: { power: 0.5, reliability: 1.4, efficiency: 0.6 },
+};
+/** Para onde vai o dinheiro de cada etapa. */
+const STAGE_COSTS: Record<1 | 2 | 3, Partial<Record<OwnEngineCost, number>>> = {
+  1: { pesquisa: 0.45, engenheiros: 0.35, desenvolvimento: 0.2 },
+  2: { desenvolvimento: 0.4, fabricacao: 0.3, testes: 0.2, engenheiros: 0.1 },
+  3: { testes: 0.45, correcoes: 0.3, fabricacao: 0.15, engenheiros: 0.1 },
+};
+/** Circuitos quentes: mais exigência térmica. */
+const HOT_TRACKS = new Set(['bahrain', 'bahrain_end', 'sakhir_outer', 'sepang', 'marina_bay', 'yas_marina', 'hungaroring', 'losail', 'jeddah', 'buddh', 'hermanos_rodriguez', 'baku', 'interlagos']);
+/** Motivos de abandono do motor próprio (contam como troca de unidade). */
+export const OWN_ENGINE_REASONS = ['Superaquecimento do motor', 'Falha de componente do motor', 'Problema interno no motor', 'Falha de pressão de óleo', 'Falha no MGU-K'];
+
+const dataYear = (year: number) => Math.min(year, LAST_YEAR);
+
+/** Projetos de motor próprio da carreira (saves antigos recebem a lista vazia sob demanda). */
+export function engineProjects(career: Career): OwnEngineProject[] {
+  if (!career.engineProjects) career.engineProjects = [];
+  return career.engineProjects;
+}
