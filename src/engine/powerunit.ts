@@ -344,3 +344,10 @@ export function ownEngineRisk(career: Career, team: TeamState, trackId: string):
   const upkeep = p.funding === 'minimo' ? 1.15 : 1;
   return base * early * demand * heat * wear * upkeep;
 }
+
+/** Sorteia o tipo de problema: abandono (falha grave) ou perda de potência. */
+export function ownEngineFailure(rng: Rng, year: number): { dnf: boolean; reason: string } {
+  if (!rng.chance(0.65)) return { dnf: false, reason: 'Perda de potência' };
+  const pool = OWN_ENGINE_REASONS.filter((r) => year >= 2014 || r !== 'Falha no MGU-K');
+  return { dnf: true, reason: rng.pick(pool) };
+}
