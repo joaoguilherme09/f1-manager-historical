@@ -500,3 +500,14 @@ function closeStage(career: Career, p: OwnEngineProject, nextYear: number, rng: 
   if (p.stage === 4) homologate(career, p, nextYear, rng);
   else refreshEstimate(p);
 }
+
+/** Virada de temporada de todos os projetos (antes de montar as equipes do novo ano). */
+export function ownEngineSeasonTransition(career: Career, nextYear: number) {
+  const rng = rngOf(career);
+  for (const p of engineProjects(career)) {
+    if (p.abandoned !== undefined) continue;
+    if (!SEASONS[nextYear]?.teams.some((t) => t.id === p.teamId)) { p.abandoned = career.year; continue; }
+    closeStage(career, p, nextYear, rng);
+  }
+  commit(career, rng);
+}
