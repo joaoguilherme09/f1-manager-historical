@@ -129,3 +129,9 @@ function refreshEstimate(p: OwnEngineProject) {
 export function defaultEngineName(team: TeamState, debut: number): string {
   return `${team.short} ${getRegs(dataYear(debut)).engineType === 'V8' ? 'V8' : 'PU'}-${String(debut).slice(2)}`;
 }
+
+/** Registra um fato no histórico do projeto. */
+function logEvent(career: Career, p: OwnEngineProject, kind: OwnEngineLog['kind'], text: string) {
+  p.log.unshift({ year: career.year, round: career.round, kind, text });
+  if (p.log.length > 150) p.log.length = 150;
+}
