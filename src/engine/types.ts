@@ -222,6 +222,41 @@ export interface EngineContract {
   rescindedAfter?: number;
 }
 
+// ---------- Motor próprio ----------
+/** Prioridade da pesquisa durante o desenvolvimento do motor próprio. */
+export type OwnEngineFocus = 'potencia' | 'equilibrio' | 'confiabilidade' | 'eficiencia';
+/** Nível de investimento por temporada (afeta custo, ritmo e qualidade, nunca o prazo mínimo). */
+export type OwnEngineFunding = 'minimo' | 'padrao' | 'intenso';
+/** Áreas de atualização do motor após a estreia. */
+export type OwnEngineArea = 'potencia' | 'confiabilidade' | 'eficiencia' | 'consumo' | 'termica' | 'desgaste';
+/** Categorias de custo do projeto. */
+export type OwnEngineCost = 'pesquisa' | 'desenvolvimento' | 'fabricacao' | 'testes' | 'engenheiros' | 'manutencao' | 'correcoes' | 'atualizacoes';
+
+export interface OwnEngineLog {
+  year: number;
+  round: number;
+  kind: 'marco' | 'teste' | 'problema' | 'solucao' | 'falha' | 'atualizacao';
+  text: string;
+}
+
+export interface OwnEngineFailure {
+  year: number;
+  round: number;
+  driverId: string;
+  session: 'treino' | 'corrida';
+  /** Componente afetado / causa. */
+  reason: string;
+  /** true quando terminou em abandono. */
+  dnf: boolean;
+}
+
+export interface OwnEngineUpgrade {
+  area: OwnEngineArea;
+  remaining: number; // GPs até ficar pronta
+  total: number;
+  cost: number;
+  gain: number;
+}
 export interface StaffMember {
   id: string;
   name: string;
