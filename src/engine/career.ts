@@ -286,6 +286,8 @@ export function finishEvent(career: Career, w: WeekendState, race: RaceEntryResu
   aiMarketTick(career);
   commit(career, rng);
   aiEngineTick(career);
+  ownEngineTick(career);
+  aiOwnEngineTick(career);
 }
 
 export function weatherLabel(w: number) {
