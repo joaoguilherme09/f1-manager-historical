@@ -66,3 +66,52 @@ function ProjectPreview({ c }: { c: Career }) {
     </Panel>
   );
 }
+
+/** Andamento: etapa, progresso, estimativas, investimento e decisões do desenvolvimento. */
+function ProjectStatus({ c, p }: { c: Career; p: OwnEngineProject }) {
+  const mutate = useGame((s) => s.mutate), toast = useGame((s) => s.toast), askConfirm = useGame((s) => s.askConfirm);
+  const team = c.teams[p.teamId];
+  const run = (fn: (cc: Career) => string | null) => { const e = mutate(fn); if (e) toast(e, 'err'); };
+  const abandon = async () => {
+    if (await askConfirm(`Abandonar o projeto ${p.name}? Os ${fmtM(p.invested)} investidos serão perdidos.`)) run((cc) => abandonOwnEngine(cc, cc.playerTeamId));
+  };
+  const using = team.engine === 'proprio';
+  const rel = p.stage === 4 ? ownEngineEffectiveRel(c, p) : p.reliability;
+  return (
+    <Panel title={`${p.name} · ${STAGE_NAME[p.stage]}`} right={p.stage < 4 ? <button className="btn-ghost btn-sm" onClick={() => void abandon()}>Abandonar</button> : undefined}>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <Stat label="Início" value={p.startYear} sub={`etapa ${p.startRound + 1}`} />
+        <Stat label={p.debutYear ? 'Estreia' : 'Estreia prevista'} value={p.debutYear ?? p.plannedDebut} sub={using ? `em uso · ${c.year - (p.debutYear ?? c.year) + 1}ª temporada` : p.stage === 4 ? 'homologado' : `segue com ${SUPPLIER_NAME[team.engine]}`} />
+        <Stat label="Investimento acumulado" value={fmtM(p.invested)} />
+        <Stat label="Custo por GP" value={fmtM(ownEngineRaceCost(c, team))} sub={p.stage < 4 ? 'desenvolvimento' : 'manutenção'} />
+      </div>
+      <div className="mt-4 space-y-2">
+        <Meter label={`Progresso total ${ownEngineProgress(p).toFixed(0)}%`} value={ownEngineProgress(p)} max={100} showValue={false} />
+        {p.stage < 4 && <Meter label={`Etapa ${p.stage} — ${STAGE_NAME[p.stage]}: ${p.stageProgress.toFixed(0)}%`} value={p.stageProgress} max={100} showValue={false} color="#ffd60a" />}
+      </div>
+      <div className="grid md:grid-cols-3 gap-2 mt-4">
+        {([1, 2, 3] as const).map((s) => (
+          <div key={s} className={`rounded-lg p-3 border text-xs ${p.stage === s ? 'border-[#ffd60a] bg-[#ffd60a]/5' : p.stage > s ? 'border-[#30d158]/40' : 'border-line opacity-70'}`}>
+            <div className="font-bold text-sm mb-1">{p.stage > s ? '✔' : p.stage === s ? '▶' : '○'} Etapa {s} · {STAGE_NAME[s]} <span className="text-muted font-normal">({p.startYear + s - 1}{p.plannedDebut > p.startYear + 3 && s === p.stage ? '+' : ''})</span></div>
+            <ul className="list-disc pl-4 text-muted space-y-0.5">{STAGE_TASKS[s].map((t) => <li key={t}>{t}</li>)}</ul>
+          </div>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mt-4 text-sm">
+        <div><div className="text-muted text-xs">{p.stage < 4 ? 'Potência estimada' : 'Potência'}</div><Rating v={p.power} /></div>
+        <div><div className="text-muted text-xs">{p.stage < 4 ? 'Confiabilidade estimada' : using ? 'Confiabilidade efetiva' : 'Confiabilidade de projeto'}</div><Rating v={rel} /></div>
+        <div><div className="text-muted text-xs">Eficiência</div><Rating v={p.efficiency} /></div>
+        <div><div className="text-muted text-xs">Resistência térmica</div><Rating v={p.thermal} /></div>
+        <div><div className="text-muted text-xs">Resistência ao desgaste</div><Rating v={p.wear} /></div>
+      </div>
+      {p.stage < 4 && (
+        <div className="grid sm:grid-cols-2 gap-3 mt-4">
+          <div><div className="text-muted text-xs mb-1">Prioridade da pesquisa</div><Tabs value={p.focus} onChange={(f) => run((cc) => setOwnEngineFocus(cc, cc.playerTeamId, f))} tabs={FOCUSES.map((f) => ({ id: f, label: FOCUS_LABEL[f] }))} /></div>
+          <div><div className="text-muted text-xs mb-1">Investimento</div><Tabs value={p.funding} onChange={(f) => run((cc) => setOwnEngineFunding(cc, cc.playerTeamId, f))} tabs={FUNDINGS.map((f) => ({ id: f, label: FUNDING_LABEL[f] }))} /></div>
+        </div>
+      )}
+      {p.stage === 4 && <div className="mt-4"><div className="text-muted text-xs mb-1">Manutenção</div><Tabs value={p.funding} onChange={(f) => run((cc) => setOwnEngineFunding(cc, cc.playerTeamId, f))} tabs={FUNDINGS.map((f) => ({ id: f, label: FUNDING_LABEL[f] }))} /></div>}
+      {p.stage < 4 && p.stageProgress < 100 && c.round >= c.calendar.length - 3 && <p className="text-xs text-[#ffd60a] mt-3">⚠️ A etapa precisa chegar a 100% até o fim da temporada, ou a estreia será adiada em um ano.</p>}
+    </Panel>
+  );
+}
