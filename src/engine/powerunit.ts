@@ -84,3 +84,9 @@ export function engineProjects(career: Career): OwnEngineProject[] {
 export function activeProject(career: Career, teamId: string): OwnEngineProject | null {
   return engineProjects(career).find((p) => p.teamId === teamId && p.abandoned === undefined) ?? null;
 }
+
+/** O motor próprio está homologado e pode correr na temporada? */
+export function ownEngineReady(career: Career, teamId: string, year: number): OwnEngineProject | null {
+  const p = activeProject(career, teamId);
+  return p && p.stage === 4 && p.debutYear !== null && p.debutYear <= year ? p : null;
+}
