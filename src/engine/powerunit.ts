@@ -397,3 +397,19 @@ export function upgradeQuote(year: number, area: OwnEngineArea) {
   const mult = getRegs(dataYear(year)).engineType === 'V8' ? 1 : 1.3;
   return { cost: round1(u.cost * mult), races: u.races, gain: u.gain };
 }
+
+/** Inicia uma atualização (máximo de duas simultâneas, uma por área). Paga na hora. */
+export function startOwnEngineUpgrade(career: Career, teamId: string, area: OwnEngineArea): { ok: boolean; msg: string } {
+  const p = activeProject(career, teamId);
+  const team = career.teams[teamId];
+  if (!p || p.stage !== 4) return { ok: false, msg: 'Atualizações só depois da homologação do motor.' };
+  if (p.upgrades.some((u) => u.area === area)) return { ok: false, msg: 'Já há uma atualização dessa área em andamento.' };
+  if (p.upgrades.length >= 2) return { ok: false, msg: 'Capacidade da fábrica de motores esgotada (2 atualizações simultâneas).' };
+  const q = upgradeQuote(career.year, area);
+  if (team.balance < q.cost) return { ok: false, msg: `Saldo insuficiente (US$ ${q.cost.toFixed(1)} mi).` };
+  team.balance = round1(team.balance - q.cost);
+  spend(career, p, q.cost, { atualizacoes: 0.7, testes: 0.3 });
+  p.upgrades.push({ area, remaining: q.races, total: q.races, cost: q.cost, gain: q.gain });
+  logEvent(career, p, 'atualizacao', `Atualização iniciada: ${AREA_LABEL[area].toLowerCase()} (${q.races} GPs, US$ ${q.cost.toFixed(1)} mi).`);
+  return { ok: true, msg: `${AREA_LABEL[area]}: pronta em ${q.races} GPs.` };
+}
