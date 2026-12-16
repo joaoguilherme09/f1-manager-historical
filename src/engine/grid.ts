@@ -11,6 +11,7 @@ import { SUPPLIER_NAME, getRegs } from '../data/regulations';
 import { LAST_YEAR, SEASONS } from '../data/seasons';
 import { getTrack } from '../data/tracks';
 import { startFacilityUpgrade, facilityUpgradeCost } from './car';
+import { historicalNext } from './aiMarket';
 import { commit, news, rngOf } from './career';
 import { SUPPLIERS, contractEnd, contractFor, engineContracts, engineLabelFor, engineQuote, supplierAvailable, supplierCapacity, supplierClients } from './engines';
 import { TEAM_ROLES, contractTeam, driverAsk, isEligible, makeStaff, ratingsOf, staffAsk, teamDrivers } from './people';
@@ -537,6 +538,8 @@ export function signEntrantDrivers(career: Career, e: EntrantTeam, rng: Rng) {
   const Y = e.debut;
   const kept = e.predecessor ? teamDrivers(career, e.predecessor).filter((d) => career.drivers[d].contractEnd >= Y) : [];
   const share = e.budget < 130 ? 0.09 : e.budget < 220 ? 0.14 : 0.2;
+  const nextGrid = new Set(gridIds(career, Y));
+  const ceiling = 76 + e.prestige * 0.2; // projeto novo não atrai qualquer estrela
   while (e.drivers.length + kept.length < 2) {
     const pool = Object.values(career.drivers).filter((st) => {
       const def = DRIVERS[st.id];
@@ -544,6 +547,9 @@ export function signEntrantDrivers(career: Career, e: EntrantTeam, rng: Rng) {
       const owner = contractTeam(st);
       if (owner === career.playerTeamId) return false; // pilotos do jogador só saem pelo mercado normal
       if (owner && st.contractEnd > career.year) return false; // só livres ou em fim de contrato
+      const seat = historicalNext(career, st.id);
+      if (seat && seat !== e.predecessor && nextGrid.has(seat)) return false; // já tem vaga garantida em outra equipe
+      if (ratingsOf(career, st.id).overall > ceiling) return false;
       return driverAsk(career, st.id) <= Math.max(1.5, e.budget * share);
     }).map((st) => st.id);
     if (!pool.length) break;
