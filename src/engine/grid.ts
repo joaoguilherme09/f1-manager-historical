@@ -52,3 +52,11 @@ export function lineageActive(career: Career, teamId: string, year: number): boo
   if (last !== undefined && year > last) return false;
   return !g.entrants.some((e) => e.predecessor === teamId && e.debut <= year);
 }
+
+/** Notas de chassi do grid histórico da temporada (referência para as novas equipes). */
+function fieldChassis(year: number): { min: number; median: number; budget: number } {
+  const teams = SEASONS[Math.min(year, LAST_YEAR)]?.teams ?? [];
+  const r = teams.map((t) => t.chassisRating).sort((a, b) => a - b);
+  const b = teams.map((t) => t.budget).sort((a, b2) => a - b2);
+  return { min: r[0] ?? 70, median: r[Math.floor(r.length / 2)] ?? 85, budget: b[Math.floor(b.length / 2)] ?? 150 };
+}
