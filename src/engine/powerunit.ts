@@ -4,7 +4,7 @@
 // nunca é encurtado por dinheiro. Nas duas primeiras temporadas de uso a confiabilidade é reduzida e o
 // motor quebra com frequência (em treinos e corridas); investimento e experiência atenuam, sem eliminar.
 import { ENGINES, SUPPLIER_NAME, getRegs } from '../data/regulations';
-import { LAST_YEAR, SEASONS } from '../data/seasons';
+import { LAST_YEAR } from '../data/seasons';
 import { getTrack } from '../data/tracks';
 import { staffRating } from './car';
 import { commit, news, rngOf } from './career';
