@@ -117,3 +117,8 @@ export function trackCapacity(career: Career, trackId: string): number {
 export function maxTeamsFor(career: Career, year: number): number {
   return Math.max(gridState(career).rules.maxTeams, SEASONS[Math.min(year, LAST_YEAR)]?.teams.length ?? 0);
 }
+
+// ---------- Histórico das equipes ----------
+function ownerLabel(career: Career, teamId: string): string {
+  return entrantOf(career, teamId)?.owners ?? 'Estrutura original';
+}
