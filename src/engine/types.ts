@@ -304,6 +304,136 @@ export interface OwnEngineProject {
   abandoned?: number;
 }
 
+// ---------- Grid dinâmico: novas equipes ----------
+/** Perfil de quem quer entrar na F1 (a entrada de marcas reais é sempre um acontecimento fictício da simulação). */
+export type EntrantKind = 'fabricante' | 'motores' | 'tecnologia' | 'investidores' | 'categoria' | 'projeto';
+/** Caminho de entrada: compra de equipe em crise, vaga deixada por equipe que saiu ou expansão do grid. */
+export type EntryPath = 'compra' | 'vaga' | 'expansao';
+export type BidStage = 'interesse' | 'candidatura' | 'aprovada' | 'rejeitada' | 'adiada' | 'retirada' | 'estreou';
+
+/** Candidatura de uma empresa a uma vaga no campeonato. */
+export interface TeamBid {
+  id: string;
+  company: string;
+  /** Nome que a equipe usará no grid. */
+  teamName: string;
+  short: string;
+  kind: EntrantKind;
+  nat: string;
+  owners: string;
+  path: EntryPath;
+  /** Equipe em crise que seria comprada (caminho 'compra'). */
+  targetTeamId?: string | null;
+  year: number;
+  round: number;
+  stage: BidStage;
+  /** Avaliações 0–100 usadas pela organização. */
+  finance: number;
+  experience: number;
+  facilities: number;
+  commercial: number;
+  /** Orçamento anual previsto (M US$). */
+  funds: number;
+  /** Fornecedor de motores pretendido (fabricante de motores usa o próprio, se houver). */
+  engine: EngineSupplier;
+  /** Nota final da organização. */
+  score?: number;
+  debutYear: number;
+  /** Equipe criada a partir da candidatura. */
+  teamId?: string;
+  reason?: string;
+  color: string;
+  color2: string;
+}
+
+/** Equipe criada durante a carreira (não existe nos grids históricos). */
+export interface EntrantTeam {
+  id: string;
+  bidId: string;
+  name: string;
+  short: string;
+  chassisBase: string;
+  nat: string;
+  owners: string;
+  kind: EntrantKind;
+  path: EntryPath;
+  /** Linhagem comprada, quando a equipe nasceu de uma aquisição. */
+  predecessor?: string | null;
+  debut: number;
+  /** Última temporada disputada (quando a equipe deixou o campeonato). */
+  exit?: number;
+  color: string;
+  color2: string;
+  budget: number;
+  prestige: number;
+  /** Nota de chassi da temporada (evolui com o investimento). */
+  chassisRating: number;
+  aeroBias: number;
+  reliability: number;
+  engine: EngineSupplier;
+  director: string;
+  goal: string;
+  /** Pilotos anunciados para a estreia. */
+  drivers: string[];
+}
+
+export interface TeamRecordEvent {
+  year: number;
+  round: number;
+  kind: 'estreia' | 'nome' | 'compra' | 'venda' | 'saida' | 'crise' | 'motor' | 'instalacoes' | 'titulo';
+  text: string;
+}
+
+/** Registro histórico de cada equipe que passou pelo campeonato nesta carreira. */
+export interface TeamRecord {
+  id: string;
+  /** Nome original e mudanças de nome (ano em que passou a valer). */
+  names: { year: number; name: string }[];
+  owners: { year: number; owner: string }[];
+  nat: string;
+  debut: number;
+  exit?: number;
+  seasons: number[];
+  titles: number;
+  driverTitles: number;
+  wins: number;
+  podiums: number;
+  poles: number;
+  points: number;
+  /** Equipe de origem (compra) e sucessora (vendida). */
+  predecessor?: string | null;
+  successor?: string | null;
+  entrant?: boolean;
+  events: TeamRecordEvent[];
+}
+
+/** Limites do campeonato configurados para a carreira. */
+export interface GridRules {
+  /** Máximo de equipes aceitas pela organização (cada uma com dois carros). */
+  maxTeams: number;
+  /** Abaixo disso a organização procura ativamente novas equipes. */
+  minTeams: number;
+  /** Largadores por circuito: 'circuito' usa a capacidade de cada pista; número fixa um limite geral. */
+  capacity: 'circuito' | number;
+  /** Desliga a chegada de novas equipes (o grid segue apenas a história). */
+  frozen?: boolean;
+}
+
+export interface GridState {
+  rules: GridRules;
+  bids: TeamBid[];
+  entrants: EntrantTeam[];
+  /** Linhagens históricas que deixaram o campeonato nesta carreira: última temporada disputada. */
+  exits: Record<string, number>;
+  /** Temporadas seguidas em crise financeira por equipe. */
+  crisis: Record<string, number>;
+  /** Equipes à venda (id → temporada em que foram colocadas à venda). */
+  forSale: Record<string, number>;
+  registry: Record<string, TeamRecord>;
+  /** Temporadas já registradas no histórico das equipes. */
+  recorded: number[];
+}
+
 export interface StaffMember {
   id: string;
   name: string;
@@ -360,7 +490,8 @@ export interface RaceEntryResult {
   t: string;
   pos: number | null; // null = não classificado
   grid: number;
-  status: 'FIN' | 'DNF' | 'DSQ';
+  /** DNQ = não se classificou para a largada (grid acima da capacidade do circuito). */
+  status: 'FIN' | 'DNF' | 'DSQ' | 'DNQ';
   reason?: string;
   laps: number;
   gap: string;
@@ -389,7 +520,7 @@ export interface NewsItem {
   id: string;
   year: number;
   round: number;
-  type: 'info' | 'good' | 'bad' | 'race' | 'market' | 'board' | 'engine';
+  type: 'info' | 'good' | 'bad' | 'race' | 'market' | 'board' | 'engine' | 'paddock';
   text: string;
 }
 
@@ -426,6 +557,8 @@ export interface QualiState {
   risk: 'safe' | 'normal' | 'attack';
   results: { d: string; q1?: number; q2?: number; q3?: number; tyre: Compound; elim?: 1 | 2 }[];
   grid: string[];
+  /** Pilotos que ficaram fora da largada (mais carros que a capacidade do circuito). */
+  dnq?: string[];
 }
 
 export interface WeekendState {
@@ -595,5 +728,7 @@ export interface Career {
   engineContracts?: EngineContract[];
   /** Projetos de motor próprio (jogador e IA). Ausente em saves antigos. */
   engineProjects?: OwnEngineProject[];
+  /** Grid dinâmico: candidaturas, novas equipes, saídas e histórico. Ausente em saves antigos. */
+  grid?: GridState;
   stats: { races: number; wins: number; podiums: number; poles: number; titles: number; cTitles: number };
 }
