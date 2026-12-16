@@ -288,3 +288,11 @@ function pickName(rng: Rng): string {
 }
 
 const roll = (rng: Rng, [a, b]: [number, number]) => Math.round(rng.range(a, b));
+
+/** Equipes previstas para a próxima temporada (grid + aprovadas − à venda sem comprador). */
+export function projectedTeams(career: Career, year = career.year + 1): number {
+  const g = gridState(career);
+  const base = gridFor(career, year).filter((t) => g.forSale[t.id] === undefined).length;
+  const approved = g.bids.filter((b) => b.stage === 'aprovada' && b.path !== 'compra' && b.debutYear === year && !g.entrants.some((e) => e.bidId === b.id && entrantActive(e, year))).length;
+  return base + approved;
+}
