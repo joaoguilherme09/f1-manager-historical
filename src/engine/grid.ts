@@ -421,3 +421,36 @@ export function bidScore(career: Career, b: TeamBid): number {
   const s = b.finance * fin + b.facilities * 0.14 + b.experience * 0.16 + (engineOk ? 100 : 20) * 0.1 + hiring * 0.1 + b.commercial * (0.22 - (fin - 0.28)) + need - crowd;
   return round1(clamp(s, 0, 100));
 }
+
+/**
+ * Etapa 3 (≈70%): a organização decide. Compras: o melhor comprador de cada equipe à venda.
+ * Novas vagas: as melhores notas até o limite de vagas; os demais perdem a disputa ou são rejeitados.
+ */
+export function decideBids(career: Career, rng: Rng) {
+  const g = gridState(career);
+  const Y = career.year + 1;
+  const open = g.bids.filter((b) => b.year === career.year && b.stage === 'candidatura');
+  for (const b of open) b.score = bidScore(career, b);
+  const reject = (b: TeamBid, why: string) => {
+    b.stage = 'rejeitada'; b.reason = why;
+    news(career, 'paddock', `Candidatura da ${b.company} rejeitada: ${why}`);
+  };
+  // compras
+  const targets = [...new Set(open.filter((b) => b.path === 'compra').map((b) => b.targetTeamId!))];
+  for (const t of targets) {
+    const list = open.filter((b) => b.targetTeamId === t).sort((a, b) => b.score! - a.score!);
+    const [best, ...rest] = list;
+    if (!career.teams[t] || best.score! < APPROVAL_SCORE - 5) { list.forEach((b) => reject(b, 'a organização não aprovou a capacidade financeira do comprador.')); continue; }
+    approveBid(career, best, rng);
+    rest.forEach((b) => reject(b, `a ${career.teams[t].name} foi vendida para a ${best.company}.`));
+  }
+  // vagas novas
+  const fresh = open.filter((b) => b.path !== 'compra').sort((a, b) => b.score! - a.score!);
+  let slots = openSlots(career, Y);
+  for (const b of fresh) {
+    if (b.score! < APPROVAL_SCORE) { reject(b, `projeto abaixo dos critérios esportivos e financeiros (nota ${b.score}).`); continue; }
+    if (slots <= 0) { reject(b, fresh.some((x) => x.stage === 'aprovada') ? `perdeu a disputa pela vaga (nota ${b.score}).` : 'não há vagas no grid.'); continue; }
+    approveBid(career, b, rng);
+    slots--;
+  }
+}
