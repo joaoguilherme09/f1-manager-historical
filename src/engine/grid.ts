@@ -103,3 +103,5 @@ export function gridFor(career: Career, year: number): SeasonTeamDef[] {
   const created = g.entrants.filter((e) => entrantActive(e, year)).map((e) => entrantDef(career, e, year));
   return [...hist, ...created];
 }
+
+export const gridIds = (career: Career, year: number) => gridFor(career, year).map((t) => t.id);
