@@ -105,3 +105,10 @@ export function gridFor(career: Career, year: number): SeasonTeamDef[] {
 }
 
 export const gridIds = (career: Career, year: number) => gridFor(career, year).map((t) => t.id);
+
+/** Carros que o circuito comporta na largada; acima disso a classificação elimina os mais lentos (DNQ). */
+export function trackCapacity(career: Career, trackId: string): number {
+  const cap = gridState(career).rules.capacity;
+  if (typeof cap === 'number') return Math.max(10, cap);
+  return getTrack(trackId)?.street ? 24 : 26;
+}
