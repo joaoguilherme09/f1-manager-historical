@@ -1,7 +1,7 @@
 import { DRIVERS } from '../../data/drivers';
 import { getRegs } from '../../data/regulations';
-import { SEASONS } from '../../data/seasons';
 import { closeSeason, standings, startNextSeason } from '../../engine/career';
+import { gridFor } from '../../engine/grid';
 import { useGame } from '../../store/game';
 import { useCareer } from '../App';
 import CarSvg from '../components/CarSvg';
@@ -50,7 +50,7 @@ export default function SeasonEnd() {
   }
 
   if (c.phase === 'jobMarket') {
-    const next = SEASONS[c.year + 1];
+    const next = { teams: gridFor(c, c.year + 1) }; // grid dinâmico: inclui as novas equipes
     return (
       <div className="space-y-4">
         <PageTitle title="Mercado de trabalho" sub={c.pendingMessage ?? ''} />
@@ -79,7 +79,7 @@ export default function SeasonEnd() {
       <div className="grid lg:grid-cols-2 gap-4">
         <Panel title={`O que muda em ${c.year + 1}`}>
           <ul className="space-y-1 text-sm">{nextRegs.notes.map((n) => <li key={n}>▸ {n}</li>)}</ul>
-          <p className="text-xs text-muted mt-3">Equipes, pilotos, chassis e calendário seguem a história de {c.year + 1}. Parte do seu desenvolvimento ({Math.round(nextRegs.carryOver * 100)}% de aproveitamento) passa para o carro novo.</p>
+          <p className="text-xs text-muted mt-3">Equipes, pilotos, chassis e calendário seguem a história de {c.year + 1}, com as mudanças desta carreira (novas equipes, compras e saídas: veja <b>Grid &amp; equipes</b>). Parte do seu desenvolvimento ({Math.round(nextRegs.carryOver * 100)}% de aproveitamento) passa para o carro novo.</p>
         </Panel>
         <Panel title="Antes de virar a temporada">
           <ul className="text-sm space-y-1 text-muted">
