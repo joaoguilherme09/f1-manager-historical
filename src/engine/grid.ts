@@ -301,3 +301,15 @@ export function projectedTeams(career: Career, year = career.year + 1): number {
 export function openSlots(career: Career, year = career.year + 1): number {
   return Math.max(0, maxTeamsFor(career, year) - projectedTeams(career, year));
 }
+
+function profileFree(career: Career, p: EntrantProfile, year: number): boolean {
+  const g = gridState(career);
+  if (p.from && year < p.from) return false;
+  if (g.entrants.some((e) => e.bidId && g.bids.find((b) => b.id === e.bidId)?.profile === p.key && (e.exit === undefined || e.exit >= career.year))) return false;
+  if (g.bids.some((b) => b.profile === p.key && ['interesse', 'candidatura', 'aprovada'].includes(b.stage))) return false;
+  const recent = g.bids.filter((b) => b.profile === p.key && ['rejeitada', 'adiada', 'retirada'].includes(b.stage)).map((b) => b.year);
+  if (recent.some((y) => career.year - y < 2)) return false; // quem foi rejeitado espera duas temporadas
+  // marcas que já têm equipe de fábrica no grid não abrem outra
+  if (p.supplier && (SEASONS[Math.min(year, LAST_YEAR)]?.teams ?? []).some((t) => t.works && t.engine === p.supplier)) return false;
+  return true;
+}
