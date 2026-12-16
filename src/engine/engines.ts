@@ -305,7 +305,7 @@ export function aiEngineTick(career: Career) {
   const rng = rngOf(career);
   for (const teamId of career.teamOrder) {
     if (teamId === career.playerTeamId || !career.teams[teamId]) continue;
-    if (!SEASONS[Y]?.teams.some((t) => t.id === teamId)) continue;
+    if (!gridIds(career, Y).includes(teamId)) continue; // equipe deixa o campeonato ou foi vendida
     if (contractFor(career, teamId, Y) || nextFreeYear(career, teamId) > Y) continue;
     if (ownEnginePlanned(career, teamId, Y)) continue; // estreia do motor próprio
     if (!last && !rng.chance(0.3)) continue;
