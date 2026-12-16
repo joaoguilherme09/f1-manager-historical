@@ -10,6 +10,7 @@ import {
 } from './people';
 import { evaluateContract, noTerms, settleGoals } from './contracts';
 import { aiEngineTick, announceEngineChanges, engineCostFor, ensureEngineContracts, withContractedEngine } from './engines';
+import { applyTakeovers, ensureRegistry, entrantOf, evolveEntrants, gridFor, gridSeasonEnd, gridTick, recordSeason, setupEntrant, teamRecord } from './grid';
 import { aiOwnEngineTick, applyOwnEngineTeam, ownEngineRaceCost, ownEngineSeasonTransition, ownEngineTick, withOwnEngine } from './powerunit';
 import { makeCustomDriver, type CustomDriverInput } from './customDriver';
 import { Rng, clamp, round1 } from './rng';
@@ -137,6 +138,7 @@ export function createCareer(o: NewCareerOpts): Career {
   career.teamOrder = expectedOrder(career);
   setObjective(career);
   ensureEngineContracts(career);
+  ensureRegistry(career); // histórico das equipes começa com o grid inicial
   const regs = getRegs(o.year);
   news(career, 'info', `Bem-vindo à ${career.teams[o.teamId].name}! Temporada ${o.year}: ${regs.notes[0]}.`);
   news(career, 'board', `Objetivo da diretoria: terminar em ${career.board.objective}º no Mundial de Construtores.`);
