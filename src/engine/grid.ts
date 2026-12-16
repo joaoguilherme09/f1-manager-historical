@@ -491,3 +491,8 @@ export function approveBid(career: Career, b: TeamBid, rng: Rng): EntrantTeam {
   }
   return e;
 }
+
+function avgChassis(team: TeamState): number {
+  const ks = Object.keys(team.parts).filter((k) => k !== 'engine') as (keyof TeamState['parts'])[];
+  return round1(ks.reduce((a, k) => a + team.parts[k], 0) / ks.length);
+}
