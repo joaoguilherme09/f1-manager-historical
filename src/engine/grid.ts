@@ -127,3 +127,11 @@ function ownerLabel(career: Career, teamId: string): string {
 export function teamRecord(career: Career, teamId: string): TeamRecord | null {
   return gridState(career).registry[teamId] ?? null;
 }
+
+/** Registra um acontecimento no histórico da equipe. */
+export function recordEvent(career: Career, teamId: string, kind: TeamRecordEvent['kind'], text: string) {
+  const r = teamRecord(career, teamId);
+  if (!r) return;
+  r.events.push({ year: career.year, round: career.round, kind, text });
+  if (r.events.length > 60) r.events.splice(0, r.events.length - 60);
+}
