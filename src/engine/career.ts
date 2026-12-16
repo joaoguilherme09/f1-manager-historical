@@ -231,6 +231,7 @@ export function finishEvent(career: Career, w: WeekendState, race: RaceEntryResu
   // estatísticas de carreira
   for (const r of race) {
     const st = career.drivers[r.d];
+    if (r.status === 'DNQ') continue; // não largou: grid acima da capacidade do circuito
     st.career.starts++;
     st.career.points += r.pts + (w.sprintResult?.find((s) => s.d === r.d)?.pts ?? 0);
     if (r.pos === 1) st.career.wins++;
@@ -290,6 +291,7 @@ export function finishEvent(career: Career, w: WeekendState, race: RaceEntryResu
   aiEngineTick(career);
   ownEngineTick(career);
   aiOwnEngineTick(career);
+  gridTick(career); // candidaturas, aprovações e preparação de novas equipes
 }
 
 export function weatherLabel(w: number) {
