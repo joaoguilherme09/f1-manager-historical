@@ -657,3 +657,13 @@ export function applyTakeovers(career: Career, year: number, rng: Rng): Map<stri
   }
   return out;
 }
+
+/** Atualiza a nota de chassi das equipes criadas na carreira conforme o investimento (antes de montar o grid). */
+export function evolveEntrants(career: Career, year: number) {
+  for (const e of gridState(career).entrants) {
+    if (!entrantActive(e, year) || e.debut === year) continue;
+    const team = career.teams[e.id];
+    if (team) { e.budget = team.budget; e.prestige = team.prestige; }
+    e.chassisRating = entrantChassis(year, entrantInvestment(career, e, team, year));
+  }
+}
