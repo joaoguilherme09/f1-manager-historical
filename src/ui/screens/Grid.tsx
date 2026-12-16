@@ -35,3 +35,21 @@ function BidRow({ b, c }: { b: TeamBid; c: Career }) {
     </div>
   );
 }
+
+function EntrantCard({ e, c }: { e: EntrantTeam; c: Career }) {
+  const team = c.teams[e.id];
+  const k = contractFor(c, e.id, Math.max(e.debut, c.year));
+  const drivers = team ? Object.values(c.drivers).filter((d) => d.teamId === e.id).map((d) => d.id) : e.drivers;
+  const status = e.exit !== undefined && e.exit < c.year ? `Saiu após ${e.exit}` : e.debut > c.year ? `Estreia em ${e.debut}` : `Em atividade desde ${e.debut}`;
+  return (
+    <div className="panel p-3 space-y-1 text-sm">
+      <div className="flex items-center gap-2"><TeamDot color={e.color} color2={e.color2} size={14} /><b>{e.name}</b><span className="text-muted">{e.nat}</span><span className="chip bg-panel2 text-muted ml-auto">{status}</span></div>
+      <div className="text-xs text-muted">{ENTRANT_KIND_LABEL[e.kind]} · {PATH[e.path]}{e.predecessor ? ` (antiga ${c.grid?.registry[e.predecessor]?.names.slice(-1)[0].name ?? e.predecessor})` : ''}</div>
+      <div className="text-xs">Proprietários: <b>{e.owners}</b> · Chefe de equipe: <b>{e.director}</b></div>
+      <div className="text-xs">Orçamento: <b>{fmtM(team?.budget ?? e.budget)}</b>/ano · Motor: <b>{k ? SUPPLIER_NAME[k.supplier] : SUPPLIER_NAME[e.engine]}{e.works ? ' (fábrica)' : ''}</b>{e.ownEngine ? ' · pretende motor próprio' : ''}</div>
+      <div className="text-xs">Pilotos: {drivers.length ? drivers.map((d) => DRIVERS[d]?.name).join(', ') : <span className="text-muted">a definir</span>}</div>
+      {team && <div className="text-xs text-muted">Saldo {fmtM(team.balance)} · saúde financeira {financialHealth(c, team).toFixed(0)}/100</div>}
+      <div className="text-xs text-muted">Objetivo: {e.goal}</div>
+    </div>
+  );
+}
