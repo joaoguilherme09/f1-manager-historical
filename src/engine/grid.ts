@@ -612,3 +612,48 @@ export function gridTick(career: Career) {
   entrantGrowth(career, rng);
   commit(career, rng);
 }
+
+// ---------- Virada de temporada ----------
+/**
+ * Compras que passam a valer em `year`: a nova proprietária assume a vaga, parte dos funcionários,
+ * os pilotos com contrato, os contratos de motor e o projeto de motor próprio. A equipe antiga sai
+ * (o histórico dela é preservado e liga-se à sucessora). Devolve novo id → id da equipe comprada.
+ */
+export function applyTakeovers(career: Career, year: number, rng: Rng): Map<string, string> {
+  const g = gridState(career);
+  const out = new Map<string, string>();
+  for (const e of g.entrants.filter((x) => x.debut === year && x.predecessor)) {
+    const old = e.predecessor!;
+    if (!career.teams[old]) continue;
+    out.set(e.id, old);
+    const oldName = career.teams[old].name;
+    const staff = Object.values(career.staff).filter((s) => s.teamId === old);
+    for (const s of staff) s.teamId = rng.chance(0.6) ? e.id : null; // parte da equipe técnica fica
+    for (const st of Object.values(career.drivers)) {
+      if (st.teamId === old) { if (st.contractEnd >= year && !st.nextTeamId) st.teamId = e.id; }
+      if (st.reserveOf === old) st.reserveOf = st.contractEnd >= year ? e.id : null;
+      if (st.nextTeamId === old) st.nextTeamId = e.id;
+    }
+    for (const k of engineContracts(career)) {
+      if (k.teamId !== old || contractEnd(k) < year) continue;
+      if (k.startYear >= year) { k.teamId = e.id; continue; }
+      const end = contractEnd(k);
+      k.rescindedAfter = year - 1;
+      engineContracts(career).push({ ...k, id: rng.id('eng'), teamId: e.id, startYear: year, years: end - year + 1, rescindedAfter: undefined, origin: 'ia' });
+    }
+    for (const p of engineProjects(career)) if (p.teamId === old && p.abandoned === undefined) p.teamId = e.id;
+    if (career.playerTeamId === old) {
+      career.playerTeamId = e.id;
+      news(career, 'board', `Nova proprietária: ${e.owners} assume a equipe, agora ${e.name}. Você segue no comando.`);
+    }
+    if (g.exits[old] === undefined && !entrantOf(career, old)) g.exits[old] = year - 1;
+    const prevEntrant = entrantOf(career, old);
+    if (prevEntrant) prevEntrant.exit = year - 1;
+    delete g.forSale[old];
+    delete g.crisis[old];
+    const rec = teamRecord(career, old);
+    if (rec) { rec.exit = year - 1; rec.successor = e.id; }
+    news(career, 'paddock', `${oldName} muda de dono e de nome: a partir de ${year} é ${e.name} (${e.owners}).`);
+  }
+  return out;
+}
