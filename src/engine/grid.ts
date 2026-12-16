@@ -503,3 +503,26 @@ function entrantEngineScore(career: Career, e: EntrantTeam, s: (typeof SUPPLIERS
   const thrift = e.budget < 130 ? 1.6 : e.budget < 220 ? 1.1 : 0.7;
   return power + rel * 0.5 - (cost / Math.max(40, e.budget)) * 150 * thrift;
 }
+
+/** A nova equipe negocia o motor da estreia (contrato começa só na temporada de estreia). */
+export function negotiateEntrantEngine(career: Career, e: EntrantTeam, rng: Rng): boolean {
+  const Y = e.debut;
+  if (contractFor(career, e.id, Y)) return true;
+  const list = engineContracts(career);
+  if (e.works && supplierAvailable(e.engine, Y)) {
+    list.push({ id: rng.id('eng'), teamId: e.id, supplier: e.engine, signedYear: career.year, signedRound: career.round, startYear: Y, years: 3, cost: 0, origin: 'ia' });
+    news(career, 'engine', `${e.name} confirma: correrá com motores ${SUPPLIER_NAME[e.engine]} de fábrica a partir de ${Y}.`);
+    recordEvent(career, e.predecessor ?? e.id, 'motor', `${e.name}: motores ${SUPPLIER_NAME[e.engine]} de fábrica.`);
+    return true;
+  }
+  e.works = false;
+  const options = SUPPLIERS.map((s) => ({ s, q: engineQuote(career, e.id, s, 2) }))
+    .filter((o) => o.q.ok && o.q.startYear === Y)
+    .sort((a, b) => entrantEngineScore(career, e, b.s, b.q.cost, b.q.power, b.q.reliability) - entrantEngineScore(career, e, a.s, a.q.cost, a.q.power, a.q.reliability));
+  const pick = options[0];
+  if (!pick) return false;
+  list.push({ id: rng.id('eng'), teamId: e.id, supplier: pick.s, signedYear: career.year, signedRound: career.round, startYear: Y, years: pick.q.years, cost: pick.q.cost, origin: 'ia' });
+  e.engine = pick.s;
+  news(career, 'engine', `${e.name} fecha parceria de motores com a ${SUPPLIER_NAME[pick.s]} para ${Y}${pick.q.years > 1 ? `–${Y + pick.q.years - 1}` : ''} (US$ ${pick.q.cost.toFixed(1)} mi/ano).`);
+  return true;
+}
