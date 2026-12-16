@@ -286,3 +286,5 @@ function pickName(rng: Rng): string {
   const k = rng.pick(keys);
   return `${rng.pick(FIRST[k])} ${rng.pick(LAST[k])}`;
 }
+
+const roll = (rng: Rng, [a, b]: [number, number]) => Math.round(rng.range(a, b));
