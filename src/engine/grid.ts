@@ -536,7 +536,10 @@ export function negotiateEntrantEngine(career: Career, e: EntrantTeam, rng: Rng)
 /** A nova equipe contrata pilotos disponíveis (livres ou em fim de contrato com equipes da IA) para a estreia. */
 export function signEntrantDrivers(career: Career, e: EntrantTeam, rng: Rng) {
   const Y = e.debut;
-  const kept = e.predecessor ? teamDrivers(career, e.predecessor).filter((d) => career.drivers[d].contractEnd >= Y) : [];
+  // compra: pilotos com contrato e pré-contratos fechados pela equipe antiga passam para a nova dona
+  const kept = e.predecessor
+    ? Object.values(career.drivers).filter((st) => st.nextTeamId === e.predecessor || (st.teamId === e.predecessor && st.contractEnd >= Y && !st.nextTeamId)).map((st) => st.id)
+    : [];
   const share = e.budget < 130 ? 0.09 : e.budget < 220 ? 0.14 : 0.2;
   const nextGrid = new Set(gridIds(career, Y));
   const ceiling = 76 + e.prestige * 0.2; // projeto novo não atrai qualquer estrela
