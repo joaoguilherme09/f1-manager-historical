@@ -279,3 +279,10 @@ export function teamExit(career: Career, teamId: string, last: number, why: stri
   recordEvent(career, teamId, 'saida', why);
   news(career, 'paddock', `${name} abandona a Fórmula 1 após a temporada ${last}. ${why}`);
 }
+
+// ---------- Candidaturas ----------
+function pickName(rng: Rng): string {
+  const keys = Object.keys(FIRST) as (keyof typeof FIRST)[];
+  const k = rng.pick(keys);
+  return `${rng.pick(FIRST[k])} ${rng.pick(LAST[k])}`;
+}
