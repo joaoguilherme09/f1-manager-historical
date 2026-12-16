@@ -44,3 +44,11 @@ export function entrantOf(career: Career, teamId: string): EntrantTeam | null {
 export function entrantActive(e: EntrantTeam, year: number): boolean {
   return e.debut <= year && (e.exit === undefined || e.exit >= year);
 }
+
+/** A linhagem histórica continua no campeonato na temporada (não saiu nem foi vendida nesta carreira)? */
+export function lineageActive(career: Career, teamId: string, year: number): boolean {
+  const g = gridState(career);
+  const last = g.exits[teamId];
+  if (last !== undefined && year > last) return false;
+  return !g.entrants.some((e) => e.predecessor === teamId && e.debut <= year);
+}
