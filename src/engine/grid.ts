@@ -324,3 +324,17 @@ function makeBid(career: Career, p: EntrantProfile, path: EntryPath, target: str
     funds: roll(rng, p.funds), engine: p.supplier ?? 'mercedes', debutYear: Y + 1, color: p.color, color2: p.color2,
   };
 }
+
+/** Candidatos coerentes com a oportunidade: compradores têm dinheiro; vagas de expansão atraem marcas e investidores. */
+function candidatePool(career: Career, path: EntryPath, year: number): EntrantProfile[] {
+  const regsChange = getRegs(Math.min(year, LAST_YEAR)).engineType !== getRegs(Math.min(career.year, LAST_YEAR)).engineType;
+  return ENTRANT_PROFILES.filter((p) => profileFree(career, p, year)).filter((p) => {
+    if (path === 'compra') return p.finance[1] >= 55; // comprar exige capacidade financeira
+    if (regsChange) return true; // novo regulamento atrai fabricantes e todos os demais
+    return true;
+  }).flatMap((p) => {
+    // fabricantes pesam mais em mudanças de regulamento; projetos pequenos, quando há vaga sobrando
+    const w = p.kind === 'fabricante' ? (regsChange ? 4 : 2) : p.kind === 'motores' ? 2 : p.kind === 'projeto' ? 1 : 2;
+    return Array.from({ length: w }, () => p);
+  });
+}
