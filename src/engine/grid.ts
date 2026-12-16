@@ -454,3 +454,40 @@ export function decideBids(career: Career, rng: Rng) {
     slots--;
   }
 }
+
+/**
+ * Aprova a candidatura e cria a equipe (estreia na temporada seguinte; projetos novos com estrutura
+ * fraca precisam de uma temporada a mais para construir a fábrica, se a era permitir).
+ */
+export function approveBid(career: Career, b: TeamBid, rng: Rng): EntrantTeam {
+  const g = gridState(career);
+  const p = ENTRANT_PROFILES.find((x) => x.key === b.profile);
+  const slow = b.path !== 'compra' && b.facilities < 35 && b.finance < 70 && career.year + 2 <= LAST_YEAR;
+  b.debutYear = career.year + (slow ? 2 : 1);
+  b.stage = 'aprovada';
+  const pred = b.path === 'compra' ? b.targetTeamId ?? null : null;
+  const prevTeam = pred ? career.teams[pred] : undefined;
+  const works = !!p?.supplier && supplierAvailable(p.supplier, b.debutYear);
+  const e: EntrantTeam = {
+    id: `e_${b.profile}_${b.debutYear}`, bidId: b.id, name: b.teamName, short: b.short, chassisBase: b.short, nat: b.nat, owners: b.owners,
+    kind: b.kind, path: b.path, predecessor: pred, debut: b.debutYear, color: b.color, color2: b.color2,
+    budget: round1(b.funds), prestige: round1(prevTeam ? Math.max(p?.prestige ?? 30, prevTeam.prestige * 0.8) : p?.prestige ?? 30),
+    chassisRating: 0, aeroBias: round1(rng.range(-0.3, 0.3)), reliability: Math.round(clamp(66 + b.experience * 0.18, 60, 86)),
+    engine: works ? p!.supplier! : prevTeam?.engine && prevTeam.engine !== 'proprio' ? prevTeam.engine : 'mercedes', works, ownEngine: !!p?.ownEngine,
+    director: pickName(rng), goal: '', drivers: [],
+  };
+  const invest = clamp(b.finance / 100 * 0.5 + b.facilities / 100 * 0.25 + b.experience / 100 * 0.25, 0, 1);
+  e.chassisRating = prevTeam ? round1(Math.max(entrantChassis(e.debut, invest), avgChassis(prevTeam))) : entrantChassis(e.debut, invest);
+  e.goal = invest > 0.7 ? 'Brigar por pontos já na estreia e pelo pódio em três temporadas.'
+    : invest > 0.45 ? 'Pontuar com regularidade em duas temporadas.'
+    : 'Completar as corridas e superar as equipes menores.';
+  b.teamId = e.id;
+  g.entrants.push(e);
+  if (pred && prevTeam) {
+    news(career, 'paddock', `Organização aprova a compra: ${b.company} assume a ${prevTeam.name}, que passará a se chamar ${e.name} em ${e.debut}.`);
+    recordEvent(career, pred, 'venda', `Vendida para ${b.owners}; vira ${e.name} em ${e.debut}.`);
+  } else {
+    news(career, 'paddock', `Organização aprova a ${e.name} (${b.company}, ${ENTRANT_KIND_LABEL[b.kind].toLowerCase()}): estreia prevista para ${e.debut}. Chefe de equipe: ${e.director}.`);
+  }
+  return e;
+}
