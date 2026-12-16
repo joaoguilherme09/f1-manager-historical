@@ -338,3 +338,51 @@ function candidatePool(career: Career, path: EntryPath, year: number): EntrantPr
     return Array.from({ length: w }, () => p);
   });
 }
+
+/**
+ * Etapa 1 (≈20% da temporada): oportunidades geram interesse. Equipes à venda atraem compradores;
+ * vagas (grid abaixo do limite, saídas, grid pequeno) atraem novos projetos. Sem vaga, ninguém se candidata.
+ */
+export function spawnInterest(career: Career, rng: Rng) {
+  const g = gridState(career);
+  const Y = career.year + 1;
+  // compradores para equipes à venda
+  for (const id of Object.keys(g.forSale)) {
+    if (!career.teams[id]) continue;
+    if (g.bids.some((b) => b.targetTeamId === id && b.year === career.year)) continue;
+    const pool = candidatePool(career, 'compra', Y);
+    const n = rng.chance(0.75) ? rng.int(1, 2) : 0;
+    for (let i = 0; i < n && pool.length; i++) {
+      const p = rng.pick(pool);
+      if (g.bids.some((b) => b.profile === p.key && b.year === career.year)) continue;
+      const b = makeBid(career, p, 'compra', id, rng);
+      g.bids.push(b);
+      news(career, 'paddock', `${p.company} negocia a compra da ${career.teams[id].name}, que está à venda.`);
+    }
+    if (n === 0) news(career, 'paddock', `Nenhum investidor demonstrou interesse pela ${career.teams[id].name} até agora.`);
+  }
+  // vagas: saídas e expansão
+  const slots = openSlots(career, Y);
+  if (slots <= 0) return;
+  const projected = projectedTeams(career, Y);
+  const shrink = (SEASONS[career.year]?.teams.length ?? 0) > (SEASONS[Y]?.teams.length ?? 0) || Object.values(g.exits).some((y) => y === career.year);
+  const need = projected < g.rules.minTeams;
+  const regsChange = getRegs(Math.min(Y, LAST_YEAR)).engineType !== getRegs(career.year).engineType;
+  const chance = clamp(0.22 + (need ? 0.45 : 0) + (shrink ? 0.2 : 0) + (regsChange ? 0.2 : 0) - (projected - 10) * 0.05, 0.05, 0.95);
+  if (!rng.chance(chance)) return;
+  const count = Math.min(slots + 1, need ? rng.int(2, 3) : rng.int(1, 2));
+  const pool = candidatePool(career, shrink ? 'vaga' : 'expansao', Y);
+  for (let i = 0; i < count && pool.length; i++) {
+    const p = rng.pick(pool);
+    if (g.bids.some((b) => b.profile === p.key && b.year === career.year)) continue;
+    const b = makeBid(career, p, shrink ? 'vaga' : 'expansao', null, rng);
+    g.bids.push(b);
+    const what = p.kind === 'fabricante' ? 'anuncia interesse em entrar na Fórmula 1 com equipe própria'
+      : p.kind === 'motores' ? 'estuda criar a própria escuderia para expor seus motores'
+      : p.kind === 'categoria' ? 'quer subir das categorias de acesso para a Fórmula 1'
+      : p.kind === 'investidores' ? 'reúne investidores para fundar uma equipe independente'
+      : p.kind === 'tecnologia' ? 'avalia investir numa equipe de Fórmula 1'
+      : 'apresenta um projeto para uma nova equipe';
+    news(career, 'paddock', `${p.company} ${what}.`);
+  }
+}
