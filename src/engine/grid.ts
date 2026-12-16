@@ -70,3 +70,14 @@ export function entrantChassis(year: number, invest: number): number {
   const f = fieldChassis(year);
   return round1(clamp(f.min - 6 + clamp(invest, 0, 1) * (f.median - f.min + 4), 50, 96));
 }
+
+/** Investimento (0–1) de uma equipe criada na carreira: orçamento frente ao grid, instalações e funcionários. */
+export function entrantInvestment(career: Career, e: EntrantTeam, team: TeamState | undefined, year: number): number {
+  const f = fieldChassis(year);
+  const money = clamp(e.budget / (f.budget * 1.6), 0, 1);
+  if (!team) return clamp(money * 0.7 + 0.1, 0, 1);
+  const fac = (Object.values(team.facilities).reduce((a, v) => a + v, 0) / 5 - 1) / 4;
+  const staff = Object.values(career.staff).filter((s) => s.teamId === team.id);
+  const st = staff.length ? clamp((staff.reduce((a, s) => a + s.rating, 0) / staff.length - 45) / 45, 0, 1) : 0.2;
+  return clamp(money * 0.45 + fac * 0.3 + st * 0.25, 0, 1);
+}
