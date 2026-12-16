@@ -296,3 +296,8 @@ export function projectedTeams(career: Career, year = career.year + 1): number {
   const approved = g.bids.filter((b) => b.stage === 'aprovada' && b.path !== 'compra' && b.debutYear === year && !g.entrants.some((e) => e.bidId === b.id && entrantActive(e, year))).length;
   return base + approved;
 }
+
+/** Vagas abertas para novas equipes na temporada (respeitando o limite configurado). */
+export function openSlots(career: Career, year = career.year + 1): number {
+  return Math.max(0, maxTeamsFor(career, year) - projectedTeams(career, year));
+}
