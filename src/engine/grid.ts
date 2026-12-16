@@ -405,3 +405,19 @@ export function submitBids(career: Career, rng: Rng) {
     }
   }
 }
+
+/**
+ * Nota da organização: finanças, estrutura, experiência, motor, contratação, interesse comercial e
+ * necessidade do grid. Compradores herdam estrutura e pesam mais pelas finanças.
+ */
+export function bidScore(career: Career, b: TeamBid): number {
+  const Y = b.debutYear;
+  const engineOk = SUPPLIERS.some((s) => supplierAvailable(s, Y) && supplierClients(career, s, Y).length < supplierCapacity(s, Y))
+    || (!!ENTRANT_PROFILES.find((p) => p.key === b.profile)?.supplier && supplierAvailable(b.engine, Y));
+  const hiring = clamp(b.funds / 1.6, 0, 100);
+  const need = projectedTeams(career, Y) < gridState(career).rules.minTeams ? 10 : 0;
+  const crowd = Math.max(0, projectedTeams(career, Y) - 11) * 3; // grid cheio: a organização fica exigente
+  const fin = b.path === 'compra' ? 0.36 : 0.28;
+  const s = b.finance * fin + b.facilities * 0.14 + b.experience * 0.16 + (engineOk ? 100 : 20) * 0.1 + hiring * 0.1 + b.commercial * (0.22 - (fin - 0.28)) + need - crowd;
+  return round1(clamp(s, 0, 100));
+}
