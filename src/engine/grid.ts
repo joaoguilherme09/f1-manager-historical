@@ -221,3 +221,47 @@ export function financialHealth(career: Career, team: TeamState): number {
   if (team.balance < 0) h -= 20;
   return round1(clamp(h, 0, 100));
 }
+
+/**
+ * Fim de temporada: equipes com a saúde financeira baixa entram em crise; na segunda temporada seguida
+ * em crise podem ser colocadas à venda (ou receber um aporte); uma equipe à venda que não encontrou
+ * comprador até o fim da temporada seguinte deixa o campeonato. A equipe do jogador também é avaliada.
+ */
+export function gridSeasonEnd(career: Career) {
+  const g = gridState(career);
+  const rng = rngOf(career);
+  const Y = career.year;
+  if (Y >= LAST_YEAR || g.rules.frozen) { commit(career, rng); return; }
+  const nextHist = new Set((SEASONS[Y + 1]?.teams ?? []).map((t) => t.id));
+  for (const team of Object.values(career.teams)) {
+    const e = entrantOf(career, team.id);
+    const continues = e ? true : nextHist.has(team.id); // linhagens que a história encerra saem de qualquer forma
+    const sold = g.bids.some((b) => b.stage === 'aprovada' && b.path === 'compra' && b.targetTeamId === team.id);
+    if (g.forSale[team.id] !== undefined && g.forSale[team.id] < Y && !sold && continues) {
+      teamExit(career, team.id, Y, 'Sem comprador, a equipe encerra as atividades ao fim da temporada.');
+      continue;
+    }
+    if (!continues || sold) continue;
+    const health = financialHealth(career, team);
+    const crisis = health < 30;
+    g.crisis[team.id] = crisis ? (g.crisis[team.id] ?? 0) + 1 : Math.max(0, (g.crisis[team.id] ?? 0) - 1);
+    if (!crisis) continue;
+    if (g.crisis[team.id] === 1) {
+      news(career, 'paddock', `${team.name} enfrenta dificuldades financeiras (saldo de US$ ${team.balance.toFixed(1)} mi).`);
+      recordEvent(career, team.id, 'crise', `Dificuldades financeiras ao fim de ${Y}.`);
+    } else if (g.forSale[team.id] === undefined) {
+      if (rng.chance(team.id === career.playerTeamId ? 0.35 : 0.55)) {
+        g.forSale[team.id] = Y;
+        news(career, 'paddock', `${team.name} é colocada à venda: os proprietários procuram um novo investidor para ${Y + 1}.`);
+        recordEvent(career, team.id, 'venda', `Colocada à venda ao fim de ${Y}.`);
+      } else {
+        const aid = round1(team.budget * rng.range(0.08, 0.16));
+        team.balance = round1(team.balance + aid);
+        g.crisis[team.id] = 1;
+        news(career, 'paddock', `Reestruturação financeira: os sócios da ${team.name} aportam US$ ${aid.toFixed(1)} mi e evitam a venda.`);
+        recordEvent(career, team.id, 'crise', `Aporte de US$ ${aid.toFixed(1)} mi dos sócios.`);
+      }
+    }
+  }
+  commit(career, rng);
+}
