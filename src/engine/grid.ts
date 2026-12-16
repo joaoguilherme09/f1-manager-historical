@@ -26,3 +26,11 @@ export const DEFAULT_GRID_RULES: GridRules = { maxTeams: 13, minTeams: 10, capac
 export const GRID_LIMITS = { minTeams: 8, maxTeams: 15 };
 /** Nota mínima para a organização aprovar uma candidatura. */
 export const APPROVAL_SCORE = 55;
+
+/** Estado do grid dinâmico (saves antigos recebem o estado vazio sob demanda). */
+export function gridState(career: Career): GridState {
+  if (!career.grid) {
+    career.grid = { rules: { ...DEFAULT_GRID_RULES }, bids: [], entrants: [], exits: {}, crisis: {}, forSale: {}, registry: {}, recorded: [] };
+  }
+  return career.grid;
+}
