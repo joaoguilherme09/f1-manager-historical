@@ -44,6 +44,9 @@ export default function Calendar() {
   const openEv = open !== null ? c.calendar[open] : undefined;
   const setScreen = useGame((s) => s.setScreen);
   const engNext = c.year < LAST_YEAR ? contractFor(c, c.playerTeamId, c.year + 1) : null;
+  // acontecimentos do paddock (novas equipes, compras, saídas) ligados à etapa após a qual ocorreram
+  const paddock = c.news.filter((n) => n.type === 'paddock' && n.year === c.year);
+  const paddockAfter = (i: number) => paddock.filter((n) => n.round === i + 1).length;
 
   return (
     <div className="space-y-4">
@@ -76,6 +79,15 @@ export default function Calendar() {
         </button>
       )}
 
+      {paddock.length > 0 && (
+        <button className="panel w-full text-left p-3 text-sm hover:brightness-110" onClick={() => setScreen('grid')}>
+          <div className="font-semibold mb-1">🏢 Paddock em {c.year}: novas equipes, compras e saídas</div>
+          <ul className="text-xs text-muted space-y-0.5">
+            {[...paddock].reverse().slice(-6).map((n) => <li key={n.id}>{n.round > 0 ? `Após a etapa ${Math.min(n.round, total)}` : 'Pré-temporada'}: {n.text}</li>)}
+          </ul>
+        </button>
+      )}
+
       {!items.length && <Empty>Nenhuma etapa neste filtro.</Empty>}
       <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
         {items.map(({ ev, i, r }) => {
@@ -93,6 +105,7 @@ export default function Calendar() {
                   {ev.sprint && <span className="chip bg-[#ff9f0a]/20 text-[#ff9f0a]">Sprint</span>}
                   {next && <span className="chip bg-accent text-white">PRÓXIMA</span>}
                   {r && <span className="chip bg-[#30d158]/15 text-[#30d158]">✓ Concluída</span>}
+                  {paddockAfter(i) > 0 && <span className="chip bg-panel2" title="Acontecimentos do paddock após esta etapa">🏢 {paddockAfter(i)}</span>}
                 </div>
                 {isSchematic(t.id) && <span className="absolute right-2 bottom-1 text-[10px] text-muted">esquemático</span>}
               </div>
