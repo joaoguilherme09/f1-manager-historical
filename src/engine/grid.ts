@@ -163,3 +163,25 @@ export function ensureRegistry(career: Career) {
   }
   if (fresh && career.history.length) backfillRegistry(career);
 }
+
+/** Saves antigos: temporadas, pontos, vitórias e títulos a partir dos resumos de temporada. */
+function backfillRegistry(career: Career) {
+  const g = gridState(career);
+  for (const h of career.history) {
+    for (const [i, c] of h.constructors.entries()) {
+      const r = g.registry[c.t] ?? (g.registry[c.t] = {
+        id: c.t, names: [{ year: h.year, name: c.name }], owners: [{ year: h.year, owner: 'Estrutura original' }], nat: '', debut: h.year,
+        seasons: [], titles: 0, driverTitles: 0, wins: 0, podiums: 0, poles: 0, points: 0, predecessor: null, successor: null, events: [],
+      });
+      r.debut = Math.min(r.debut, h.year);
+      if (!r.seasons.includes(h.year)) r.seasons.push(h.year);
+      r.points += c.pts;
+      if (i === 0) r.titles++;
+      if (r.names[0].year > h.year) r.names.unshift({ year: h.year, name: c.name });
+    }
+    for (const w of h.winners) if (g.registry[w.t]) g.registry[w.t].wins++;
+    if (g.registry[h.drivers[0]?.t]) g.registry[h.drivers[0].t].driverTitles++;
+    if (!g.recorded.includes(h.year)) g.recorded.push(h.year);
+  }
+  for (const r of Object.values(g.registry)) r.seasons.sort((a, b) => a - b);
+}
