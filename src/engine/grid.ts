@@ -313,3 +313,14 @@ function profileFree(career: Career, p: EntrantProfile, year: number): boolean {
   if (p.supplier && (SEASONS[Math.min(year, LAST_YEAR)]?.teams ?? []).some((t) => t.works && t.engine === p.supplier)) return false;
   return true;
 }
+
+function makeBid(career: Career, p: EntrantProfile, path: EntryPath, target: string | null, rng: Rng): TeamBid {
+  const Y = career.year;
+  const facilities = roll(rng, p.facilities) + (path === 'compra' ? 20 : 0);
+  return {
+    id: rng.id('bid'), profile: p.key, company: p.company, teamName: p.team, short: p.short, kind: p.kind, nat: p.nat, owners: p.owners,
+    path, targetTeamId: target, year: Y, round: career.round, stage: 'interesse',
+    finance: roll(rng, p.finance), experience: roll(rng, p.experience), facilities: clamp(facilities, 0, 100), commercial: roll(rng, p.commercial),
+    funds: roll(rng, p.funds), engine: p.supplier ?? 'mercedes', debutYear: Y + 1, color: p.color, color2: p.color2,
+  };
+}
