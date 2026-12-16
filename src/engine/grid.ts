@@ -596,3 +596,19 @@ export function entrantGrowth(career: Career, rng: Rng) {
     }
   }
 }
+
+/** Chamado ao fim de cada GP: o processo de entrada avança conforme o andamento da temporada. */
+export function gridTick(career: Career) {
+  const g = gridState(career);
+  const rng = rngOf(career);
+  const n = career.calendar.length;
+  const r = career.round; // etapas já disputadas
+  if (career.year < LAST_YEAR && !g.rules.frozen) {
+    if (r === Math.ceil(n * 0.2)) spawnInterest(career, rng);
+    if (r === Math.ceil(n * 0.45)) submitBids(career, rng);
+    if (r === Math.ceil(n * 0.7)) decideBids(career, rng);
+    if (r >= Math.ceil(n * 0.75)) prepareEntrants(career, rng);
+  }
+  entrantGrowth(career, rng);
+  commit(career, rng);
+}
