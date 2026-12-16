@@ -496,3 +496,10 @@ function avgChassis(team: TeamState): number {
   const ks = Object.keys(team.parts).filter((k) => k !== 'engine') as (keyof TeamState['parts'])[];
   return round1(ks.reduce((a, k) => a + team.parts[k], 0) / ks.length);
 }
+
+// ---------- Preparação das equipes aprovadas ----------
+/** Nota que a nova equipe dá a um fabricante: desempenho e confiabilidade contra o custo no orçamento. */
+function entrantEngineScore(career: Career, e: EntrantTeam, s: (typeof SUPPLIERS)[number], cost: number, power: number, rel: number): number {
+  const thrift = e.budget < 130 ? 1.6 : e.budget < 220 ? 1.1 : 0.7;
+  return power + rel * 0.5 - (cost / Math.max(40, e.budget)) * 150 * thrift;
+}
