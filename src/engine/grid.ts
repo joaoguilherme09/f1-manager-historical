@@ -386,3 +386,22 @@ export function spawnInterest(career: Career, rng: Rng) {
     news(career, 'paddock', `${p.company} ${what}.`);
   }
 }
+
+/** Etapa 2 (≈45%): quem tem dinheiro formaliza a candidatura; os demais adiam ou desistem. */
+export function submitBids(career: Career, rng: Rng) {
+  const g = gridState(career);
+  for (const b of g.bids.filter((x) => x.year === career.year && x.stage === 'interesse')) {
+    const go = clamp(0.25 + b.finance / 110, 0.2, 0.97);
+    if (rng.chance(go)) {
+      b.stage = 'candidatura';
+      const tgt = b.targetTeamId && career.teams[b.targetTeamId];
+      news(career, 'paddock', tgt
+        ? `${b.company} apresenta proposta formal pela ${tgt.name}.`
+        : `${b.company} apresenta candidatura oficial para disputar o campeonato a partir de ${b.debutYear}.`);
+    } else {
+      b.stage = b.finance < 50 ? 'adiada' : 'retirada';
+      b.reason = b.stage === 'adiada' ? 'Projeto adiado por falta de investimento.' : 'A empresa desistiu antes de formalizar a proposta.';
+      news(career, 'paddock', `${b.company}: ${b.reason}`);
+    }
+  }
+}
