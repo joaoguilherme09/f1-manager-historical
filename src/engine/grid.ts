@@ -667,3 +667,37 @@ export function evolveEntrants(career: Career, year: number) {
     e.chassisRating = entrantChassis(year, entrantInvestment(career, e, team, year));
   }
 }
+
+/**
+ * Monta a estrutura de uma equipe estreante: funcionários livres disputados no mercado (os melhores
+ * que o orçamento permite) e, para as vagas que sobrarem, profissionais contratados fora da F1.
+ * Instalações refletem a estrutura apresentada na candidatura (compradores herdam as da equipe antiga).
+ */
+export function setupEntrant(career: Career, team: TeamState, rng: Rng, inherited?: TeamState) {
+  const e = entrantOf(career, team.id);
+  if (!e) return;
+  const bid = gridState(career).bids.find((b) => b.id === e.bidId);
+  if (inherited) {
+    team.facilities = { ...inherited.facilities };
+    (Object.keys(team.facilities) as FacilityId[]).forEach((f) => { if (rng.chance(0.3)) team.facilities[f] = Math.max(1, team.facilities[f] - 1); });
+  } else if (bid) {
+    const lvl = clamp(Math.round(1 + bid.facilities / 25), 1, 4);
+    team.facilities = { windTunnel: lvl, cfd: lvl, simulator: clamp(lvl - 1, 1, 5), factory: lvl, marketing: clamp(Math.round(1 + bid.commercial / 30), 1, 4) };
+  }
+  team.balance = round1(e.budget * 0.15);
+  team.lastConstructorPos = career.teamOrder.length || 10;
+  const have = Object.values(career.staff).filter((s) => s.teamId === team.id).map((s) => s.role);
+  const need = [...TEAM_ROLES];
+  for (const r of have) { const i = need.indexOf(r); if (i >= 0) need.splice(i, 1); }
+  for (const role of need) {
+    const free = Object.values(career.staff).filter((s) => !s.teamId && s.role === role && staffAsk(s) <= Math.max(0.8, team.budget * 0.025))
+      .sort((a, b) => b.rating - a.rating)[0];
+    if (free && rng.chance(0.7)) {
+      free.teamId = team.id; free.salary = staffAsk(free); free.contractEnd = career.year + rng.int(1, 2);
+    } else {
+      const s = makeStaff(rng, role, rng.normal(40 + team.prestige * 0.35 + (bid?.experience ?? 30) * 0.1, 6), team.id, career.year);
+      career.staff[s.id] = s;
+    }
+  }
+  if (bid) bid.stage = 'estreou';
+}
