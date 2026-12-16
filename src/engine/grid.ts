@@ -60,3 +60,13 @@ function fieldChassis(year: number): { min: number; median: number; budget: numb
   const b = teams.map((t) => t.budget).sort((a, b2) => a - b2);
   return { min: r[0] ?? 70, median: r[Math.floor(r.length / 2)] ?? 85, budget: b[Math.floor(b.length / 2)] ?? 150 };
 }
+
+/**
+ * Nota de chassi de uma nova equipe na temporada: depende só do investimento (orçamento, instalações
+ * e equipe técnica) frente ao grid daquele ano. Uma estreante rica começa no meio do pelotão; uma
+ * independente com pouco dinheiro, atrás das menores equipes.
+ */
+export function entrantChassis(year: number, invest: number): number {
+  const f = fieldChassis(year);
+  return round1(clamp(f.min - 6 + clamp(invest, 0, 1) * (f.median - f.min + 4), 50, 96));
+}
