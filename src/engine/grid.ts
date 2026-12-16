@@ -526,3 +526,30 @@ export function negotiateEntrantEngine(career: Career, e: EntrantTeam, rng: Rng)
   news(career, 'engine', `${e.name} fecha parceria de motores com a ${SUPPLIER_NAME[pick.s]} para ${Y}${pick.q.years > 1 ? `–${Y + pick.q.years - 1}` : ''} (US$ ${pick.q.cost.toFixed(1)} mi/ano).`);
   return true;
 }
+
+/** A nova equipe contrata pilotos disponíveis (livres ou em fim de contrato com equipes da IA) para a estreia. */
+export function signEntrantDrivers(career: Career, e: EntrantTeam, rng: Rng) {
+  const Y = e.debut;
+  const kept = e.predecessor ? teamDrivers(career, e.predecessor).filter((d) => career.drivers[d].contractEnd >= Y) : [];
+  const share = e.budget < 130 ? 0.09 : e.budget < 220 ? 0.14 : 0.2;
+  while (e.drivers.length + kept.length < 2) {
+    const pool = Object.values(career.drivers).filter((st) => {
+      const def = DRIVERS[st.id];
+      if (!def || def.custom || !isEligible(def, Y) || st.nextTeamId || e.drivers.includes(st.id) || kept.includes(st.id)) return false;
+      const owner = contractTeam(st);
+      if (owner === career.playerTeamId) return false; // pilotos do jogador só saem pelo mercado normal
+      if (owner && st.contractEnd > career.year) return false; // só livres ou em fim de contrato
+      return driverAsk(career, st.id) <= Math.max(1.5, e.budget * share);
+    }).map((st) => st.id);
+    if (!pool.length) break;
+    const score = (d: string) => ratingsOf(career, d).overall + (e.budget < 130 ? (DRIVERS[d].pay ?? 0) * 0.3 : 0) + rng.range(0, 1.5);
+    const best = pool.sort((a, b) => score(b) - score(a))[0];
+    const st = career.drivers[best];
+    st.nextTeamId = e.id;
+    st.nextSalary = round1(Math.max(0.4, driverAsk(career, best) * 1.05));
+    st.nextContractEnd = career.year + rng.int(1, 2);
+    st.nextTerms = { seat: e.drivers.length + kept.length === 0 ? 1 : null, pit: 'free', goal: null };
+    e.drivers.push(best);
+    news(career, 'market', `${e.name} anuncia ${DRIVERS[best].name} como ${e.drivers.length + kept.length === 1 ? 'seu primeiro piloto' : 'segundo piloto'} para ${Y}.`);
+  }
+}
