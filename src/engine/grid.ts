@@ -1,0 +1,28 @@
+// ===== Grid dinâmico: chegada, compra e saída de equipes =====
+// O grid de cada temporada é o grid histórico menos as linhagens que deixaram o campeonato nesta
+// carreira, mais as equipes criadas durante a carreira. Novas equipes entram por três caminhos:
+// compra de uma equipe em crise, vaga deixada por quem saiu ou expansão do grid. Toda entrada passa
+// por interesse → candidatura → avaliação da organização → preparação (motor, pilotos, funcionários)
+// e só vale a partir da temporada seguinte. Marcas reais são candidatas fictícias da simulação.
+import { DRIVERS } from '../data/drivers';
+import { ENTRANT_KIND_LABEL, ENTRANT_PROFILES, type EntrantProfile } from '../data/entrants';
+import { FIRST, LAST } from '../data/names';
+import { SUPPLIER_NAME, getRegs } from '../data/regulations';
+import { LAST_YEAR, SEASONS } from '../data/seasons';
+import { getTrack } from '../data/tracks';
+import { startFacilityUpgrade, facilityUpgradeCost } from './car';
+import { commit, news, rngOf } from './career';
+import { SUPPLIERS, contractEnd, contractFor, engineContracts, engineLabelFor, engineQuote, supplierAvailable, supplierCapacity, supplierClients } from './engines';
+import { TEAM_ROLES, contractTeam, driverAsk, isEligible, makeStaff, ratingsOf, staffAsk, teamDrivers } from './people';
+import { activeProject, engineProjects, startOwnEngine } from './powerunit';
+import { Rng, clamp, round1 } from './rng';
+import type {
+  Career, EntrantTeam, EntryPath, FacilityId, GridRules, GridState, SeasonTeamDef, TeamBid, TeamRecord, TeamRecordEvent, TeamState,
+} from './types';
+
+/** Limites padrão: até 13 equipes (26 carros); abaixo de 10 a organização procura novas equipes. */
+export const DEFAULT_GRID_RULES: GridRules = { maxTeams: 13, minTeams: 10, capacity: 'circuito' };
+/** Limites aceitos nas configurações. */
+export const GRID_LIMITS = { minTeams: 8, maxTeams: 15 };
+/** Nota mínima para a organização aprovar uma candidatura. */
+export const APPROVAL_SCORE = 55;
