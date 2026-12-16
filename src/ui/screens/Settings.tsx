@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import type { Career } from '../../engine/types';
+import { GRID_LIMITS, gridState, setGridRules } from '../../engine/grid';
+import type { Career, GridRules } from '../../engine/types';
 import { useGame } from '../../store/game';
 import { useCareer } from '../App';
 import { PageTitle, Panel } from '../components/ui';
@@ -90,5 +91,45 @@ export default function Settings() {
         </Panel>
       </div>
     </div>
+  );
+}
+
+/** Limites do campeonato: quantas equipes a organização aceita e quantos carros largam por circuito. */
+function GridRulesPanel() {
+  const c = useCareer();
+  const mutate = useGame((s) => s.mutate), toast = useGame((s) => s.toast);
+  const rules = gridState(c).rules;
+  const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+  const set = (patch: Partial<GridRules>) => {
+    const err = mutate((cc) => setGridRules(cc, patch));
+    if (err) toast(err, 'err');
+  };
+  return (
+    <Panel title="Grid do campeonato">
+      <p className="text-sm text-muted">Novas equipes podem chegar por compra, por vagas deixadas ou por expansão do grid, sempre com aprovação da organização. As equipes já inscritas nunca são removidas por estes ajustes.</p>
+      <div className="grid grid-cols-2 gap-3 mt-3 text-sm">
+        <label>Máximo de equipes
+          <select className="input mt-1" value={rules.maxTeams} onChange={(e) => set({ maxTeams: Number(e.target.value) })}>
+            {range(GRID_LIMITS.minTeams, GRID_LIMITS.maxTeams).map((n) => <option key={n} value={n}>{n} equipes · {n * 2} pilotos</option>)}
+          </select>
+        </label>
+        <label>Mínimo desejado
+          <select className="input mt-1" value={rules.minTeams} onChange={(e) => set({ minTeams: Number(e.target.value) })}>
+            {range(GRID_LIMITS.minTeams, rules.maxTeams).map((n) => <option key={n} value={n}>{n} equipes</option>)}
+          </select>
+        </label>
+        <label className="col-span-2">Carros na largada
+          <select className="input mt-1" value={String(rules.capacity)} onChange={(e) => set({ capacity: e.target.value === 'circuito' ? 'circuito' : Number(e.target.value) })}>
+            <option value="circuito">Conforme o circuito (26; ruas 24)</option>
+            {range(20, 34).filter((n) => n % 2 === 0).map((n) => <option key={n} value={n}>{n} carros em todos os circuitos</option>)}
+          </select>
+        </label>
+      </div>
+      <p className="text-xs text-muted mt-2">Com mais carros que a capacidade, os mais lentos do Q1 não largam (DNQ) e aparecem no resultado sem pontos.</p>
+      <label className="flex items-center gap-2 text-sm cursor-pointer mt-3">
+        <input type="checkbox" className="w-5 h-5 accent-[#e10600]" checked={!!rules.frozen} onChange={(e) => set({ frozen: e.target.checked })} />
+        Suspender a chegada de novas equipes (o grid segue apenas a história)
+      </label>
+    </Panel>
   );
 }
