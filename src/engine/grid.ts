@@ -39,3 +39,8 @@ export function gridState(career: Career): GridState {
 export function entrantOf(career: Career, teamId: string): EntrantTeam | null {
   return gridState(career).entrants.find((e) => e.id === teamId) ?? null;
 }
+
+/** A equipe criada na carreira disputa a temporada? */
+export function entrantActive(e: EntrantTeam, year: number): boolean {
+  return e.debut <= year && (e.exit === undefined || e.exit >= year);
+}
