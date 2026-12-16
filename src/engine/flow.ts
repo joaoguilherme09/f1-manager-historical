@@ -60,6 +60,11 @@ export function completeRaceSession(career: Career) {
     return;
   }
   w.stage = 'done';
+  // quem não se classificou para a largada aparece no resultado (sem pontos), sem sumir do campeonato
+  for (const d of w.quali.dnq ?? []) {
+    if (res.some((r) => r.d === d)) continue;
+    res.push({ d, t: career.drivers[d].teamId!, pos: null, grid: 0, status: 'DNQ', reason: 'Não se classificou', laps: 0, gap: 'DNQ', pts: 0, stops: 0 });
+  }
   finishEvent(career, w, res, { fastest: race.fastest ?? undefined, weather: weatherLabel(race.rainPlan ? race.rainPlan.peak * 0.8 : 0), sc: race.scCount, vsc: race.vscCount });
 }
 
