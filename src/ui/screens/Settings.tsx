@@ -89,6 +89,7 @@ export default function Settings() {
           </label>
           <p className="text-xs text-muted mt-3">Dificuldade: <b>{c.difficulty}</b> (definida ao criar a carreira).</p>
         </Panel>
+        <GridRulesPanel />
       </div>
     </div>
   );
