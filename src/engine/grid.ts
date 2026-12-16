@@ -95,3 +95,11 @@ export function entrantDef(career: Career, e: EntrantTeam, year: number): Season
     drivers: drivers as unknown as [string, string],
   };
 }
+
+/** Grid da temporada: história desta carreira + equipes criadas. Nunca limitado a 10, 11 ou 12 equipes. */
+export function gridFor(career: Career, year: number): SeasonTeamDef[] {
+  const g = gridState(career);
+  const hist = (SEASONS[year]?.teams ?? []).filter((t) => lineageActive(career, t.id, year));
+  const created = g.entrants.filter((e) => entrantActive(e, year)).map((e) => entrantDef(career, e, year));
+  return [...hist, ...created];
+}
