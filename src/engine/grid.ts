@@ -34,3 +34,8 @@ export function gridState(career: Career): GridState {
   }
   return career.grid;
 }
+
+/** Equipe criada na carreira, pelo id. */
+export function entrantOf(career: Career, teamId: string): EntrantTeam | null {
+  return gridState(career).entrants.find((e) => e.id === teamId) ?? null;
+}
