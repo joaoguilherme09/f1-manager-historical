@@ -468,8 +468,10 @@ export function approveBid(career: Career, b: TeamBid, rng: Rng): EntrantTeam {
   const pred = b.path === 'compra' ? b.targetTeamId ?? null : null;
   const prevTeam = pred ? career.teams[pred] : undefined;
   const works = !!p?.supplier && supplierAvailable(p.supplier, b.debutYear);
+  let id = `e_${b.profile}_${b.debutYear}`;
+  for (let i = 2; g.entrants.some((x) => x.id === id) || career.teams[id]; i++) id = `e_${b.profile}_${b.debutYear}_${i}`; // ids únicos
   const e: EntrantTeam = {
-    id: `e_${b.profile}_${b.debutYear}`, bidId: b.id, name: b.teamName, short: b.short, chassisBase: b.short, nat: b.nat, owners: b.owners,
+    id, bidId: b.id, name: b.teamName, short: b.short, chassisBase: b.short, nat: b.nat, owners: b.owners,
     kind: b.kind, path: b.path, predecessor: pred, debut: b.debutYear, color: b.color, color2: b.color2,
     budget: round1(b.funds), prestige: round1(prevTeam ? Math.max(p?.prestige ?? 30, prevTeam.prestige * 0.8) : p?.prestige ?? 30),
     chassisRating: 0, aeroBias: round1(rng.range(-0.3, 0.3)), reliability: Math.round(clamp(66 + b.experience * 0.18, 60, 86)),
