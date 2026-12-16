@@ -553,3 +553,10 @@ export function signEntrantDrivers(career: Career, e: EntrantTeam, rng: Rng) {
     news(career, 'market', `${e.name} anuncia ${DRIVERS[best].name} como ${e.drivers.length + kept.length === 1 ? 'seu primeiro piloto' : 'segundo piloto'} para ${Y}.`);
   }
 }
+
+/** Apresentação da identidade visual e do carro de estreia. */
+function revealEntrant(career: Career, e: EntrantTeam) {
+  if (e.revealed) return;
+  e.revealed = true;
+  news(career, 'paddock', `${e.name} apresenta sua identidade visual e o ${e.chassisBase}-${String(e.debut).slice(2)}, carro de estreia. Objetivo: ${e.goal.toLowerCase()}`);
+}
