@@ -122,3 +122,8 @@ export function maxTeamsFor(career: Career, year: number): number {
 function ownerLabel(career: Career, teamId: string): string {
   return entrantOf(career, teamId)?.owners ?? 'Estrutura original';
 }
+
+/** Registro da equipe (criado na primeira vez em que ela aparece). */
+export function teamRecord(career: Career, teamId: string): TeamRecord | null {
+  return gridState(career).registry[teamId] ?? null;
+}
