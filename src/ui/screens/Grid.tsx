@@ -84,3 +84,72 @@ function RecordRow({ r, c }: { r: TeamRecord; c: Career }) {
     </>
   );
 }
+
+export default function GridScreen() {
+  const c = useCareer();
+  const g = gridState(c);
+  const [tab, setTab] = useState<'grid' | 'candidaturas' | 'historico'>('grid');
+  const Y = c.year + 1;
+  const hasNext = Y <= LAST_YEAR;
+  const next = hasNext ? gridFor(c, Y) : [];
+  const bids = [...g.bids].sort((a, b) => b.year - a.year || b.round - a.round);
+  const current = bids.filter((b) => b.year === c.year);
+  const crisis = Object.entries(g.crisis).filter(([id, n]) => n > 0 && c.teams[id]);
+  const records = Object.values(g.registry).sort((a, b) => b.seasons.length - a.seasons.length || a.debut - b.debut);
+  const caps = [...new Set(c.calendar.map((ev) => trackCapacity(c, ev.track)))].sort((a, b) => a - b);
+  const capText = caps.length > 1 ? `${caps[0]}–${caps[caps.length - 1]} carros` : `${caps[0]} carros`;
+  return (
+    <div className="space-y-4">
+      <PageTitle title="Grid & equipes" sub="Novas equipes, compras, saídas e o histórico de todas as escuderias" />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <Stat label={`Grid ${c.year}`} value={`${c.teamOrder.length} equipes`} sub={`${c.teamOrder.length * 2} pilotos`} />
+        <Stat label={hasNext ? `Previsto para ${Y}` : 'Próxima temporada'} value={hasNext ? `${projectedTeams(c, Y)} equipes` : '—'} sub={hasNext ? `${next.length} confirmadas · ${openSlots(c, Y)} vaga(s)` : 'Fim da era histórica'} />
+        <Stat label="Limite do campeonato" value={`${maxTeamsFor(c, c.year)} equipes`} sub={`mínimo desejado ${g.rules.minTeams}${g.rules.frozen ? ' · entradas suspensas' : ''}`} />
+        <Stat label="Largada por circuito" value={capText} sub="acima disso, os mais lentos do Q1 não largam" />
+      </div>
+      <Tabs tabs={[{ id: 'grid', label: 'Novas equipes' }, { id: 'candidaturas', label: 'Candidaturas' }, { id: 'historico', label: 'Histórico das equipes' }]} value={tab} onChange={setTab} />
+      {tab === 'grid' && (
+        <div className="space-y-4">
+          {crisis.length > 0 && (
+            <Panel title="Equipes em dificuldades">
+              {crisis.map(([id, n]) => (
+                <div key={id} className="flex items-center gap-2 text-sm py-1">
+                  <TeamDot color={c.teams[id].color} color2={c.teams[id].color2} />{c.teams[id].name}
+                  <span className="text-xs text-muted">{n} temporada(s) em crise · saúde {financialHealth(c, c.teams[id]).toFixed(0)}/100</span>
+                  {g.forSale[id] !== undefined && <span className="chip bg-[#ffd60a]/15 text-[#ffd60a] ml-auto">À venda</span>}
+                </div>
+              ))}
+            </Panel>
+          )}
+          {g.entrants.length ? (
+            <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3">{[...g.entrants].sort((a, b) => b.debut - a.debut).map((e) => <EntrantCard key={e.id} e={e} c={c} />)}</div>
+          ) : <Panel><Empty>Nenhuma equipe nova ainda. Candidaturas surgem quando há vagas no grid, equipes à venda ou mudanças de regulamento.</Empty></Panel>}
+          <p className="text-xs text-muted">Marcas reais que aparecem como candidatas fazem parte da simulação: o interesse, as candidaturas e as equipes são acontecimentos fictícios desta carreira.</p>
+        </div>
+      )}
+      {tab === 'candidaturas' && (
+        <Panel title={`Processo de entrada · ${c.year}`}>
+          <p className="text-xs text-muted mb-2">Interesse (≈20% da temporada) → candidatura oficial (≈45%) → decisão da organização (≈70%) → preparação: motor, pilotos e apresentação. A organização avalia finanças, estrutura, experiência, fornecedor de motores, capacidade de contratar, interesse comercial e o tamanho do grid.</p>
+          {current.length ? <div className="divide-y divide-line">{current.map((b) => <BidRow key={b.id} b={b} c={c} />)}</div> : <Empty>Nenhuma candidatura nesta temporada.</Empty>}
+          {bids.length > current.length && (
+            <>
+              <div className="text-xs text-muted mt-4 mb-1 font-semibold uppercase tracking-wider">Temporadas anteriores</div>
+              <div className="divide-y divide-line">{bids.filter((b) => b.year !== c.year).map((b) => <BidRow key={b.id} b={b} c={c} />)}</div>
+            </>
+          )}
+        </Panel>
+      )}
+      {tab === 'historico' && (
+        <Panel title="Todas as equipes do campeonato nesta carreira" pad>
+          <Scroll>
+            <table className="tbl">
+              <thead><tr><th>Equipe</th><th className="text-center">Estreia</th><th className="text-center">Saída</th><th className="text-center">Temp.</th><th className="text-center">Títulos</th><th className="text-center">Vitórias</th><th className="text-center">Pódios</th><th className="text-center">Poles</th><th className="text-right">Pontos</th></tr></thead>
+              <tbody>{records.map((r) => <RecordRow key={r.id} r={r} c={c} />)}</tbody>
+            </table>
+          </Scroll>
+          <p className="text-xs text-muted mt-2">Toque numa equipe para ver nomes, proprietários, compras e acontecimentos. Estatísticas contam a partir do início desta carreira.</p>
+        </Panel>
+      )}
+    </div>
+  );
+}
