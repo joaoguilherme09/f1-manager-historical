@@ -84,9 +84,9 @@ export function entrantInvestment(career: Career, e: EntrantTeam, team: TeamStat
 
 /** Definição de temporada de uma equipe criada na carreira (mesmo formato do grid histórico). */
 export function entrantDef(career: Career, e: EntrantTeam, year: number): SeasonTeamDef {
-  const drivers = year === e.debut
-    ? e.drivers.slice(0, 2)
-    : teamDrivers(career, e.id).filter((d) => (career.drivers[d].contractEnd ?? 0) >= year).slice(0, 2);
+  // pilotos com contrato válido (inclusive os herdados numa compra) + os anunciados para a estreia
+  const contracted = teamDrivers(career, e.id).filter((d) => (career.drivers[d].contractEnd ?? 0) >= year);
+  const drivers = [...new Set([...(year === e.debut ? e.drivers : []), ...contracted])].slice(0, 2);
   const engine = e.engine;
   return {
     id: e.id, name: e.name, short: e.short, chassis: `${e.chassisBase}-${String(year).slice(2)}`, engine,
