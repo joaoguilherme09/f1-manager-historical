@@ -10,7 +10,7 @@ import {
 } from './people';
 import { evaluateContract, noTerms, settleGoals } from './contracts';
 import { aiEngineTick, announceEngineChanges, engineCostFor, ensureEngineContracts, withContractedEngine } from './engines';
-import { applyTakeovers, ensureRegistry, entrantOf, evolveEntrants, gridFor, gridSeasonEnd, gridTick, recordSeason, setupEntrant, teamRecord } from './grid';
+import { applyTakeovers, ensureRegistry, entrantOf, evolveEntrants, gridFor, gridSeasonEnd, gridState, gridTick, recordSeason, setupEntrant, teamRecord } from './grid';
 import { aiOwnEngineTick, applyOwnEngineTeam, ownEngineRaceCost, ownEngineSeasonTransition, ownEngineTick, withOwnEngine } from './powerunit';
 import { makeCustomDriver, type CustomDriverInput } from './customDriver';
 import { Rng, clamp, round1 } from './rng';
@@ -330,6 +330,7 @@ export function closeSeason(career: Career) {
   if (sum.constructorChampion.t === career.playerTeamId) career.stats.cTitles++;
   const st = standings(career);
   st.constructors.forEach((c, i) => { if (career.teams[c.t]) career.teams[c.t].lastConstructorPos = i + 1; });
+  recordSeason(career, st.constructors, st.drivers[0]?.t ?? null); // histórico das equipes
 
   // forma dos pilotos: compara com o companheiro de equipe
   for (const t of career.teamOrder) {
@@ -353,10 +354,12 @@ export function closeSeason(career: Career) {
     news(career, 'info', 'Fim da Era Histórica 2010–2021! Confira o resumo da sua carreira.');
     return;
   }
-  const next = SEASONS[career.year + 1];
+  gridSeasonEnd(career); // crises financeiras, vendas e saídas de equipes
+  const next = { teams: gridFor(career, career.year + 1) };
   const pos = sum.playerPos;
   const fired = career.difficulty !== 'facil' && pos > career.board.objective + 1 && career.board.satisfaction < (career.difficulty === 'dificil' ? 40 : 28);
-  const folds = !next.teams.some((t) => t.id === career.playerTeamId);
+  const sold = gridState(career).entrants.some((e) => e.predecessor === career.playerTeamId && e.debut === career.year + 1); // nova dona mantém o chefe
+  const folds = !sold && !next.teams.some((t) => t.id === career.playerTeamId);
   if (fired || folds) {
     career.phase = 'jobMarket';
     const myPrestige = playerTeam(career).prestige;
