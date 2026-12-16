@@ -135,3 +135,31 @@ export function recordEvent(career: Career, teamId: string, kind: TeamRecordEven
   r.events.push({ year: career.year, round: career.round, kind, text });
   if (r.events.length > 60) r.events.splice(0, r.events.length - 60);
 }
+
+/**
+ * Garante o registro de todas as equipes em atividade e acompanha mudanças de nome. Saves antigos
+ * recebem o histórico reconstruído a partir dos resumos de temporada já disputados.
+ */
+export function ensureRegistry(career: Career) {
+  const g = gridState(career);
+  const fresh = !Object.keys(g.registry).length;
+  for (const team of Object.values(career.teams)) {
+    let r = g.registry[team.id];
+    const e = entrantOf(career, team.id);
+    if (!r) {
+      r = g.registry[team.id] = {
+        id: team.id, names: [{ year: career.year, name: team.name }], owners: [{ year: career.year, owner: ownerLabel(career, team.id) }],
+        nat: e?.nat ?? '', debut: e?.debut ?? career.year, seasons: [], titles: 0, driverTitles: 0, wins: 0, podiums: 0, poles: 0, points: 0,
+        predecessor: e?.predecessor ?? null, successor: null, entrant: !!e, events: [],
+      };
+      if (e) recordEvent(career, team.id, 'estreia', `Estreia de ${team.name} (${e.owners}).`);
+    }
+    const lastName = r.names[r.names.length - 1];
+    if (lastName.name !== team.name) {
+      r.names.push({ year: career.year, name: team.name });
+      recordEvent(career, team.id, 'nome', `Passa a se chamar ${team.name}.`);
+    }
+    if (!r.seasons.includes(career.year)) r.seasons.push(career.year);
+  }
+  if (fresh && career.history.length) backfillRegistry(career);
+}
