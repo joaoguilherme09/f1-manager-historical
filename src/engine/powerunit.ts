@@ -9,6 +9,7 @@ import { getTrack } from '../data/tracks';
 import { staffRating } from './car';
 import { commit, news, rngOf } from './career';
 import { contractEnd, contractFor, engineContracts } from './engines';
+import { gridIds } from './grid';
 import { Rng, clamp, round1 } from './rng';
 import type {
   Career, OwnEngineArea, OwnEngineCost, OwnEngineFocus, OwnEngineFunding, OwnEngineLog, OwnEngineProject, SeasonTeamDef, TeamState, WeekendState,
@@ -517,7 +518,7 @@ export function ownEngineSeasonTransition(career: Career, nextYear: number) {
   const rng = rngOf(career);
   for (const p of engineProjects(career)) {
     if (p.abandoned !== undefined) continue;
-    if (!SEASONS[nextYear]?.teams.some((t) => t.id === p.teamId)) { p.abandoned = career.year; continue; }
+    if (!gridIds(career, nextYear).includes(p.teamId)) { p.abandoned = career.year; continue; } // equipe saiu do grid
     closeStage(career, p, nextYear, rng);
   }
   commit(career, rng);
