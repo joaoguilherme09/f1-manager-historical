@@ -573,3 +573,26 @@ export function prepareEntrants(career: Career, rng: Rng) {
     if (career.round >= career.calendar.length - 1) revealEntrant(career, e);
   }
 }
+
+/**
+ * Equipes criadas na carreira durante a temporada: motor próprio para marcas que pretendem produzi-lo
+ * e expansão das instalações quando há caixa (passam pelos mesmos custos e requisitos das demais).
+ */
+export function entrantGrowth(career: Career, rng: Rng) {
+  const g = gridState(career);
+  for (const e of g.entrants.filter((x) => entrantActive(x, career.year) && x.id !== career.playerTeamId)) {
+    const team = career.teams[e.id];
+    if (!team) continue;
+    if (e.ownEngine && !team.works && !activeProject(career, e.id) && !engineProjects(career).some((p) => p.teamId === e.id && p.abandoned === undefined) && career.round === Math.ceil(career.calendar.length / 2)) {
+      const r = startOwnEngine(career, e.id, { focus: 'equilibrio', funding: team.budget >= 250 ? 'intenso' : 'padrao' }, rng);
+      if (r.ok) recordEvent(career, e.id, 'motor', `Inicia o desenvolvimento de motor próprio.`);
+    }
+    if (!team.facUpgrade && career.year - e.debut <= 3 && team.balance > team.budget * 0.12 && rng.chance(0.15) && getRegs(career.year).budgetCap === null) {
+      const facs = (Object.keys(team.facilities) as FacilityId[]).filter((f) => team.facilities[f] < 5).sort((a, b) => team.facilities[a] - team.facilities[b]);
+      if (facs.length && team.balance > facilityUpgradeCost(team.facilities[facs[0]]) * 2 && !startFacilityUpgrade(career, team, facs[0])) {
+        news(career, 'paddock', `${team.name} anuncia a expansão de suas instalações.`);
+        recordEvent(career, e.id, 'instalacoes', 'Expansão das instalações.');
+      }
+    }
+  }
+}
