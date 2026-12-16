@@ -6,6 +6,7 @@
 import { DRIVERS } from '../data/drivers';
 import { LAST_YEAR, SEASONS } from '../data/seasons';
 import { expectedOrder, news, playerTeam, standings } from './career';
+import { gridFor, gridIds } from './grid';
 import { driverDemands, evaluateContract, goalLabel, hash01, pitLabel, seatLabel, suggestGoal, teamTier } from './contracts';
 import { contractTeam, driverAge, driverAsk, isEligible, ratingsOf, reputation, teamAttractiveness } from './people';
 import { Rng, clamp, round1 } from './rng';
@@ -30,7 +31,7 @@ function makeCtx(career: Career): Ctx {
   const st = standings(career);
   const pts = new Map(st.drivers.map((d) => [d.d, d.pts]));
   const attr = new Map(Object.values(career.teams).map((t) => [t.id, teamAttractiveness(career, t)]));
-  const nextTeams = new Set((SEASONS[career.year + 1]?.teams ?? []).map((t) => t.id));
+  const nextTeams = new Set(gridIds(career, career.year + 1)); // grid dinâmico: sem quem sai, com quem chega
   return { order: expectedOrder(career), pts, leader: st.drivers[0]?.pts ?? 0, attr, nextTeams };
 }
 
@@ -54,7 +55,8 @@ export function teamInterest(career: Career, ctx: Ctx, teamId: string, id: strin
 
 /** Duplas previstas para o ano seguinte: história + pré-contratos já fechados. */
 function nextLineup(career: Career, teamId: string) {
-  const hist = SEASONS[career.year + 1]?.teams.find((t) => t.id === teamId)?.drivers ?? [];
+  // dupla prevista: história, ou pilotos com contrato no caso das equipes criadas na carreira
+  const hist: string[] = gridFor(career, career.year + 1).find((t) => t.id === teamId)?.drivers ?? [];
   const keep = hist.filter((d) => career.drivers[d] && (!career.drivers[d].nextTeamId || career.drivers[d].nextTeamId === teamId));
   const signed = Object.values(career.drivers).filter((s) => s.nextTeamId === teamId).map((s) => s.id);
   return [...new Set([...keep, ...signed])];

@@ -19,6 +19,7 @@ import Settings from './screens/Settings';
 import SeasonEnd from './screens/SeasonEnd';
 import Lineups from './screens/Lineups';
 import Engines from './screens/Engines';
+import GridScreen from './screens/Grid';
 
 export function useCareer() {
   useGame((s) => s.rev);
@@ -38,6 +39,7 @@ const NAV: { id: Screen; label: string; icon: string }[] = [
   { id: 'lineups', label: 'Personalizar equipes', icon: '🔀' },
   { id: 'calendar', label: 'Calendário', icon: '📅' },
   { id: 'standings', label: 'Campeonatos', icon: '🏆' },
+  { id: 'grid', label: 'Grid & equipes', icon: '🏢' },
   { id: 'history', label: 'Histórico', icon: '📜' },
   { id: 'news', label: 'Notícias', icon: '📰' },
   { id: 'settings', label: 'Salvar & ajustes', icon: '⚙️' },
@@ -150,7 +152,7 @@ export default function App() {
   if (!career) {
     return <><Toasts /><ConfirmDialog />{screen === 'new' ? <NewCareer /> : <Home />}</>;
   }
-  const phaseScreen = career.phase !== 'season' && !['history', 'settings', 'standings', 'news', 'finance', 'drivers', 'market', 'staff', 'calendar', 'car', 'facilities', 'weekend', 'engines'].includes(screen);
+  const phaseScreen = career.phase !== 'season' && !['history', 'settings', 'standings', 'news', 'finance', 'drivers', 'market', 'staff', 'calendar', 'car', 'facilities', 'weekend', 'engines', 'grid'].includes(screen);
   const view = phaseScreen ? <SeasonEnd /> : (() => {
     switch (screen) {
       case 'weekend': return <Weekend />;
@@ -168,6 +170,7 @@ export default function App() {
       case 'season': return <SeasonEnd />;
       case 'lineups': return <Lineups />;
       case 'engines': return <Engines />;
+      case 'grid': return <GridScreen />;
       default: return <HQ />;
     }
   })();

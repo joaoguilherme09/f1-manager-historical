@@ -28,7 +28,7 @@ export default function History() {
             </button>
             {open === h.year && (
               <div className="px-4 pb-4 grid md:grid-cols-3 gap-4 text-sm">
-                <div><div className="text-xs text-muted mb-1">Pilotos</div>{h.drivers.slice(0, 10).map((d, i) => <div key={d.d} className="flex justify-between"><span>{i + 1}. {DRIVERS[d.d]?.name}</span><span className="num">{d.pts}</span></div>)}</div>
+                <div><div className="text-xs text-muted mb-1">Pilotos</div>{h.drivers.map((d, i) => <div key={d.d} className="flex justify-between"><span>{i + 1}. {DRIVERS[d.d]?.name}</span><span className="num">{d.pts}</span></div>)}</div>
                 <div><div className="text-xs text-muted mb-1">Construtores</div>{h.constructors.map((t, i) => <div key={t.t} className={`flex justify-between ${t.t === h.teamId ? 'text-accent-soft font-bold' : ''}`}><span>{i + 1}. {t.name}</span><span className="num">{t.pts}</span></div>)}</div>
                 <div><div className="text-xs text-muted mb-1">Vencedores</div>{h.winners.map((w, i) => <div key={i} className="flex justify-between gap-2"><span className="truncate">{w.gp}</span><span className="text-muted truncate">{DRIVERS[w.d]?.code}</span></div>)}</div>
               </div>

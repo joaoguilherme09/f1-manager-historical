@@ -32,10 +32,10 @@ function pastWinners(c: Career, trackId: string) {
   const out: { key: string; year: number; gp: string; d: string; team: string; mine: boolean }[] = [];
   for (const h of c.history) {
     if (h.year === c.year) continue; // a temporada atual vem de c.results
-    const def = SEASONS[h.year];
+    const def = SEASONS[h.year]; // nome da equipe: o da época (resumo da temporada), inclusive de novas equipes
     h.winners.forEach((w, i) => {
       if (def?.calendar[i]?.track !== trackId) return;
-      out.push({ key: `${h.year}-${i}`, year: h.year, gp: w.gp, d: w.d, team: def.teams.find((t) => t.id === w.t)?.name ?? w.t, mine: w.t === h.teamId });
+      out.push({ key: `${h.year}-${i}`, year: h.year, gp: w.gp, d: w.d, team: h.constructors.find((t) => t.t === w.t)?.name ?? def.teams.find((t) => t.id === w.t)?.name ?? w.t, mine: w.t === h.teamId });
     });
   }
   for (const r of c.results) {

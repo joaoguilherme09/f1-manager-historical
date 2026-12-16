@@ -27,7 +27,7 @@ export default function Standings() {
   });
   return (
     <div className="space-y-4">
-      <PageTitle title={`Campeonatos ${c.year}`} sub={`${c.results.length}/${c.calendar.length} etapas disputadas`} right={<Tabs value={tab} onChange={setTab} tabs={[{ id: 'drivers', label: 'Pilotos' }, { id: 'teams', label: 'Construtores' }]} />} />
+      <PageTitle title={`Campeonatos ${c.year}`} sub={`${c.results.length}/${c.calendar.length} etapas disputadas · ${c.teamOrder.length} equipes · ${st.drivers.length} pilotos classificados`} right={<Tabs value={tab} onChange={setTab} tabs={[{ id: 'drivers', label: 'Pilotos' }, { id: 'teams', label: 'Construtores' }]} />} />
       <div className="grid xl:grid-cols-[1fr_1fr] gap-4">
         <Panel title={tab === 'drivers' ? 'Mundial de Pilotos' : 'Mundial de Construtores'} pad={false}>
           <div className="overflow-x-auto">

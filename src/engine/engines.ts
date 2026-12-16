@@ -5,6 +5,7 @@
 import { ENGINES, SUPPLIER_NAME, getRegs } from '../data/regulations';
 import { LAST_YEAR, SEASONS } from '../data/seasons';
 import { engineSpec } from './car';
+import { gridIds } from './grid';
 import { commit, news, rngOf } from './career';
 import { Rng, clamp, round1 } from './rng';
 import { activeProject as engineProjectFor, ownEnginePlanned } from './powerunit';
@@ -69,7 +70,7 @@ export function plannedSupplier(career: Career, teamId: string, year: number): E
 
 /** Equipes que o fabricante atenderá na temporada (contratos e, sem contrato, a história). */
 export function supplierClients(career: Career, s: EngineSupplier, year: number): string[] {
-  const ids = year === career.year ? career.teamOrder : SEASONS[year]?.teams.map((t) => t.id) ?? career.teamOrder;
+  const ids = year === career.year ? career.teamOrder : gridIds(career, year); // inclui novas equipes; exclui as que saíram
   return ids.filter((id) => plannedSupplier(career, id, year) === s);
 }
 
@@ -304,7 +305,7 @@ export function aiEngineTick(career: Career) {
   const rng = rngOf(career);
   for (const teamId of career.teamOrder) {
     if (teamId === career.playerTeamId || !career.teams[teamId]) continue;
-    if (!SEASONS[Y]?.teams.some((t) => t.id === teamId)) continue;
+    if (!gridIds(career, Y).includes(teamId)) continue; // equipe deixa o campeonato ou foi vendida
     if (contractFor(career, teamId, Y) || nextFreeYear(career, teamId) > Y) continue;
     if (ownEnginePlanned(career, teamId, Y)) continue; // estreia do motor próprio
     if (!last && !rng.chance(0.3)) continue;

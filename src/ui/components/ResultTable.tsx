@@ -14,11 +14,11 @@ export function ResultRows({ c, rows, kind = 'race' }: { c: Career; rows: RaceEn
             const team = c.teams[r.t];
             return (
               <tr key={r.d} className={mine ? 'bg-accent/10' : ''}>
-                <td className="num font-bold">{r.pos ?? (r.status === 'DSQ' ? 'DSQ' : 'NC')}</td>
+                <td className="num font-bold">{r.pos ?? (r.status === 'DSQ' || r.status === 'DNQ' ? r.status : 'NC')}</td>
                 <td><span className="inline-flex items-center gap-2"><TeamDot color={team?.color ?? '#555'} color2={team?.color2} /><span className={mine ? 'font-bold' : ''}><span className="sm:hidden">{DRIVERS[r.d].code}</span><span className="hidden sm:inline">{DRIVERS[r.d].name}</span></span>{r.fl && <span title="Volta mais rápida" className="chip bg-[#bf5af2]/20 text-[#d29bff]">VMR</span>}</span></td>
                 <td className="hidden sm:table-cell text-muted">{team?.short ?? r.t}</td>
                 <td className="num text-right">{r.status === 'FIN' ? r.gap : <span className="text-accent-soft">{r.reason ?? r.gap}</span>}{r.pen ? <span className="text-[#ff9f0a]"> (+{r.pen}s)</span> : ''}</td>
-                <td className="num text-center text-muted">{r.grid}</td>
+                <td className="num text-center text-muted">{r.grid || '—'}</td>
                 {kind === 'race' && <td className="num text-center text-muted">{r.stops}</td>}
                 <td className="num text-right font-bold">{r.pts || ''}</td>
               </tr>
