@@ -249,7 +249,7 @@ function Quali() {
               {sorted.map((r, i) => (
                 <tr key={r.d} className={`${c.drivers[r.d].teamId === c.playerTeamId ? 'bg-accent/10' : ''} ${r.elim ? 'text-muted' : ''}`}>
                   <td className="num font-bold">{q.session ? i + 1 : '—'}</td>
-                  <td><span className="inline-flex items-center gap-2"><TeamDot color={c.teams[c.drivers[r.d].teamId!].color} />{DRIVERS[r.d].name}{r.elim && <span className="chip bg-panel2 text-[10px]">elim. Q{r.elim}</span>}</span></td>
+                  <td><span className="inline-flex items-center gap-2"><TeamDot color={c.teams[c.drivers[r.d].teamId!].color} />{DRIVERS[r.d].name}{r.elim && <span className="chip bg-panel2 text-[10px]">elim. Q{r.elim}</span>}{w.quali.dnq?.includes(r.d) && <span className="chip bg-accent/20 text-accent-soft text-[10px]" title="Grid acima da capacidade do circuito">não larga</span>}</span></td>
                   <td className="num text-right">{r.q1 ? fmtLap(r.q1) : '—'}</td>
                   <td className="num text-right">{r.q2 ? <span className="inline-flex items-center gap-1">{fmtLap(r.q2)}<Tyre c={r.tyre} size={16} regs={regs} /></span> : '—'}</td>
                   <td className="num text-right">{r.q3 ? fmtLap(r.q3) : '—'}</td>
