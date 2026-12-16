@@ -112,3 +112,8 @@ export function trackCapacity(career: Career, trackId: string): number {
   if (typeof cap === 'number') return Math.max(10, cap);
   return getTrack(trackId)?.street ? 24 : 26;
 }
+
+/** Limite efetivo de equipes da temporada (nunca abaixo do grid histórico). */
+export function maxTeamsFor(career: Career, year: number): number {
+  return Math.max(gridState(career).rules.maxTeams, SEASONS[Math.min(year, LAST_YEAR)]?.teams.length ?? 0);
+}
