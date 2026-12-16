@@ -560,3 +560,16 @@ function revealEntrant(career: Career, e: EntrantTeam) {
   e.revealed = true;
   news(career, 'paddock', `${e.name} apresenta sua identidade visual e o ${e.chassisBase}-${String(e.debut).slice(2)}, carro de estreia. Objetivo: ${e.goal.toLowerCase()}`);
 }
+
+/**
+ * Etapa 4 (a partir de 75% da temporada anterior à estreia): motor, pilotos e apresentação.
+ * Funcionários e instalações são montados na virada de temporada.
+ */
+export function prepareEntrants(career: Career, rng: Rng) {
+  const g = gridState(career);
+  for (const e of g.entrants.filter((x) => x.debut === career.year + 1)) {
+    negotiateEntrantEngine(career, e, rng);
+    if (career.round >= Math.ceil(career.calendar.length * 0.85)) signEntrantDrivers(career, e, rng);
+    if (career.round >= career.calendar.length - 1) revealEntrant(career, e);
+  }
+}
