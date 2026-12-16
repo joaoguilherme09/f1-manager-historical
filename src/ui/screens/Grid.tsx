@@ -53,3 +53,34 @@ function EntrantCard({ e, c }: { e: EntrantTeam; c: Career }) {
     </div>
   );
 }
+
+function RecordRow({ r, c }: { r: TeamRecord; c: Career }) {
+  const [open, setOpen] = useState(false);
+  const name = r.names[r.names.length - 1].name;
+  const active = !!c.teams[r.id];
+  return (
+    <>
+      <tr className="cursor-pointer" onClick={() => setOpen(!open)}>
+        <td><span className="inline-flex items-center gap-2"><TeamDot color={c.teams[r.id]?.color ?? '#555'} color2={c.teams[r.id]?.color2} />{r.nat} {name}{r.names.length > 1 && <span className="text-muted text-xs">({r.names[0].name})</span>}</span></td>
+        <td className="num text-center">{r.debut}</td>
+        <td className="num text-center">{r.exit ?? (active ? '—' : '')}</td>
+        <td className="num text-center">{r.seasons.length}</td>
+        <td className="num text-center">{r.titles}</td>
+        <td className="num text-center">{r.wins}</td>
+        <td className="num text-center">{r.podiums}</td>
+        <td className="num text-center">{r.poles}</td>
+        <td className="num text-right">{Math.round(r.points)}</td>
+      </tr>
+      {open && (
+        <tr><td colSpan={9} className="text-xs text-muted">
+          <div>Nomes: {r.names.map((n) => `${n.name} (${n.year})`).join(' → ')}</div>
+          <div>Proprietários: {r.owners.map((o) => `${o.owner} (${o.year})`).join(' → ')}</div>
+          {r.predecessor && <div>Origem: compra de {c.grid?.registry[r.predecessor]?.names.slice(-1)[0].name ?? r.predecessor}</div>}
+          {r.successor && <div>Sucessora: {c.grid?.registry[r.successor]?.names[0].name ?? c.teams[r.successor]?.name ?? r.successor}</div>}
+          {r.driverTitles > 0 && <div>Títulos de pilotos: {r.driverTitles}</div>}
+          {r.events.length > 0 && <ul className="mt-1 space-y-0.5">{[...r.events].reverse().map((e, i) => <li key={i}>{e.year}: {e.text}</li>)}</ul>}
+        </td></tr>
+      )}
+    </>
+  );
+}
