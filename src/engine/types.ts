@@ -314,6 +314,8 @@ export type BidStage = 'interesse' | 'candidatura' | 'aprovada' | 'rejeitada' | 
 /** Candidatura de uma empresa a uma vaga no campeonato. */
 export interface TeamBid {
   id: string;
+  /** Perfil do catálogo de candidatos (src/data/entrants.ts). */
+  profile: string;
   company: string;
   /** Nome que a equipe usará no grid. */
   teamName: string;
@@ -371,6 +373,12 @@ export interface EntrantTeam {
   aeroBias: number;
   reliability: number;
   engine: EngineSupplier;
+  /** Equipe de fábrica (usa o motor da própria marca, sem custo). */
+  works: boolean;
+  /** Marca que pretende desenvolver motor próprio depois da estreia. */
+  ownEngine: boolean;
+  /** Identidade visual e carro já apresentados. */
+  revealed?: boolean;
   director: string;
   goal: string;
   /** Pilotos anunciados para a estreia. */
