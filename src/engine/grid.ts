@@ -265,3 +265,17 @@ export function gridSeasonEnd(career: Career) {
   }
   commit(career, rng);
 }
+
+/** A equipe deixa o campeonato depois da temporada `last` (o histórico é preservado). */
+export function teamExit(career: Career, teamId: string, last: number, why: string) {
+  const g = gridState(career);
+  const e = entrantOf(career, teamId);
+  if (e) e.exit = last; else g.exits[teamId] = last;
+  delete g.forSale[teamId];
+  delete g.crisis[teamId];
+  const name = career.teams[teamId]?.name ?? teamRecord(career, teamId)?.names.slice(-1)[0].name ?? teamId;
+  const rec = teamRecord(career, teamId);
+  if (rec) rec.exit = last;
+  recordEvent(career, teamId, 'saida', why);
+  news(career, 'paddock', `${name} abandona a Fórmula 1 após a temporada ${last}. ${why}`);
+}
