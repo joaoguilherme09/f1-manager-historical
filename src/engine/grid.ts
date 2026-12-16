@@ -185,3 +185,28 @@ function backfillRegistry(career: Career) {
   }
   for (const r of Object.values(g.registry)) r.seasons.sort((a, b) => a - b);
 }
+
+/** Fecha a temporada no histórico das equipes: pontos, vitórias, pódios, poles e títulos. */
+export function recordSeason(career: Career, constructors: { t: string; pts: number }[], driverChampionTeam: string | null) {
+  const g = gridState(career);
+  ensureRegistry(career);
+  if (g.recorded.includes(career.year)) return;
+  g.recorded.push(career.year);
+  for (const ev of career.results) {
+    for (const r of ev.race) {
+      const rec = g.registry[r.t];
+      if (!rec) continue;
+      if (r.pos === 1) rec.wins++;
+      if (r.pos && r.pos <= 3) rec.podiums++;
+    }
+    const poleTeam = ev.race.find((x) => x.d === ev.pole)?.t ?? ev.sprint?.find((x) => x.d === ev.pole)?.t;
+    if (poleTeam && g.registry[poleTeam]) g.registry[poleTeam].poles++;
+  }
+  for (const c of constructors) if (g.registry[c.t]) g.registry[c.t].points += c.pts;
+  const champ = constructors[0]?.t;
+  if (champ && g.registry[champ]) {
+    g.registry[champ].titles++;
+    recordEvent(career, champ, 'titulo', `Campeã do Mundial de Construtores de ${career.year}.`);
+  }
+  if (driverChampionTeam && g.registry[driverChampionTeam]) g.registry[driverChampionTeam].driverTitles++;
+}
