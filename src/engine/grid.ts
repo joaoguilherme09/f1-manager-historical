@@ -81,3 +81,17 @@ export function entrantInvestment(career: Career, e: EntrantTeam, team: TeamStat
   const st = staff.length ? clamp((staff.reduce((a, s) => a + s.rating, 0) / staff.length - 45) / 45, 0, 1) : 0.2;
   return clamp(money * 0.45 + fac * 0.3 + st * 0.25, 0, 1);
 }
+
+/** Definição de temporada de uma equipe criada na carreira (mesmo formato do grid histórico). */
+export function entrantDef(career: Career, e: EntrantTeam, year: number): SeasonTeamDef {
+  const drivers = year === e.debut
+    ? e.drivers.slice(0, 2)
+    : teamDrivers(career, e.id).filter((d) => (career.drivers[d].contractEnd ?? 0) >= year).slice(0, 2);
+  const engine = e.engine;
+  return {
+    id: e.id, name: e.name, short: e.short, chassis: `${e.chassisBase}-${String(year).slice(2)}`, engine,
+    engineLabel: engine === 'proprio' ? `${e.short} PU` : engineLabelFor(engine, year), works: e.works, color: e.color, color2: e.color2,
+    chassisRating: e.chassisRating, aeroBias: e.aeroBias, reliability: e.reliability, budget: e.budget, prestige: e.prestige,
+    drivers: drivers as unknown as [string, string],
+  };
+}
