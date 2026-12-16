@@ -5,6 +5,7 @@
 import { ENGINES, SUPPLIER_NAME, getRegs } from '../data/regulations';
 import { LAST_YEAR, SEASONS } from '../data/seasons';
 import { engineSpec } from './car';
+import { gridIds } from './grid';
 import { commit, news, rngOf } from './career';
 import { Rng, clamp, round1 } from './rng';
 import { activeProject as engineProjectFor, ownEnginePlanned } from './powerunit';
@@ -69,7 +70,7 @@ export function plannedSupplier(career: Career, teamId: string, year: number): E
 
 /** Equipes que o fabricante atenderá na temporada (contratos e, sem contrato, a história). */
 export function supplierClients(career: Career, s: EngineSupplier, year: number): string[] {
-  const ids = year === career.year ? career.teamOrder : SEASONS[year]?.teams.map((t) => t.id) ?? career.teamOrder;
+  const ids = year === career.year ? career.teamOrder : gridIds(career, year); // inclui novas equipes; exclui as que saíram
   return ids.filter((id) => plannedSupplier(career, id, year) === s);
 }
 
