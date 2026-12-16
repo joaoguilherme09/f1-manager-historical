@@ -379,7 +379,9 @@ export function closeSeason(career: Career) {
 export function startNextSeason(career: Career, newTeamId?: string) {
   const rng = rngOf(career);
   const Y = career.year + 1;
-  const def = SEASONS[Y];
+  // compras aprovadas: a nova dona assume a vaga (pilotos, funcionários, motores; o chefe, se for o jogador)
+  const takeovers = applyTakeovers(career, Y, rng);
+  const bought = new Set(takeovers.values());
   const oldTeams = career.teams;
   const avgDev = Object.values(oldTeams).reduce((a, t) => a + t.devGain, 0) / Math.max(1, Object.values(oldTeams).length);
   const playerOld = career.playerTeamId;
@@ -387,10 +389,14 @@ export function startNextSeason(career: Career, newTeamId?: string) {
   const pt = career.playerTeamId;
 
   ownEngineSeasonTransition(career, Y); // etapas concluídas avançam; incompletas atrasam a estreia
+  evolveEntrants(career, Y); // equipes criadas na carreira: chassi conforme o investimento
+  // grid dinâmico: história desta carreira + novas equipes (sem número fixo de participantes)
+  const def = { teams: gridFor(career, Y), calendar: SEASONS[Y].calendar };
   career.year = Y;
   const teams: Record<string, TeamState> = {};
   for (const t of def.teams) {
-    const prev = oldTeams[t.id];
+    const pred = takeovers.get(t.id);
+    const prev = oldTeams[t.id] ?? (pred ? oldTeams[pred] : undefined); // compra: herda carro e instalações
     // contratos de motor que começam em Y trocam o fornecedor; sem contrato vale a história
     const team = buildTeam(withOwnEngine(career, withContractedEngine(career, t, Y), Y), Y, rng, prev, prev ? prev.devGain - avgDev : 0);
     if (t.id === pt && prev) {
@@ -398,22 +404,30 @@ export function startNextSeason(career: Career, newTeamId?: string) {
       const perf = clamp((prev.lastConstructorPos <= career.board.objective ? 1 : -1) * 0.05 + (career.board.objective - prev.lastConstructorPos) * 0.02, -0.12, 0.15);
       team.budget = round1(t.budget * (1 + perf));
     }
-    if (!prev) {
+    if (entrantOf(career, t.id) && !oldTeams[t.id]) {
+      // estreante: estrutura própria (ou herdada na compra), funcionários disputados no mercado
+      teams[t.id] = team;
+      setupEntrant(career, team, rng, pred ? oldTeams[pred] : undefined);
+      team.lastConstructorPos = def.teams.length;
+    } else if (!prev) {
       team.lastConstructorPos = def.teams.length;
       teams[t.id] = team;
       staffTeam(career, team, rng);
     } else teams[t.id] = team;
   }
-  // linhagens extintas
+  // linhagens extintas (a história preserva o registro; equipes compradas seguem como sucessoras)
   for (const id of Object.keys(oldTeams)) {
     if (!teams[id]) {
       Object.values(career.staff).forEach((s) => { if (s.teamId === id) s.teamId = null; });
       Object.values(career.drivers).forEach((d) => { if (d.teamId === id) d.teamId = null; if (d.reserveOf === id) d.reserveOf = null; });
-      news(career, 'market', `${oldTeams[id].name} encerrou as atividades na Fórmula 1.`);
+      const rec = teamRecord(career, id);
+      if (rec && rec.exit === undefined) rec.exit = Y - 1;
+      if (!bought.has(id) && !gridState(career).exits[id] && !entrantOf(career, id)?.exit) news(career, 'market', `${oldTeams[id].name} encerrou as atividades na Fórmula 1.`);
     }
   }
   career.teams = teams;
   career.teamOrder = def.teams.map((t) => t.id);
+  ensureRegistry(career); // estreias, mudanças de nome e temporadas disputadas
   ensureEngineContracts(career);
   announceEngineChanges(career, oldTeams, Y);
 
