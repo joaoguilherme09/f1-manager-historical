@@ -701,3 +701,15 @@ export function setupEntrant(career: Career, team: TeamState, rng: Rng, inherite
   }
   if (bid) bid.stage = 'estreou';
 }
+
+/** Ajusta os limites do campeonato (configurações da carreira). Nunca remove equipes já no grid. */
+export function setGridRules(career: Career, patch: Partial<GridRules>): string | null {
+  const g = gridState(career);
+  const next = { ...g.rules, ...patch };
+  const { minTeams, maxTeams } = GRID_LIMITS;
+  if (!Number.isInteger(next.maxTeams) || next.maxTeams < minTeams || next.maxTeams > maxTeams) return `O máximo de equipes deve ficar entre ${minTeams} e ${maxTeams}.`;
+  if (!Number.isInteger(next.minTeams) || next.minTeams < minTeams || next.minTeams > next.maxTeams) return `O mínimo de equipes deve ficar entre ${minTeams} e o máximo (${next.maxTeams}).`;
+  if (typeof next.capacity === 'number' && (!Number.isInteger(next.capacity) || next.capacity < 20 || next.capacity > 34)) return 'A capacidade de largada deve ficar entre 20 e 34 carros.';
+  g.rules = next;
+  return null;
+}
