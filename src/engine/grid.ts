@@ -210,3 +210,14 @@ export function recordSeason(career: Career, constructors: { t: string; pts: num
   }
   if (driverChampionTeam && g.registry[driverChampionTeam]) g.registry[driverChampionTeam].driverTitles++;
 }
+
+// ---------- Finanças: crise, venda e saída ----------
+/** Saúde financeira (0–100): caixa frente ao orçamento, tamanho do orçamento e resultados. */
+export function financialHealth(career: Career, team: TeamState): number {
+  const ratio = team.balance / Math.max(30, team.budget);
+  const n = career.teamOrder.length || 10;
+  const pos = team.lastConstructorPos || n;
+  let h = 50 + ratio * 220 + (team.budget - 120) * 0.12 + (team.prestige - 50) * 0.2 - Math.max(0, pos - (n - 3)) * 4;
+  if (team.balance < 0) h -= 20;
+  return round1(clamp(h, 0, 100));
+}
