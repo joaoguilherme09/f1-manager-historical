@@ -1,6 +1,7 @@
 import { getRegs } from '../data/regulations';
 import { getTrack } from '../data/tracks';
 import { computeAttrs, staffRating, trackScore } from './car';
+import { trackCapacity } from './grid';
 import { ratingsOf, teamDrivers } from './people';
 import { ownEnginePracticeIssues } from './powerunit';
 import { tyreModel } from './race';
@@ -139,6 +140,10 @@ export function finalizeGrid(career: Career, w: WeekendState) {
   const q2 = q.results.filter((r) => r.elim === 2).sort((a, b) => (a.q2 ?? 999) - (b.q2 ?? 999));
   const q1 = q.results.filter((r) => r.elim === 1).sort((a, b) => (a.q1 ?? 999) - (b.q1 ?? 999));
   let grid = [...q3, ...q2, ...q1].map((r) => r.d);
+  // grid maior que a capacidade do circuito: os mais lentos do Q1 não se classificam (DNQ)
+  const cap = trackCapacity(career, career.calendar[career.round].track);
+  q.dnq = grid.length > cap ? grid.slice(cap) : [];
+  if (q.dnq.length) grid = grid.slice(0, cap);
   // penalidades de grid por unidades de potência
   const regs = getRegs(career.year);
   const pens: { d: string; n: number }[] = [];
