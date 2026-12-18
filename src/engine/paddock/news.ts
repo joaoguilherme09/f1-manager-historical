@@ -46,3 +46,11 @@ const ord = (n: number) => `${n}º`;
 const plural = (n: number, s: string, p: string) => `${n} ${n === 1 ? s : p}`;
 
 interface Piece { portal: PortalId; kind: ArticleKind; category: PaddockCategory; headline: string; sub?: string; body: string; offset?: number }
+
+/** Contexto histórico: lembra uma rivalidade antiga entre os envolvidos (memória do paddock). */
+function memory(career: Career, a: string, b?: string): string {
+  if (!b) return '';
+  const r = findRivalry(career, a, b);
+  if (!r || r.since >= career.year || r.events.length < 2) return '';
+  return ` O episódio reacende a rivalidade que começou em ${r.since} (${r.cause.toLowerCase()}).`;
+}
