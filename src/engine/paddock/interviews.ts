@@ -401,3 +401,64 @@ export function publishInterview(career: Career, rec: InterviewRecord) {
     importance: STRONG.includes(main.tone) ? 3 : 2, event: `entrevista-${rec.id}`,
   });
 }
+
+// ---------- Equipes da IA ----------
+/**
+ * Declarações das equipes da IA depois de cada GP: reagem ao resultado, defendem ou cobram pilotos,
+ * comentam problemas dos rivais e alimentam rivalidades. Tom de acordo com a personalidade e a situação.
+ */
+export function aiVoices(career: Career, rng: Rng, opts: { winnerTeam?: string; slumps: string[]; incidents: [string, string][] }) {
+  const p = paddock(career);
+  let n = 0;
+  const say = (teamId: string, role: 'chefe' | 'piloto', subject: string, moment: PressMoment, q: string, a: string, tone: AnswerTone, effects: string[] = []) => {
+    if (n >= 2 || !teamId || !career.teams[teamId]) return;
+    // a mesma equipe não repete o mesmo tipo de declaração em poucos GPs
+    const round = Math.max(0, career.round - 1);
+    if (p.interviews.slice(0, 15).some((r) => r.ai && r.teamId === teamId && r.subject === subject && r.qa[0]?.tone === tone && r.year === career.year && round - r.round < 5)) return;
+    n++;
+    p.seq += 1;
+    const rec: InterviewRecord = { id: `ai${career.year}-${p.seq}`, year: career.year, round: Math.max(0, career.round - 1), moment, role, subject, teamId, ai: true, qa: [{ portal: 'sai', q, a, tone, effects, driver: role === 'piloto' ? subject : undefined }] };
+    p.interviews.unshift(rec);
+    if (p.interviews.length > INTERVIEW_LIMIT) p.interviews.length = INTERVIEW_LIMIT;
+    publishInterview(career, rec);
+  };
+  const gp = career.results[career.results.length - 1]?.gp ?? '';
+  if (opts.winnerTeam && opts.winnerTeam !== career.playerTeamId && rng.chance(0.6)) {
+    const t = opts.winnerTeam;
+    const ego = career.teams[t].prestige >= 80;
+    say(t, 'chefe', 'chefe', 'vitoria', `O que essa vitória no ${gp} significa?`,
+      ego ? rng.pick(['Significa que estamos onde sempre deveríamos estar: na frente.', 'Que os rivais podem ir se acostumando.', 'Mais uma. E não vamos parar por aqui.'])
+        : rng.pick(['Significa que o trabalho silencioso da fábrica está dando resultado.', 'Essa é para cada pessoa que ficou até tarde na fábrica.', 'Não éramos favoritos. Hoje, fomos os melhores.']), ego ? 'ambicao' : 'elogiar-equipe');
+  }
+  for (const t of opts.slumps) {
+    if (t === career.playerTeamId) continue;
+    const team = career.teams[t];
+    if (!team) continue;
+    const ds = teamDrivers(career, t);
+    const target = ds.sort((a, b) => (career.drivers[a].form ?? 0) - (career.drivers[b].form ?? 0))[0];
+    const poor = team.balance < 0;
+    if (target && (poor || personality(t).ego > 0.6)) {
+      moraleDelta(career, target, -4);
+      say(t, 'chefe', 'chefe', 'resultado-ruim', 'A equipe vive um momento ruim. De quem é a culpa?', rng.pick([`Todos precisam render mais, e o ${surname(target)} sabe disso.`, `O carro tem mais do que o ${surname(target)} está mostrando.`, `Esperamos uma reação do ${surname(target)}. Já.`]), 'critica-piloto', [`Moral de ${surname(target)} −4`]);
+    } else if (target) {
+      moraleDelta(career, target, 3);
+      say(t, 'chefe', 'chefe', 'resultado-ruim', 'A equipe vive um momento ruim. Os pilotos estão sob pressão?', rng.pick([`O ${surname(target)} tem nosso apoio total. O problema é o carro, não ele.`, `Ninguém aqui vai jogar a culpa no ${surname(target)}.`, `O ${surname(target)} está fazendo milagre com o que entregamos.`]), 'defender-piloto', [`Moral de ${surname(target)} +3`]);
+    }
+  }
+  for (const [a, b] of opts.incidents) {
+    if (career.drivers[a]?.teamId === career.playerTeamId) continue;
+    const r = findRivalry(career, a, b);
+    if (!r || r.intensity < 20 || !rng.chance(0.6)) continue;
+    const ego = personality(a).ego > 0.5;
+    bumpRivalry(career, r.kind, a, b, ego ? 6 : -3, r.cause, ego ? `${surname(a)} culpa ${surname(b)} pelo toque.` : `${surname(a)} minimiza o toque com ${surname(b)}.`);
+    say(career.drivers[a].teamId ?? '', 'piloto', a, 'pos-corrida', `O que aconteceu no toque com ${surname(b)}?`,
+      ego ? `Ele não deixou espaço. Mais uma vez.` : 'Coisa de corrida. Vamos conversar e seguir em frente.', ego ? 'provocar-rival' : 'elogiar-rival');
+  }
+  // pilotos da IA muito insatisfeitos acabam falando
+  for (const st of Object.values(career.drivers)) {
+    if (!st.teamId || st.teamId === career.playerTeamId || st.morale > 28 || !rng.chance(0.25)) continue;
+    say(st.teamId, 'piloto', st.id, 'pos-corrida', 'Você está feliz na equipe?', rng.pick(['Estou focado. Feliz é uma palavra forte.', 'Estou feliz com o carro. (pausa longa) Próxima pergunta.', 'Tenho contrato e vou cumprir. Por enquanto.']), 'insatisfacao');
+    adjustRep(career, `t:${st.teamId}`, -1);
+  }
+  void DRIVERS;
+}
