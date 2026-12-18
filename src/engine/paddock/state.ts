@@ -33,3 +33,7 @@ export function surname(id: string): string {
   while (i > 1 && /^(van|der|de|da|di|do|von|le|la)$/.test(w[i - 1])) i--;
   return w.slice(i).join(' ');
 }
+
+export function tn(career: Career, id: string): string {
+  return career.teams[id]?.name ?? career.grid?.registry[id]?.names.slice(-1)[0]?.name ?? career.grid?.entrants.find((e) => e.id === id)?.name ?? id;
+}
