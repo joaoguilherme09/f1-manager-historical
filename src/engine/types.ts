@@ -475,6 +475,13 @@ export interface Article {
   image?: { kind: 'track' | 'car' | 'icon'; ref: string };
 }
 
+export type RumorTopic =
+  | 'transferencia' | 'renovacao' | 'demissao' | 'fabricante' | 'nova-equipe' | 'motor' | 'insatisfacao'
+  | 'financas' | 'disputa' | 'aposentadoria' | 'regulamento' | 'tecnologia' | 'investidores';
+export type RumorStatus = 'ativo' | 'confirmado' | 'desmentido' | 'abandonado' | 'adiado' | 'segredo';
+/** 1 especulação · 2 bastidores · 3 fonte próxima · 4 negociação em andamento · 5 praticamente confirmado · 6 anúncio oficial. */
+export type RumorLevel = 1 | 2 | 3 | 4 | 5 | 6;
+
 export interface StaffMember {
   id: string;
   name: string;
