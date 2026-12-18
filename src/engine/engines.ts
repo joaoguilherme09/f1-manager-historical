@@ -10,6 +10,7 @@ import { commit, news, rngOf } from './career';
 import { Rng, clamp, round1 } from './rng';
 import { activeProject as engineProjectFor, ownEnginePlanned } from './powerunit';
 import type { Career, EngineContract, EngineContractOrigin, EngineSupplier, SeasonTeamDef, TeamState } from './types';
+import { supplierRelationBonus } from './paddock/reputation';
 
 /** Equipes que um fabricante consegue atender numa temporada (ou o número histórico, se maior). */
 export const ENGINE_CAPACITY = 5;
