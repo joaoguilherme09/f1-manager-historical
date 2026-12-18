@@ -71,3 +71,38 @@ function ArticleCard({ a, onOpen, big }: { a: Article; onOpen: (a: Article) => v
     </button>
   );
 }
+
+function ArticleModal({ a, onClose, onOpen }: { a: Article | null; onClose: () => void; onOpen: (a: Article) => void }) {
+  const c = useCareer();
+  if (!a) return null;
+  const all = allArticles(c);
+  const others = all.filter((x) => x.event === a.event && x.id !== a.id);
+  const related = all.filter((x) => x.event !== a.event && x.id !== a.id && (x.teams.some((t) => a.teams.includes(t)) || x.drivers.some((d) => a.drivers.includes(d)))).slice(0, 5);
+  const p = PORTALS[a.portal];
+  return (
+    <Modal open onClose={onClose} title={p.name} wide>
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2"><PortalLogo id={a.portal} /><KindBadge kind={a.kind} /><span className="text-[11px] text-muted">{CATEGORY_ICON[a.category]} {CATEGORY_LABEL[a.category]}</span><span className="text-[11px] text-muted ml-auto" title="Importância">{stars(a.importance)}</span></div>
+        {a.kind === 'rumor' && <div className="text-xs rounded-md px-3 py-2 bg-[#ff9f0a]/10 text-[#ffbf5a] border border-[#ff9f0a]/30">Rumor: informação não confirmada oficialmente.</div>}
+        <h2 className="text-2xl font-black leading-tight">{a.headline}</h2>
+        {a.sub && <div className="text-muted">{a.sub}</div>}
+        <ArticleImage a={a} className="h-44 w-full rounded-lg" />
+        <div className="text-[11px] text-muted">{fmtDate(a.date)} · {a.year}, {a.round === 0 && a.date < `${a.year}-03-15` ? 'pré-temporada' : `etapa ${a.round + 1}`}</div>
+        <div className="text-sm leading-relaxed whitespace-pre-line">{a.body}</div>
+        {(a.drivers.length > 0 || a.teams.length > 0) && (
+          <div className="flex flex-wrap gap-1.5 text-xs">
+            {a.teams.map((t) => <span key={t} className="chip bg-panel2"><TeamDot color={c.teams[t]?.color ?? '#555'} color2={c.teams[t]?.color2} size={10} />{tn(c, t)}</span>)}
+            {a.drivers.map((d) => <span key={d} className="chip bg-panel2">{DRIVERS[d]?.nat} {DRIVERS[d]?.name ?? d}</span>)}
+          </div>
+        )}
+        {others.length > 0 && (
+          <div><div className="panel-h px-0">Outras coberturas do mesmo fato</div><div className="space-y-2">{others.map((x) => <ArticleCard key={x.id} a={x} onOpen={onOpen} />)}</div></div>
+        )}
+        {related.length > 0 && (
+          <div><div className="panel-h px-0">Notícias relacionadas</div><div className="space-y-2">{related.map((x) => <ArticleCard key={x.id} a={x} onOpen={onOpen} />)}</div></div>
+        )}
+        <div className="text-[11px] text-muted">{p.name} é um portal fictício (inspirado em {p.inspiredBy}). Credibilidade {p.credibility}/100 · sensacionalismo {p.sensationalism}/100.</div>
+      </div>
+    </Modal>
+  );
+}
