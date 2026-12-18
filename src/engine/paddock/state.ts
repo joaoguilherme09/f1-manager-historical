@@ -65,3 +65,22 @@ export interface PublishInput extends Omit<Article, 'id' | 'year' | 'date' | 'ro
   /** Dias em relação ao GP (negativo = antes da corrida). */
   offset?: number;
 }
+
+/** Publica no feed (e no arquivo, se importante). */
+export function publish(career: Career, a: PublishInput): Article {
+  const p = paddock(career);
+  p.seq += 1;
+  const round = a.round ?? Math.max(0, career.round - 1);
+  const art: Article = {
+    id: `a${career.year}-${p.seq}`, portal: a.portal, kind: a.kind, category: a.category, headline: a.headline, sub: a.sub, body: a.body,
+    year: career.year, round, date: articleDate(career, round, a.offset ?? 0, p.seq), drivers: [...new Set(a.drivers)], teams: [...new Set(a.teams)],
+    importance: a.importance, event: a.event, rumor: a.rumor, image: a.image,
+  };
+  p.articles.unshift(art);
+  if (p.articles.length > FEED_LIMIT) p.articles.length = FEED_LIMIT;
+  if (art.importance >= 4) {
+    p.archive.unshift(art);
+    if (p.archive.length > ARCHIVE_LIMIT) p.archive.length = ARCHIVE_LIMIT;
+  }
+  return art;
+}
