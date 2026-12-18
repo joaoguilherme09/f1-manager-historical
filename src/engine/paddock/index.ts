@@ -24,3 +24,7 @@ export function playerDriver(career: Career): string | null {
   const d = career.customDrivers?.find((x) => career.drivers[x.id]?.teamId);
   return d?.id ?? null;
 }
+
+function coverAll(career: Career, evs: PEvent[], rng: Rng, opts: { round?: number; offset?: number } = {}) {
+  for (const e of evs) cover(career, e, rng, opts);
+}
