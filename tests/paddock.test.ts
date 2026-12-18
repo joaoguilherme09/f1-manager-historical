@@ -193,3 +193,38 @@ const HUMOR = /acorde|recado|extintor|vento|brita|planilha|pizza|sofrimento|expr
   assert(arts.length >= 1, '10. atualização técnica da McLaren publicada');
   assert(arts.some((a) => /\+\d/.test(a.body)), '10. ganho real informado no texto');
 }
+
+// ---------- 11. decisão administrativa que afeta uma temporada futura ----------
+{
+  let approvedOnce = false, tries = 0;
+  while (!approvedOnce && tries++ < 8) {
+    const c = mk(2012);
+    const n = c.calendar.length;
+    playRounds(c, Math.ceil(n * 0.5) - 1); // candidaturas chegam logo antes da reunião
+    for (let i = 0; i < 6; i++) {
+      const p = ENTRANT_PROFILES[i % ENTRANT_PROFILES.length];
+      gridState(c).bids.push({
+        id: `bid-dec-${i}`, profile: p.key, company: `${p.company} ${i}`, teamName: p.team, short: p.short, kind: p.kind, nat: p.nat, owners: p.owners, path: 'expansao',
+        targetTeamId: null, year: c.year, round: c.round, stage: 'candidatura', finance: 70, experience: 60, facilities: 60, commercial: 60, funds: 150, engine: 'mercedes', debutYear: c.year + 1, color: '#fff', color2: '#000',
+      });
+    }
+    for (const t of Object.values(c.teams)) t.balance = -20; // todo mundo precisa de dinheiro novo
+    playRounds(c, Math.ceil(n * 0.5));
+    const open = openDecisions(c);
+    assert(open.length === 1 && open[0].kind === 'grid' && open[0].effectYear === c.year + 1, '11. votação da expansão aberta para a temporada seguinte');
+    if (!open.length) break;
+    assert(voteDecision(c, open[0].id, 'sim') === null, '11. jogador vota');
+    const maxBefore = gridState(c).rules.maxTeams, slotsBefore = openSlots(c);
+    playRounds(c, Math.ceil(n * 0.6));
+    const d = paddock(c).decisions.find((x) => x.id === open[0].id)!;
+    assert(d.status !== 'discussao' && d.votes && d.votes.yes + d.votes.no === c.teamOrder.length, '11. votação concluída com todas as equipes');
+    if (d.status === 'aprovada') {
+      approvedOnce = true;
+      assert(gridState(c).rules.maxTeams === maxBefore + 1, '11. limite de equipes sobe');
+      assert(openSlots(c) >= slotsBefore, '11. vaga extra vale para a temporada seguinte');
+    } else assert(gridState(c).rules.maxTeams === maxBefore, '11. rejeitada não muda o grid');
+    const hist = paddock(c).decisions.find((x) => x.historical);
+    assert(hist && hist.effectYear === c.year + 1 && hist.status === 'aprovada', '11. regulamento histórico do ano seguinte registrado');
+  }
+  assert(approvedOnce, '11. ao menos uma votação aprovada em algumas carreiras');
+}
