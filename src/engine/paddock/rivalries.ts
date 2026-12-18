@@ -64,3 +64,15 @@ export function coolRivalries(career: Career) {
     if (r.active && r.intensity < RIVALRY_OFF) r.active = false;
   }
 }
+
+/** Virada de temporada: as rivalidades perdem força, mas ficam registradas na memória do paddock. */
+export function seasonCoolRivalries(career: Career) {
+  const p = paddock(career);
+  for (const r of p.rivalries) {
+    r.intensity = round1(r.intensity * 0.55);
+    if (r.active && r.intensity < RIVALRY_OFF) r.active = false;
+  }
+  // descarta tensões que nunca viraram rivalidade e já não importam
+  p.rivalries = p.rivalries.filter((r) => r.active || r.events.length >= 3 || r.intensity >= 5);
+  if (p.rivalries.length > 120) p.rivalries = p.rivalries.sort((x, y) => y.intensity - x.intensity).slice(0, 120);
+}
