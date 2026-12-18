@@ -12,3 +12,9 @@ import type { AnswerTone, Career, InterviewRecord, PortalId, PressConference, Pr
 import { adjustMeter, adjustRelation, adjustRep, moraleDelta } from './reputation';
 import { activeRivalries, bumpRivalry, findRivalry } from './rivalries';
 import { INTERVIEW_LIMIT, dn, journalist, paddock, prng, publish, saveRng, surname, tn, tshort } from './state';
+
+export const MOMENT_LABEL: Record<PressMoment, string> = {
+  'pre-corrida': 'Coletiva pré-corrida', 'pos-corrida': 'Entrevista pós-corrida', vitoria: 'Coletiva da vitória', podio: 'Entrevista do pódio',
+  'resultado-ruim': 'Entrevista após resultado ruim', crise: 'Coletiva em meio à crise', contratacao: 'Coletiva de contratação',
+  negociacao: 'Perguntas sobre negociações', 'fim-temporada': 'Coletiva de encerramento da temporada', pretemporada: 'Coletiva de pré-temporada',
+};
