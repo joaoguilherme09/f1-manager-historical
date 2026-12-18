@@ -13,6 +13,8 @@ import { aiEngineTick, announceEngineChanges, engineCostFor, ensureEngineContrac
 import { applyTakeovers, ensureRegistry, entrantOf, evolveEntrants, gridFor, gridSeasonEnd, gridState, gridTick, recordSeason, setupEntrant, teamRecord } from './grid';
 import { aiOwnEngineTick, applyOwnEngineTeam, ownEngineRaceCost, ownEngineSeasonTransition, ownEngineTick, withOwnEngine } from './powerunit';
 import { makeCustomDriver, type CustomDriverInput } from './customDriver';
+import { paddockAfterRace, paddockSeasonEnd, paddockSeasonStart } from './paddock';
+import { sponsorFactor } from './paddock/reputation';
 import { Rng, clamp, round1 } from './rng';
 import { clearOldTalks, hasAgreedFee } from './transfer';
 import type {
