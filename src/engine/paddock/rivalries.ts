@@ -7,3 +7,5 @@ import { paddock } from './state';
 /** Intensidade mínima para a rivalidade ser reconhecida pelo paddock. */
 export const RIVALRY_ON = 28;
 export const RIVALRY_OFF = 15;
+
+const pairKey = (kind: RivalryKind, a: string, b: string) => `${kind}:${[a, b].sort().join('|')}`;
