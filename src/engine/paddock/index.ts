@@ -300,3 +300,17 @@ export function paddockSeasonStart(career: Career, oldTeams: Record<string, Team
   openConference(career, 'pretemporada', 'chefe', 'chefe');
   p.snap = buildSnap(career);
 }
+
+/** Atualiza as notícias de mercado entre um GP e outro (ex.: contratações feitas pelo jogador). */
+export function paddockSync(career: Career) {
+  const p = paddock(career);
+  if (!p.snap) { p.snap = buildSnap(career); return; }
+  const rng = prng(career);
+  const diffs = diffEvents(career, p.snap).filter((e) => e.k !== 'atualizacao' && e.k !== 'financas');
+  if (!diffs.length) return;
+  coverAll(career, diffs, rng, { round: career.round, offset: -4 });
+  const ns = buildSnap(career);
+  ns.parts = p.snap.parts; ns.balance = p.snap.balance; ns.leader = p.snap.leader;
+  p.snap = ns;
+  saveRng(career, rng);
+}
