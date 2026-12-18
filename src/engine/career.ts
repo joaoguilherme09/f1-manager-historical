@@ -294,6 +294,7 @@ export function finishEvent(career: Career, w: WeekendState, race: RaceEntryResu
   ownEngineTick(career);
   aiOwnEngineTick(career);
   gridTick(career); // candidaturas, aprovações e preparação de novas equipes
+  paddockAfterRace(career, w); // imprensa: notícias, rumores, rivalidades e coletivas
 }
 
 export function weatherLabel(w: number) {
