@@ -249,3 +249,7 @@ export function voteDecision(career: Career, id: string, vote: 'sim' | 'nao'): s
   d.playerVote = vote;
   return null;
 }
+
+export function openDecisions(career: Career): PaddockDecision[] {
+  return paddock(career).decisions.filter((d) => d.status === 'discussao');
+}
