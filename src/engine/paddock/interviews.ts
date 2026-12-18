@@ -219,3 +219,14 @@ export function makeConference(career: Career, moment: PressMoment, role: PressR
     context: `${MOMENT_LABEL[moment]} com o ${who}.`, questions, answers: questions.map(() => null),
   };
 }
+
+/** Abre uma coletiva para o jogador. A anterior sem resposta conta como recusa (custo pequeno). */
+export function openConference(career: Career, moment: PressMoment, role: PressRole = 'chefe', subject = 'chefe'): PressConference | null {
+  const p = paddock(career);
+  if (p.conference) skipConference(career);
+  const rng = prng(career);
+  const c = makeConference(career, moment, role, subject, rng);
+  saveRng(career, rng);
+  p.conference = c;
+  return c;
+}
