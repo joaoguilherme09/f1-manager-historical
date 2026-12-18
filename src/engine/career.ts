@@ -194,7 +194,7 @@ export function raceFinance(career: Career, team: TeamState) {
   const regs = getRegs(career.year);
   const byPrestige = Object.values(career.teams).sort((a, b) => b.prestige - a.prestige).map((t) => t.id);
   const expPos = byPrestige.indexOf(team.id) + 1;
-  const sponsorMult = (0.94 + 0.03 * team.facilities.marketing) * (0.9 + staffRating(career, team.id, 'commercial') / 500);
+  const sponsorMult = (0.94 + 0.03 * team.facilities.marketing) * (0.9 + staffRating(career, team.id, 'commercial') / 500) * sponsorFactor(career, team.id);
   const prizeMult = clamp(1 + (expPos - team.lastConstructorPos) * 0.04, 0.8, 1.25);
   const drivers = teamDrivers(career, team.id);
   const pay = drivers.reduce((a, d) => a + (DRIVERS[d].pay ?? 0), 0);
