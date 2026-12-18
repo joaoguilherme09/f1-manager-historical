@@ -80,3 +80,7 @@ export function seasonCoolRivalries(career: Career) {
 export const RIVALRY_KIND_LABEL: Record<RivalryKind, string> = {
   companheiros: 'Companheiros de equipe', pilotos: 'Pilotos', chefes: 'Chefes de equipe', equipes: 'Escuderias', fabricantes: 'Fabricantes de motores',
 };
+
+export function rivalryHeat(v: number) {
+  return v >= 75 ? 'Explosiva' : v >= 55 ? 'Quente' : v >= RIVALRY_ON ? 'Morna' : 'Fria';
+}
