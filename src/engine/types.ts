@@ -596,6 +596,42 @@ export interface Rivalry {
   active: boolean;
 }
 
+export interface PaddockDecision {
+  id: string;
+  year: number;
+  round: number;
+  kind: 'grid' | 'regulamento' | 'calendario' | 'pontuacao' | 'motores' | 'procedimento' | 'equipes';
+  title: string;
+  text: string;
+  status: 'discussao' | 'aprovada' | 'rejeitada';
+  /** Temporada em que a decisão passa a valer. */
+  effectYear?: number;
+  /** Decisão histórica (registro da época, nunca altera as regras). */
+  historical: boolean;
+  votes?: { yes: number; no: number };
+  /** Voto da equipe do jogador (decisões em discussão aceitam voto até a etapa de votação). */
+  playerVote?: 'sim' | 'nao' | null;
+  /** Etapa (índice) em que a votação acontece. */
+  voteRound?: number;
+}
+
+/** Fotografia do estado da simulação usada para detectar acontecimentos entre um GP e outro. */
+export interface PaddockSnapshot {
+  year: number;
+  /** Soma das peças aerodinâmicas e motor por equipe. */
+  parts: Record<string, Record<string, number>>;
+  engineContracts: string[];
+  bids: Record<string, BidStage>;
+  forSale: string[];
+  /** Equipe atual e pré-contrato de cada piloto (titular ou reserva). */
+  seats: Record<string, string>;
+  next: Record<string, string>;
+  contractEnd: Record<string, number>;
+  feed: string[];
+  balance: Record<string, number>;
+  leader?: string;
+}
+
 export interface StaffMember {
   id: string;
   name: string;
