@@ -77,3 +77,16 @@ export function driverImageBonus(career: Career, driverId: string): number {
   if (!career.paddock) return 0;
   return clamp((rep(career, `d:${driverId}`) - 50) / 6, -5, 5);
 }
+
+/** Virada de temporada: tudo volta um pouco ao neutro (a memória fica no histórico). */
+export function seasonDecay(career: Career) {
+  const p = paddock(career);
+  for (const k of Object.keys(p.reputation)) p.reputation[k] = round1(50 + (p.reputation[k] - 50) * 0.75);
+  for (const k of Object.keys(p.relations)) p.relations[k] = round1(p.relations[k] * 0.6);
+  const m = p.meters;
+  m.pressure = round1(35 + (m.pressure - 35) * 0.5);
+  m.fans = round1(50 + (m.fans - 50) * 0.6);
+  m.owners = round1(60 + (m.owners - 60) * 0.6);
+  m.staff = round1(60 + (m.staff - 60) * 0.6);
+  m.sponsors = round1(50 + (m.sponsors - 50) * 0.7);
+}
