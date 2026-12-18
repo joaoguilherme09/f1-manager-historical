@@ -254,3 +254,43 @@ function RivalriesTab() {
     </div>
   );
 }
+
+// ---------- Política ----------
+function PoliticsTab() {
+  const c = useCareer();
+  const mutate = useGame((s) => s.mutate), toast = useGame((s) => s.toast);
+  const ds = paddock(c).decisions;
+  const open = openDecisions(c);
+  return (
+    <div className="space-y-4">
+      {open.map((d) => (
+        <Panel key={d.id} title={`🗳️ Em votação: ${d.title}`}>
+          <div className="text-sm mb-2">{d.text}</div>
+          <div className="text-xs text-muted mb-3">Votação na etapa {(d.voteRound ?? 0) + 1}. Vale a partir de {d.effectYear}. {d.playerVote ? `Seu voto: ${d.playerVote === 'sim' ? 'a favor' : 'contra'}.` : 'Sua equipe ainda não votou.'}</div>
+          <div className="flex gap-2">
+            <button className={d.playerVote === 'sim' ? 'btn-primary btn-sm' : 'btn-ghost btn-sm'} onClick={() => { const e = mutate((cc) => voteDecision(cc, d.id, 'sim')); if (e) toast(e, 'err'); }}>Votar a favor</button>
+            <button className={d.playerVote === 'nao' ? 'btn-primary btn-sm' : 'btn-ghost btn-sm'} onClick={() => { const e = mutate((cc) => voteDecision(cc, d.id, 'nao')); if (e) toast(e, 'err'); }}>Votar contra</button>
+          </div>
+        </Panel>
+      ))}
+      <Panel title="Decisões da categoria">
+        {!ds.length ? <Empty>Nenhuma decisão registrada ainda.</Empty> : (
+          <ul className="divide-y divide-line">
+            {ds.map((d) => (
+              <li key={d.id} className="py-3 text-sm">
+                <div className="flex flex-wrap items-center gap-2 mb-1">
+                  <span className="font-semibold">{d.title}</span>
+                  <span className={`chip text-[10px] ${d.status === 'aprovada' ? 'bg-[#30d158]/20 text-[#30d158]' : d.status === 'rejeitada' ? 'bg-accent/20 text-accent-soft' : 'bg-[#ff9f0a]/20 text-[#ff9f0a]'}`}>{d.status}</span>
+                  {d.historical && <span className="chip bg-panel2 text-[10px]">registro histórico</span>}
+                </div>
+                <div className="text-muted text-xs">{d.text}</div>
+                <div className="text-[11px] text-muted mt-0.5">{d.year}{d.votes ? ` · ${d.votes.yes} a favor, ${d.votes.no} contra` : ''}{d.effectYear ? ` · vale em ${d.effectYear}` : ''}</div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="text-[11px] text-muted mt-2">Nas temporadas históricas o regulamento segue a vida real: as decisões aparecem como registro da época. Votações dinâmicas (como a expansão do grid) mudam o campeonato a partir do ano seguinte.</div>
+      </Panel>
+    </div>
+  );
+}
