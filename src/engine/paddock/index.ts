@@ -168,3 +168,23 @@ function playerPress(career: Career, evs: PEvent[], diffs: PEvent[], rng: Rng) {
     openConference(career, dm, 'piloto', me!);
   } else if (moment) openConference(career, moment, 'chefe', 'chefe');
 }
+
+/** Promessas feitas em entrevistas são cobradas alguns GPs depois. */
+function settlePromises(career: Career, rng: Rng) {
+  const p = paddock(career);
+  const st = standings(career);
+  for (const pr of p.promises) {
+    if (pr.settled) continue;
+    if (pr.year === career.year && career.round < pr.dueRound) continue;
+    pr.settled = true;
+    if (pr.year !== career.year) continue; // virou a temporada: a cobrança perde o sentido
+    const pos = st.constructors.findIndex((c) => c.t === pr.teamId) + 1;
+    const pts = st.constructors.find((c) => c.t === pr.teamId)?.pts ?? 0;
+    const kept = pr.kind === 'melhorar' ? pos < pr.baseline || pos <= career.board.objective : pts > pr.baseline;
+    const what = pr.kind === 'melhorar' ? 'subir na tabela de construtores' : 'voltar a pontuar';
+    if (kept) { adjustRep(career, 'chefe', 3); adjustMeter(career, 'pressure', -4); adjustMeter(career, 'owners', 2); }
+    else { adjustRep(career, 'chefe', -3); adjustMeter(career, 'pressure', 5); adjustMeter(career, 'fans', -3); adjustMeter(career, 'owners', -2); }
+    cover(career, { k: 'promessa', t: pr.teamId, kept, what }, rng);
+  }
+  p.promises = p.promises.filter((x) => !x.settled || x.year === career.year).slice(-20);
+}
