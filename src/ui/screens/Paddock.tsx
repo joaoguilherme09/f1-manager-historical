@@ -57,3 +57,17 @@ function ArticleImage({ a, className = '' }: { a: Article; className?: string })
   }
   return <div className={`grid place-items-center text-3xl ${className}`} style={{ background: `linear-gradient(135deg, ${PORTALS[a.portal].logo.bg}55, #0b0e13 80%)` }}>{CATEGORY_ICON[a.category]}</div>;
 }
+
+function ArticleCard({ a, onOpen, big }: { a: Article; onOpen: (a: Article) => void; big?: boolean }) {
+  return (
+    <button onClick={() => onOpen(a)} className={`text-left w-full panel overflow-hidden hover:border-accent/60 transition flex ${big ? 'flex-col' : 'gap-3 p-3'}`}>
+      {big ? <ArticleImage a={a} className="h-36 w-full" /> : <ArticleImage a={a} className="w-20 h-16 rounded-md shrink-0" />}
+      <div className={`min-w-0 flex-1 ${big ? 'p-3' : ''}`}>
+        <div className="flex flex-wrap items-center gap-1.5 mb-1"><PortalLogo id={a.portal} size="sm" /><KindBadge kind={a.kind} /></div>
+        <div className={`font-bold leading-snug ${big ? 'text-lg' : 'text-sm'}`}>{a.headline}</div>
+        {a.sub && <div className="text-xs text-muted mt-0.5 line-clamp-1">{a.sub}</div>}
+        <div className="text-[11px] text-muted mt-1">{CATEGORY_ICON[a.category]} {CATEGORY_LABEL[a.category]} · {fmtDate(a.date)}</div>
+      </div>
+    </button>
+  );
+}
