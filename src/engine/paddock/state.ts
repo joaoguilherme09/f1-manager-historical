@@ -6,3 +6,4 @@ import type { Article, Career, PaddockState, PortalId } from '../types';
 
 /** Limite do feed recente; as publicações importantes ficam no arquivo permanente. */
 export const FEED_LIMIT = 220;
+export const ARCHIVE_LIMIT = 450;
