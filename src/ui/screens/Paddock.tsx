@@ -164,3 +164,33 @@ function ConferencePanel() {
     </Panel>
   );
 }
+
+function InterviewHistory() {
+  const c = useCareer();
+  const [aiToo, setAi] = useState(false);
+  const list = paddock(c).interviews.filter((i) => aiToo || !i.ai);
+  return (
+    <Panel title="Histórico de entrevistas" right={<label className="text-xs text-muted flex items-center gap-1"><input type="checkbox" checked={aiToo} onChange={(e) => setAi(e.target.checked)} /> incluir outras equipes</label>}>
+      {!list.length ? <Empty>Nenhuma entrevista registrada.</Empty> : (
+        <ul className="divide-y divide-line">
+          {list.slice(0, 40).map((i) => (
+            <li key={i.id} className="py-3 text-sm">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted mb-1">
+                <TeamDot color={c.teams[i.teamId]?.color ?? '#555'} color2={c.teams[i.teamId]?.color2} size={10} />
+                <span className="font-semibold text-white">{i.role === 'chefe' ? `Chefe da ${tn(c, i.teamId)}` : DRIVERS[i.subject]?.name}</span>
+                <span>{MOMENT_LABEL[i.moment]} · {i.year}, etapa {i.round + 1}</span>{i.ai && <span className="chip bg-panel2">IA</span>}
+              </div>
+              {i.qa.map((x, k) => (
+                <div key={k} className="mb-1.5">
+                  <div className="text-muted text-xs">{PORTALS[x.portal].name}: “{x.q}”</div>
+                  <div>“{x.a}” <span className="text-[10px] uppercase tracking-wider text-muted">· {TONE_LABEL[x.tone]}</span></div>
+                  {x.effects.length > 0 && <div className="text-[11px] text-muted">{x.effects.join(' · ')}</div>}
+                </div>
+              ))}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  );
+}
