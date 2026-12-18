@@ -187,3 +187,10 @@ const MOMENT_TOPICS: Record<PressMoment, { chefe: string[]; piloto: string[] }> 
   negociacao: { chefe: ['pilotos', 'financas', 'expectativa'], piloto: ['contrato', 'desempenho', 'expectativa'] },
   'fim-temporada': { chefe: ['objetivo', 'desenvolvimento', 'pilotos', 'rivalidade'], piloto: ['contrato', 'desempenho', 'companheiro'] },
 };
+
+/** Portal mais provável para cada tipo de pergunta. */
+const TOPIC_PORTALS: Record<PressQuestion['topic'], PortalId[]> = {
+  desempenho: ['ge', 'sai'], expectativa: ['ge', 'espneu'], pilotos: ['sai', 'fofo'], estrategia: ['espneu'], mecanica: ['susto'],
+  rivalidade: ['treta', 'sai'], contrato: ['fofo', 'fofoqueiro'], financas: ['bob', 'treta'], desenvolvimento: ['susto', 'espneu'],
+  objetivo: ['ge', 'bob'], companheiro: ['fofoqueiro', 'sai'],
+};
