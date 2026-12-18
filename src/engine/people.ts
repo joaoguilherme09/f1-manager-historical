@@ -115,6 +115,7 @@ export function evaluateDriverOffer(career: Career, id: string, salary: number, 
     if (mates.length && best > r.overall + 4) needed *= 1 + Math.min(0.08, (best - r.overall - 4) * 0.01);
     else if (mates.length && best < r.overall - 6) needed *= 0.97;
   }
+  needed *= bossOfferFactor(career, teamId); // reputação pública do chefe
   needed = round1(needed);
   if (salary + 0.05 >= needed) return { ok: true, msg: `${DRIVERS[id].name} aceitou a proposta.`, needed };
   const why = diff < -10 ? 'considera sua equipe pouco competitiva' : 'espera um salário maior';
