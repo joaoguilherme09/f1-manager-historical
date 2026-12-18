@@ -154,7 +154,7 @@ export default function App() {
   if (!career) {
     return <><Toasts /><ConfirmDialog />{screen === 'new' ? <NewCareer /> : <Home />}</>;
   }
-  const phaseScreen = career.phase !== 'season' && !['history', 'settings', 'standings', 'news', 'finance', 'drivers', 'market', 'staff', 'calendar', 'car', 'facilities', 'weekend', 'engines', 'grid'].includes(screen);
+  const phaseScreen = career.phase !== 'season' && !['history', 'settings', 'standings', 'news', 'finance', 'drivers', 'market', 'staff', 'calendar', 'car', 'facilities', 'weekend', 'engines', 'grid', 'paddock'].includes(screen);
   const view = phaseScreen ? <SeasonEnd /> : (() => {
     switch (screen) {
       case 'weekend': return <Weekend />;
@@ -173,6 +173,7 @@ export default function App() {
       case 'lineups': return <Lineups />;
       case 'engines': return <Engines />;
       case 'grid': return <GridScreen />;
+      case 'paddock': return <Paddock />;
       default: return <HQ />;
     }
   })();
