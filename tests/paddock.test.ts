@@ -97,3 +97,29 @@ const HUMOR = /acorde|recado|extintor|vento|brita|planilha|pizza|sofrimento|expr
   answerQuestion(c, 0, 1);
   assert(c.drivers[d1].morale > afterCritic, '4. defender o piloto recupera a moral');
 }
+
+// ---------- 5, 6. rumores confirmados e desmentidos ----------
+{
+  const c = mk();
+  playRounds(c, 3);
+  const rng = prng(c);
+  const st = Object.values(c.drivers).find((d) => d.teamId && d.teamId !== 'ferrari' && d.teamId !== c.playerTeamId)!;
+  const r1 = startRumor(c, { topic: 'transferencia', level: 3, key: `tr:${st.id}:ferrari:${c.year}`, deadline: c.year, drivers: [st.id], teams: ['ferrari'], headline: 'teste', text: `a Ferrari conversa com ${DRIVERS[st.id].name}.` }, rng)!;
+  assert(r1 && r1.status === 'ativo' && allArticles(c).some((a) => a.rumor === r1.id && a.kind === 'rumor'), '5. rumor publicado como rumor (não como fato)');
+  const rumorArticle = allArticles(c).find((a) => a.rumor === r1.id)!;
+  assert(/não foi confirmada/.test(rumorArticle.body), '5. matéria avisa que o rumor não está confirmado');
+  st.nextTeamId = 'ferrari'; st.nextSalary = 5; st.nextContractEnd = c.year + 2;
+  settleRumors(c, 'gp');
+  assert(r1.status === 'confirmado' && r1.level === 6, '5. rumor de transferência confirmado pelo pré-contrato');
+  assert(allArticles(c).some((a) => a.rumor === r1.id && a.headline.startsWith('Confirmado')), '5. confirmação publicada');
+  const other = Object.values(c.drivers).find((d) => d.teamId && d.id !== st.id && !d.nextTeamId && d.teamId !== 'mclaren')!;
+  const r2 = startRumor(c, { topic: 'transferencia', level: 2, key: `tr:${other.id}:mclaren:${c.year}`, deadline: c.year, drivers: [other.id], teams: ['mclaren'], headline: 'teste', text: 'teste.' }, rng)!;
+  other.nextTeamId = 'rbr';
+  settleRumors(c, 'gp');
+  assert(r2.status === 'desmentido', '6. rumor desmentido quando o piloto fecha com outra equipe');
+  assert(allArticles(c).some((a) => a.rumor === r2.id && a.headline.startsWith('Não se confirma')), '6. desmentido publicado');
+  other.nextTeamId = undefined;
+  const r3 = startRumor(c, { topic: 'motor', level: 2, key: 'teste:x', deadline: c.year, drivers: [], teams: [], headline: 't', text: 't.' }, rng)!;
+  resolveRumor(c, r3, 'adiado', 'decisão adiada');
+  assert(r3.status === 'adiado', '6. rumor pode ser adiado');
+}
