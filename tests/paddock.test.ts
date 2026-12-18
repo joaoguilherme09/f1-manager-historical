@@ -273,3 +273,26 @@ const HUMOR = /acorde|recado|extintor|vento|brita|planilha|pizza|sofrimento|expr
     assert(paddock(c).interviews[0].role === 'piloto' && newsSince(c, seq).some((a) => a.drivers.includes(me)), '15. entrevista do piloto publicada');
   }
 }
+
+// ---------- 18. salvar e carregar; saves antigos ----------
+{
+  const c = mk(2012);
+  playRounds(c, 5);
+  openConference(c, 'pos-corrida');
+  const json = JSON.stringify(c);
+  const loaded = JSON.parse(json) as Career;
+  assert(JSON.stringify(loaded.paddock) === JSON.stringify(c.paddock), '18. notícias, rumores e entrevistas preservados no save');
+  assert(loaded.paddock!.conference !== null, '18. coletiva pendente preservada');
+  playRounds(loaded, 7);
+  assert(loaded.results.length === 7 && paddock(loaded).articles.length > c.paddock!.articles.length, '18. carreira carregada continua gerando notícias');
+  const legacy = JSON.parse(json) as Career;
+  delete legacy.paddock;
+  playRounds(legacy, 7);
+  assert(legacy.paddock && legacy.results.length === 7, '18. save antigo sem paddock continua funcionando');
+  // o paddock usa gerador próprio: publicar notícias não consome a aleatoriedade da simulação
+  const x = JSON.parse(json) as Career;
+  const rngBefore = x.rng;
+  paddockAfterRace(x, null);
+  paddockSync(x);
+  assert(x.rng === rngBefore, '18. imprensa não consome o gerador aleatório da simulação');
+}
