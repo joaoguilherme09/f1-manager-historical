@@ -66,3 +66,5 @@ function context(career: Career, role: PressRole, subject: string): Ctx {
 
 // ---------- Banco de perguntas ----------
 type QGen = (x: Ctx, rng: Rng, portal: PortalId) => Omit<PressQuestion, 'id' | 'portal' | 'journalist'> | null;
+
+const O = (tone: AnswerTone, text: string): PressOption => ({ tone, text });
