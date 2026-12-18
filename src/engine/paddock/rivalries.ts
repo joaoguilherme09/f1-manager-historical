@@ -13,3 +13,7 @@ const pairKey = (kind: RivalryKind, a: string, b: string) => `${kind}:${[a, b].s
 export function findRivalry(career: Career, a: string, b: string): Rivalry | null {
   return paddock(career).rivalries.find((r) => (r.a === a && r.b === b) || (r.a === b && r.b === a)) ?? null;
 }
+
+export function activeRivalries(career: Career): Rivalry[] {
+  return paddock(career).rivalries.filter((r) => r.active).sort((x, y) => y.intensity - x.intensity);
+}
