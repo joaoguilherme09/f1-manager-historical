@@ -953,5 +953,7 @@ export interface Career {
   engineProjects?: OwnEngineProject[];
   /** Grid dinâmico: candidaturas, novas equipes, saídas e histórico. Ausente em saves antigos. */
   grid?: GridState;
+  /** Paddock e imprensa: notícias, rumores, entrevistas, reputação e rivalidades. Ausente em saves antigos. */
+  paddock?: PaddockState;
   stats: { races: number; wins: number; podiums: number; poles: number; titles: number; cTitles: number };
 }
