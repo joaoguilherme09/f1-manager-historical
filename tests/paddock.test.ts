@@ -123,3 +123,22 @@ const HUMOR = /acorde|recado|extintor|vento|brita|planilha|pizza|sofrimento|expr
   resolveRumor(c, r3, 'adiado', 'decisão adiada');
   assert(r3.status === 'adiado', '6. rumor pode ser adiado');
 }
+
+// ---------- 7. rivalidade criada após um incidente ----------
+{
+  const c = mk();
+  playRounds(c, 2);
+  const table = standings(c).drivers;
+  const a = table[2], b = table[3];
+  const fakeW = (lap: number) => ({ race: { events: [
+    { lap, type: 'crash', text: `Toque entre ${surname(a.d)} e ${surname(b.d)} — ${surname(b.d)} com asa danificada.` },
+    { lap, type: 'penalty', text: `${surname(a.d)} punido com +5s por causar colisão.` },
+  ], cars: [], orders: undefined } } as unknown as WeekendState);
+  const evs = raceEvents(c, c.results[c.results.length - 1], fakeW(10));
+  assert(evs.some((e) => e.k === 'incidente' && e.a === a.d && e.b === b.d && e.penalized === a.d), '7. toque detectado com o punido correto');
+  const before = lastSeq(c);
+  paddockAfterRace(c, fakeW(10));
+  const r = findRivalry(c, a.d, b.d);
+  assert(r && r.active && r.events.length >= 1, `7. toque entre adversários diretos cria rivalidade (${r?.intensity})`);
+  assert(newsSince(c, before).some((x) => x.category === 'rivalidades' && x.drivers.includes(a.d)), '7. rivalidade vira notícia');
+}
