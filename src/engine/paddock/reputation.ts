@@ -30,3 +30,8 @@ export function adjustMeter(career: Career, m: keyof PressMeters, delta: number)
   meters[m] = next;
   return round1(next - cur);
 }
+
+/** Relação da equipe do jogador com uma equipe rival ou fabricante (-30 a +30). */
+export function relation(career: Career, key: string): number {
+  return paddock(career).relations[key] ?? 0;
+}
