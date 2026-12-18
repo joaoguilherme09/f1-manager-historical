@@ -311,3 +311,11 @@ function settleBid(career: Career, r: Rumor, bidId: string) {
   else if (b.stage === 'adiada') resolveRumor(career, r, 'adiado', `a entrada da ${b.company} foi adiada`);
   else if (b.stage === 'retirada') resolveRumor(career, r, 'abandonado', `${b.company} desistiu`);
 }
+
+/** Rumor técnico após um salto grande de desempenho (sempre de baixa confiabilidade). */
+export function techRumor(career: Career, teamId: string, rng: Rng) {
+  startRumor(career, {
+    topic: 'tecnologia', level: 1, key: `tech:${teamId}:${career.year}:${career.round}`, deadline: career.year, drivers: [], teams: [teamId],
+    headline: `${tshort(career, teamId)} esconde um truque? Rivais desconfiam do novo pacote`, text: `rivais suspeitam de uma solução técnica engenhosa no carro da ${tshort(career, teamId)}.`,
+  }, rng);
+}
