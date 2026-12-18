@@ -26,3 +26,5 @@ const LEVEL_WORD: Record<RumorLevel, string> = {
   1: 'Especula-se no paddock que', 2: 'Segundo conversas de bastidores,', 3: 'De acordo com uma fonte próxima,', 4: 'Há uma negociação em andamento:',
   5: 'A informação é tratada como praticamente certa:', 6: 'Anúncio oficial:',
 };
+
+interface NewRumor { topic: RumorTopic; level: RumorLevel; key: string; text: string; headline: string; drivers: string[]; teams: string[]; deadline: number; secret?: boolean }
