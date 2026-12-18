@@ -21,3 +21,12 @@ export function adjustRep(career: Career, key: RepKey | string, delta: number): 
   p.reputation[key] = next;
   return round1(next - cur);
 }
+
+export function adjustMeter(career: Career, m: keyof PressMeters, delta: number): number {
+  const meters = paddock(career).meters;
+  const cur = meters[m];
+  const d = clamp(delta, -10, 10);
+  const next = round1(clamp(cur + d, 0, 100));
+  meters[m] = next;
+  return round1(next - cur);
+}
