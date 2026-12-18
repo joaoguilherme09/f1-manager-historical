@@ -253,3 +253,23 @@ const HUMOR = /acorde|recado|extintor|vento|brita|planilha|pizza|sofrimento|expr
   assert(size < 600, `17. paddock cabe no save (${size.toFixed(0)} KB)`);
   console.log(`paddock após 3 temporadas: ${allArticles(c).length} publicações, ${p.rumors.length} rumores, ${p.interviews.length} entrevistas, ${p.rivalries.filter((r) => r.active).length} rivalidades ativas, ${size.toFixed(0)} KB`);
 }
+
+// ---------- 15. Driver Career: o piloto criado dá entrevistas e constrói a imagem ----------
+{
+  const c = mk(2012, 'williams', { customDriver: { name: 'Teste Piloto', nat: '🇧🇷', age: 22, overall: 80, potential: 90, teamId: 'williams' } });
+  const starter = teamDrivers(c, 'williams')[1];
+  const pr = promoteReserve(c, starter);
+  assert(pr.ok, `15. piloto criado vira titular (${pr.msg})`);
+  const me = playerDriver(c)!;
+  assert(me === 'custom1', '15. piloto do jogador identificado');
+  let got: PressConference | null = null, g = 0;
+  while (!got && g++ < 12) { playRounds(c, c.round + 1); const conf = paddock(c).conference; if (conf?.role === 'piloto') got = conf; }
+  assert(got && got.subject === me, '15. coletiva do piloto criado após um GP');
+  if (got) {
+    const before = rep(c, `d:${me}`);
+    const seq = lastSeq(c);
+    got.questions.forEach((q, i) => { const k = q.options.findIndex((o) => o.tone === 'ambicao' || o.tone === 'confianca'); answerQuestion(c, i, Math.max(0, k)); });
+    assert(rep(c, `d:${me}`) !== before, '15. respostas mudam a imagem pública do piloto');
+    assert(paddock(c).interviews[0].role === 'piloto' && newsSince(c, seq).some((a) => a.drivers.includes(me)), '15. entrevista do piloto publicada');
+  }
+}
