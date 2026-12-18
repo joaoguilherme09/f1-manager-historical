@@ -42,3 +42,4 @@ export type PEvent =
 
 // ---------- Utilidades de texto ----------
 const pick = <T,>(rng: Rng, xs: T[]) => rng.pick(xs);
+const ord = (n: number) => `${n}º`;
