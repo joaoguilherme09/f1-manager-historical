@@ -510,6 +510,7 @@ export type AnswerTone =
   | 'confianca' | 'autocritica' | 'critica-piloto' | 'evasiva' | 'circunstancias' | 'defender-piloto' | 'provocar-rival'
   | 'elogiar-rival' | 'prometer' | 'humildade' | 'ambicao' | 'insatisfacao' | 'elogiar-equipe' | 'lealdade';
 
+export interface PressOption { tone: AnswerTone; text: string }
 export interface StaffMember {
   id: string;
   name: string;
