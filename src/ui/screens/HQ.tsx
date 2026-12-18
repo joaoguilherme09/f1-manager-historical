@@ -7,6 +7,8 @@ import { simulateWeekend } from '../../engine/flow';
 import { ratingsOf, teamDrivers } from '../../engine/people';
 import { useGame } from '../../store/game';
 import { useCareer } from '../App';
+import { openPaddock } from './Paddock';
+import { MOMENT_LABEL } from '../../engine/paddock/interviews';
 import CarSvg from '../components/CarSvg';
 import TrackMap from '../components/TrackMap';
 import { Meter, Panel, Rating, Stat, TeamDot, fmtM, ord } from '../components/ui';
@@ -34,6 +36,11 @@ export default function HQ() {
   return (
     <div className="space-y-4">
       {c.pendingMessage && <div className="panel border-accent p-3 text-sm">{c.pendingMessage}</div>}
+      {c.paddock?.conference && (
+        <button onClick={() => openPaddock(setScreen, 'entrevistas')} className="w-full panel border-[#0a84ff] p-3 text-left text-sm flex items-center gap-3 hover:bg-panel2">
+          <span className="text-xl">🎙️</span><span className="flex-1"><b>{MOMENT_LABEL[c.paddock.conference.moment]}</b> · a imprensa quer falar com você.</span><span>Responder →</span>
+        </button>
+      )}
       <div className="grid lg:grid-cols-[1.4fr_1fr] gap-4">
         {ev && track && (
           <section className="panel overflow-hidden relative">

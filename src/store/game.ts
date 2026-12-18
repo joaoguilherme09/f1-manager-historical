@@ -5,11 +5,12 @@ import type { Career } from '../engine/types';
 import { cloneCareer, renameCareer } from '../engine/saves';
 import { ensureEngineContracts } from '../engine/engines';
 import { ensureRegistry } from '../engine/grid';
+import { paddock } from '../engine/paddock';
 import { SLOTS, cloudSave, getCloudCode, saveLocal, storeCareer, usedSlots } from './persist';
 
 export type Screen =
   | 'home' | 'new' | 'load' | 'hq' | 'weekend' | 'drivers' | 'staff' | 'car' | 'facilities' | 'finance'
-  | 'market' | 'calendar' | 'standings' | 'history' | 'news' | 'settings' | 'season' | 'lineups' | 'engines' | 'grid';
+  | 'market' | 'calendar' | 'standings' | 'history' | 'news' | 'settings' | 'season' | 'lineups' | 'engines' | 'grid' | 'paddock';
 
 export type SyncStatus = 'idle' | 'saving' | 'saved' | 'local' | 'error';
 
@@ -65,6 +66,7 @@ export const useGame = create<GameState>((setState, getState) => ({
     if (c.version !== SAVE_VERSION) c.version = SAVE_VERSION;
     ensureEngineContracts(c); // saves antigos: registra o fornecimento da temporada em curso
     ensureRegistry(c); // saves antigos: grid dinâmico e histórico das equipes reconstruído dos resumos
+    paddock(c); // saves antigos: paddock começa vazio (nada do save é alterado)
     setState({ career: c, rev: getState().rev + 1, screen: c.weekend ? 'weekend' : c.phase === 'season' ? 'hq' : 'season' });
   },
   mutate: (fn, opts) => {

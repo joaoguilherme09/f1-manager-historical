@@ -7,7 +7,7 @@ export default function News() {
   const c = useCareer();
   return (
     <div className="space-y-4">
-      <PageTitle title="Notícias" sub="Paddock, mercado, diretoria e desenvolvimento" />
+      <PageTitle title="Avisos da equipe" sub="Registro da sua equipe: mercado, diretoria e desenvolvimento. A imprensa fica no Paddock." />
       <Panel>
         <ul className="divide-y divide-line">
           {c.news.map((n) => (

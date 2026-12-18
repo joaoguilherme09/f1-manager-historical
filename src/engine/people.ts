@@ -3,6 +3,7 @@ import { FIRST, FLAGS, LAST } from '../data/names';
 import { computeAttrs, overallScore } from './car';
 import { Rng, clamp, round1 } from './rng';
 import type { Career, DriverDef, DriverRatings, DriverState, StaffMember, StaffRole, TeamState } from './types';
+import { bossOfferFactor, driverImageBonus } from './paddock/reputation';
 
 // ---------- Pilotos ----------
 // Evolução do piloto criado: cresce até o potencial por volta dos 28 anos (mínimo de 3 temporadas)
@@ -82,7 +83,7 @@ export function reputation(career: Career, id: string) {
   const c = career.drivers[id]?.career;
   const talent = (clamp(ratingsOf(career, id).overall - 60, 0, 35) / 35) * 80;
   const glory = c ? Math.min(12, c.titles * 4 + c.wins * 0.3) + Math.min(8, c.podiums * 0.1) : 0;
-  return round1(clamp(talent + glory, 0, 100));
+  return round1(clamp(talent + glory + driverImageBonus(career, id), 0, 100));
 }
 
 export interface OfferResult { ok: boolean; msg: string; needed?: number }
@@ -114,6 +115,7 @@ export function evaluateDriverOffer(career: Career, id: string, salary: number, 
     if (mates.length && best > r.overall + 4) needed *= 1 + Math.min(0.08, (best - r.overall - 4) * 0.01);
     else if (mates.length && best < r.overall - 6) needed *= 0.97;
   }
+  needed *= bossOfferFactor(career, teamId); // reputação pública do chefe
   needed = round1(needed);
   if (salary + 0.05 >= needed) return { ok: true, msg: `${DRIVERS[id].name} aceitou a proposta.`, needed };
   const why = diff < -10 ? 'considera sua equipe pouco competitiva' : 'espera um salário maior';

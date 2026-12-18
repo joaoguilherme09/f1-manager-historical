@@ -442,6 +442,221 @@ export interface GridState {
   recorded: number[];
 }
 
+// ---------- Paddock e imprensa ----------
+/** Portais fictícios (inspirados nos veículos reais, com nome e identidade próprios). */
+export type PortalId = 'ge' | 'espneu' | 'sai' | 'fofo' | 'bob' | 'susto' | 'treta' | 'umbral' | 'fofoqueiro';
+/** Classificação da publicação: um rumor nunca é apresentado como fato. */
+export type ArticleKind = 'comunicado' | 'noticia' | 'reportagem' | 'analise' | 'rumor' | 'opiniao' | 'exclusiva';
+export type PaddockCategory =
+  | 'geral' | 'mercado' | 'contratos' | 'bastidores' | 'equipes' | 'motores' | 'tecnica' | 'financas' | 'corridas'
+  | 'rivalidades' | 'entrevistas' | 'administracao' | 'regulamento' | 'aposentadorias' | 'talentos' | 'pretemporada' | 'paddock';
+
+export interface Article {
+  id: string;
+  portal: PortalId;
+  kind: ArticleKind;
+  category: PaddockCategory;
+  headline: string;
+  sub?: string;
+  body: string;
+  year: number;
+  /** Etapa do calendário a que a publicação se refere (0 = pré-temporada). */
+  round: number;
+  /** Data e horário fictícios da publicação (AAAA-MM-DDTHH:MM). */
+  date: string;
+  drivers: string[];
+  teams: string[];
+  importance: 1 | 2 | 3 | 4 | 5;
+  /** Acontecimento de origem: várias coberturas do mesmo fato compartilham o id. */
+  event: string;
+  /** Rumor ao qual a publicação se refere. */
+  rumor?: string;
+  /** Ilustração (pista do GP, carro da equipe ou ícone da categoria). */
+  image?: { kind: 'track' | 'car' | 'icon'; ref: string };
+}
+
+export type RumorTopic =
+  | 'transferencia' | 'renovacao' | 'demissao' | 'fabricante' | 'nova-equipe' | 'motor' | 'insatisfacao'
+  | 'financas' | 'disputa' | 'aposentadoria' | 'regulamento' | 'tecnologia' | 'investidores';
+export type RumorStatus = 'ativo' | 'confirmado' | 'desmentido' | 'abandonado' | 'adiado' | 'segredo';
+/** 1 especulação · 2 bastidores · 3 fonte próxima · 4 negociação em andamento · 5 praticamente confirmado · 6 anúncio oficial. */
+export type RumorLevel = 1 | 2 | 3 | 4 | 5 | 6;
+
+export interface Rumor {
+  id: string;
+  topic: RumorTopic;
+  level: RumorLevel;
+  status: RumorStatus;
+  text: string;
+  drivers: string[];
+  teams: string[];
+  portal: PortalId;
+  year: number;
+  round: number;
+  /** Fato da simulação que decide o rumor (um rumor por fato). */
+  key: string;
+  /** Temporada em que o rumor se resolve, no máximo. */
+  deadline: number;
+  resolvedYear?: number;
+  resolvedRound?: number;
+  outcome?: string;
+}
+
+export type PressRole = 'chefe' | 'piloto';
+export type PressMoment =
+  | 'pre-corrida' | 'pos-corrida' | 'vitoria' | 'podio' | 'resultado-ruim' | 'crise' | 'contratacao'
+  | 'negociacao' | 'fim-temporada' | 'pretemporada';
+export type AnswerTone =
+  | 'confianca' | 'autocritica' | 'critica-piloto' | 'evasiva' | 'circunstancias' | 'defender-piloto' | 'provocar-rival'
+  | 'elogiar-rival' | 'prometer' | 'humildade' | 'ambicao' | 'insatisfacao' | 'elogiar-equipe' | 'lealdade';
+
+export interface PressOption { tone: AnswerTone; text: string }
+export interface PressQuestion {
+  id: string;
+  portal: PortalId;
+  journalist: string;
+  topic: 'desempenho' | 'expectativa' | 'pilotos' | 'estrategia' | 'mecanica' | 'rivalidade' | 'contrato' | 'financas' | 'desenvolvimento' | 'objetivo' | 'companheiro';
+  text: string;
+  options: PressOption[];
+  /** Piloto ou equipe que a resposta pode afetar. */
+  driver?: string;
+  rival?: string;
+}
+
+/** Coletiva pendente do jogador (responder é opcional, mas recusar tem custo). */
+export interface PressConference {
+  id: string;
+  year: number;
+  round: number;
+  moment: PressMoment;
+  role: PressRole;
+  /** Quem fala: o chefe (jogador) ou o piloto do jogador. */
+  subject: string;
+  teamId: string;
+  context: string;
+  questions: PressQuestion[];
+  answers: (number | null)[];
+  /** Consequências aplicadas em cada resposta (exibidas ao jogador). */
+  effects?: string[][];
+}
+
+export interface InterviewRecord {
+  id: string;
+  year: number;
+  round: number;
+  moment: PressMoment;
+  role: PressRole;
+  subject: string;
+  teamId: string;
+  /** Entrevista dada por uma equipe da IA. */
+  ai?: boolean;
+  qa: { portal: PortalId; q: string; a: string; tone: AnswerTone; effects: string[]; driver?: string; rival?: string }[];
+}
+
+/** Indicadores do jogador (0–100). */
+export interface PressMeters {
+  /** Pressão da imprensa. */
+  pressure: number;
+  /** Expectativa da torcida. */
+  fans: number;
+  /** Satisfação dos proprietários com a imagem da equipe. */
+  owners: number;
+  /** Confiança dos funcionários. */
+  staff: number;
+  /** Interesse dos patrocinadores. */
+  sponsors: number;
+}
+
+export interface PressPromise {
+  id: string;
+  year: number;
+  round: number;
+  teamId: string;
+  kind: 'melhorar' | 'pontos' | 'vitoria';
+  /** Referência no momento da promessa (posição no campeonato ou pontos). */
+  baseline: number;
+  /** Etapa (índice) em que a promessa é cobrada. */
+  dueRound: number;
+  settled?: boolean;
+}
+
+export type RivalryKind = 'companheiros' | 'pilotos' | 'chefes' | 'equipes' | 'fabricantes';
+export interface Rivalry {
+  id: string;
+  kind: RivalryKind;
+  a: string;
+  b: string;
+  /** 0–100: abaixo de 15 a rivalidade esfria e deixa de ser ativa. */
+  intensity: number;
+  since: number;
+  cause: string;
+  events: { year: number; round: number; text: string }[];
+  lastYear: number;
+  lastRound: number;
+  active: boolean;
+}
+
+export interface PaddockDecision {
+  id: string;
+  year: number;
+  round: number;
+  kind: 'grid' | 'regulamento' | 'calendario' | 'pontuacao' | 'motores' | 'procedimento' | 'equipes';
+  title: string;
+  text: string;
+  status: 'discussao' | 'aprovada' | 'rejeitada';
+  /** Temporada em que a decisão passa a valer. */
+  effectYear?: number;
+  /** Decisão histórica (registro da época, nunca altera as regras). */
+  historical: boolean;
+  votes?: { yes: number; no: number };
+  /** Voto da equipe do jogador (decisões em discussão aceitam voto até a etapa de votação). */
+  playerVote?: 'sim' | 'nao' | null;
+  /** Etapa (índice) em que a votação acontece. */
+  voteRound?: number;
+}
+
+/** Fotografia do estado da simulação usada para detectar acontecimentos entre um GP e outro. */
+export interface PaddockSnapshot {
+  year: number;
+  /** Soma das peças aerodinâmicas e motor por equipe. */
+  parts: Record<string, Record<string, number>>;
+  engineContracts: string[];
+  bids: Record<string, BidStage>;
+  forSale: string[];
+  /** Equipe atual e pré-contrato de cada piloto (titular ou reserva). */
+  seats: Record<string, string>;
+  next: Record<string, string>;
+  contractEnd: Record<string, number>;
+  feed: string[];
+  balance: Record<string, number>;
+  leader?: string;
+}
+
+export interface PaddockState {
+  version: 1;
+  /** Estado do gerador próprio (não interfere na aleatoriedade da simulação). */
+  rng: number;
+  seq: number;
+  /** Feed recente (mais novas primeiro). */
+  articles: Article[];
+  /** Publicações importantes preservadas entre temporadas. */
+  archive: Article[];
+  rumors: Rumor[];
+  conference: PressConference | null;
+  interviews: InterviewRecord[];
+  /** Reputação pública: 'chefe', 'd:<piloto>', 't:<equipe>', 'e:<fabricante>' (50 = neutra). */
+  reputation: Record<string, number>;
+  /** Relação da equipe do jogador com rivais e fabricantes (-30 a +30). */
+  relations: Record<string, number>;
+  meters: PressMeters;
+  promises: PressPromise[];
+  rivalries: Rivalry[];
+  decisions: PaddockDecision[];
+  snap: PaddockSnapshot | null;
+  /** Portal acompanhado pelo jogador. */
+  followed?: PortalId | null;
+}
+
 export interface StaffMember {
   id: string;
   name: string;
@@ -738,5 +953,7 @@ export interface Career {
   engineProjects?: OwnEngineProject[];
   /** Grid dinâmico: candidaturas, novas equipes, saídas e histórico. Ausente em saves antigos. */
   grid?: GridState;
+  /** Paddock e imprensa: notícias, rumores, entrevistas, reputação e rivalidades. Ausente em saves antigos. */
+  paddock?: PaddockState;
   stats: { races: number; wins: number; podiums: number; poles: number; titles: number; cTitles: number };
 }

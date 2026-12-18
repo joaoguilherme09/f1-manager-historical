@@ -13,6 +13,8 @@ import { aiEngineTick, announceEngineChanges, engineCostFor, ensureEngineContrac
 import { applyTakeovers, ensureRegistry, entrantOf, evolveEntrants, gridFor, gridSeasonEnd, gridState, gridTick, recordSeason, setupEntrant, teamRecord } from './grid';
 import { aiOwnEngineTick, applyOwnEngineTeam, ownEngineRaceCost, ownEngineSeasonTransition, ownEngineTick, withOwnEngine } from './powerunit';
 import { makeCustomDriver, type CustomDriverInput } from './customDriver';
+import { paddockAfterRace, paddockSeasonEnd, paddockSeasonStart } from './paddock';
+import { sponsorFactor } from './paddock/reputation';
 import { Rng, clamp, round1 } from './rng';
 import { clearOldTalks, hasAgreedFee } from './transfer';
 import type {
@@ -192,7 +194,7 @@ export function raceFinance(career: Career, team: TeamState) {
   const regs = getRegs(career.year);
   const byPrestige = Object.values(career.teams).sort((a, b) => b.prestige - a.prestige).map((t) => t.id);
   const expPos = byPrestige.indexOf(team.id) + 1;
-  const sponsorMult = (0.94 + 0.03 * team.facilities.marketing) * (0.9 + staffRating(career, team.id, 'commercial') / 500);
+  const sponsorMult = (0.94 + 0.03 * team.facilities.marketing) * (0.9 + staffRating(career, team.id, 'commercial') / 500) * sponsorFactor(career, team.id);
   const prizeMult = clamp(1 + (expPos - team.lastConstructorPos) * 0.04, 0.8, 1.25);
   const drivers = teamDrivers(career, team.id);
   const pay = drivers.reduce((a, d) => a + (DRIVERS[d].pay ?? 0), 0);
@@ -292,6 +294,7 @@ export function finishEvent(career: Career, w: WeekendState, race: RaceEntryResu
   ownEngineTick(career);
   aiOwnEngineTick(career);
   gridTick(career); // candidaturas, aprovações e preparação de novas equipes
+  paddockAfterRace(career, w); // imprensa: notícias, rumores, rivalidades e coletivas
 }
 
 export function weatherLabel(w: number) {
@@ -352,6 +355,7 @@ export function closeSeason(career: Career) {
   if (career.year >= LAST_YEAR) {
     career.phase = 'finished';
     news(career, 'info', 'Fim da Era Histórica 2010–2021! Confira o resumo da sua carreira.');
+    paddockSeasonEnd(career);
     return;
   }
   gridSeasonEnd(career); // crises financeiras, vendas e saídas de equipes
@@ -374,6 +378,7 @@ export function closeSeason(career: Career) {
   } else {
     career.phase = 'seasonEnd';
   }
+  paddockSeasonEnd(career); // campeões, rumores resolvidos e coletiva de encerramento
 }
 
 export function startNextSeason(career: Career, newTeamId?: string) {
@@ -566,6 +571,7 @@ export function startNextSeason(career: Career, newTeamId?: string) {
   news(career, 'info', `Temporada ${Y} começou! ${regs.notes.slice(0, 2).join('; ')}.`);
   news(career, 'board', `Objetivo da diretoria: ${career.board.objective}º no Mundial de Construtores.`);
   commit(career, rng);
+  paddockSeasonStart(career, oldTeams); // lançamentos, testes, aposentadorias, estreias e coletiva
 }
 
 // ---------- Mercado: pilotos ----------
