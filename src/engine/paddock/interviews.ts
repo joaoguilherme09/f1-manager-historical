@@ -345,3 +345,20 @@ function effectsOf(career: Career, conf: PressConference, q: PressQuestion, tone
   }
   return fx;
 }
+
+/** Registra a resposta, aplica as consequências e fecha a coletiva quando todas foram respondidas. */
+export function answerQuestion(career: Career, qIndex: number, optIndex: number): { ok: boolean; effects: string[]; msg?: string } {
+  const p = paddock(career);
+  const c = p.conference;
+  if (!c) return { ok: false, effects: [], msg: 'Não há coletiva em andamento.' };
+  const q = c.questions[qIndex];
+  if (!q || c.answers[qIndex] !== null) return { ok: false, effects: [], msg: 'Pergunta inválida ou já respondida.' };
+  const opt = q.options[optIndex];
+  if (!opt) return { ok: false, effects: [], msg: 'Resposta inválida.' };
+  c.answers[qIndex] = optIndex;
+  const effects = effectsOf(career, c, q, opt.tone);
+  c.effects = c.effects ?? c.questions.map(() => []);
+  c.effects[qIndex] = effects;
+  if (c.answers.every((a) => a !== null)) finishConference(career);
+  return { ok: true, effects };
+}
