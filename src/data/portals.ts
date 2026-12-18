@@ -125,3 +125,5 @@ export const CATEGORY_ICON: Record<PaddockCategory, string> = {
   corridas: '🏁', rivalidades: '⚔️', entrevistas: '🎙️', administracao: '🏛️', regulamento: '📜', aposentadorias: '👋',
   talentos: '🌱', pretemporada: '🧪', paddock: '👀',
 };
+
+export const RUMOR_LEVEL_LABEL = ['', 'Especulação', 'Rumor de bastidores', 'Fonte próxima', 'Negociação em andamento', 'Praticamente confirmado', 'Anúncio oficial'] as const;
