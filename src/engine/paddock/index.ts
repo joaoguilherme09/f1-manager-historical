@@ -188,3 +188,56 @@ function settlePromises(career: Career, rng: Rng) {
   }
   p.promises = p.promises.filter((x) => !x.settled || x.year === career.year).slice(-20);
 }
+
+// ---------- Política: decisões da categoria ----------
+/**
+ * Decisões históricas (o regulamento do ano seguinte, como foi na vida real) são só registradas.
+ * Decisões dinâmicas (expansão do grid) são votadas pelas equipes, incluindo o jogador, e mudam
+ * o campeonato a partir da temporada seguinte.
+ */
+function politics(career: Career, rng: Rng) {
+  const p = paddock(career);
+  const n = career.calendar.length;
+  const r = career.round;
+  const Y = career.year;
+  if (Y >= LAST_YEAR) return;
+  if (r === Math.ceil(n * 0.6) && !p.decisions.some((d) => d.historical && d.year === Y)) {
+    const e = regulationEvent(career);
+    if (e && e.k === 'regulamento') {
+      p.decisions.unshift({ id: `dec-reg-${Y}`, year: Y, round: r - 1, kind: 'regulamento', title: `Regulamento de ${Y + 1}`, text: e.notes.join('; '), status: 'aprovada', effectYear: Y + 1, historical: true });
+      cover(career, e, rng);
+    }
+  }
+  const g = gridState(career);
+  const pendingBids = g.bids.filter((b) => b.year === Y && (b.stage === 'interesse' || b.stage === 'candidatura')).length;
+  if (r === Math.ceil(n * 0.5) && !g.rules.frozen && g.rules.maxTeams < GRID_LIMITS.maxTeams && pendingBids > openSlots(career) && !p.decisions.some((d) => d.year === Y && d.kind === 'grid')) {
+    p.decisions.unshift({
+      id: `dec-grid-${Y}`, year: Y, round: r - 1, kind: 'grid', title: `Expansão do grid para ${Y + 1}`,
+      text: `Com ${pendingBids} interessados e ${openSlots(career)} vaga(s), as equipes votam a abertura de uma vaga extra (máximo de ${g.rules.maxTeams} → ${g.rules.maxTeams + 1} equipes).`,
+      status: 'discussao', effectYear: Y + 1, historical: false, playerVote: null, voteRound: Math.ceil(n * 0.6),
+    });
+    const d0 = p.decisions[0];
+    cover(career, { k: 'pauta', title: d0.title, text: d0.text, effectYear: Y + 1 }, rng);
+  }
+  for (const d of p.decisions) {
+    if (d.status !== 'discussao' || d.year !== Y || (d.voteRound ?? 0) > r) continue;
+    let yes = 0, no = 0;
+    const votes: Record<string, boolean> = {};
+    for (const t of career.teamOrder) {
+      if (t === career.playerTeamId) {
+        if (d.playerVote) { votes[t] = d.playerVote === 'sim'; if (votes[t]) yes++; else no++; }
+        continue;
+      }
+      const team = career.teams[t];
+      const pYes = 0.3 + Math.min(0.3, pendingBids * 0.06) - team.prestige / 500 + (team.balance < 0 ? 0.15 : 0);
+      votes[t] = rng.chance(Math.max(0.05, Math.min(0.9, pYes)));
+      if (votes[t]) yes++; else no++;
+    }
+    const approved = yes > no;
+    d.status = approved ? 'aprovada' : 'rejeitada';
+    d.votes = { yes, no };
+    if (approved && d.kind === 'grid') setGridRules(career, { maxTeams: Math.min(GRID_LIMITS.maxTeams, g.rules.maxTeams + 1) });
+    if (d.playerVote) for (const [t, v] of Object.entries(votes)) if (t !== career.playerTeamId) adjustRelation(career, `t:${t}`, v === (d.playerVote === 'sim') ? 1 : -2);
+    cover(career, { k: 'decisao', title: d.title, text: d.text, approved, yes, no, effectYear: d.effectYear ?? Y + 1 }, rng);
+  }
+}
