@@ -51,3 +51,11 @@ export function roundDay(round: number, total: number) {
   const span = Math.min(14, Math.floor(250 / Math.max(1, total)));
   return 70 + round * span;
 }
+
+export function articleDate(career: Career, round: number, offsetDays: number, seq: number) {
+  const day = Math.max(5, Math.min(360, roundDay(round, career.calendar.length || 20) + offsetDays));
+  const d = new Date(Date.UTC(career.year, 0, day));
+  const minutes = 8 * 60 + ((seq * 47) % (14 * 60));
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${career.year}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())}T${p(Math.floor(minutes / 60))}:${p(minutes % 60)}`;
+}
