@@ -18,3 +18,9 @@ import { rumorTick, settleRumors, techRumor } from './rumors';
 import { paddock, prng, saveRng, surname, tshort } from './state';
 
 export { paddock } from './state';
+
+/** Piloto criado pelo jogador que está no grid como titular (dá entrevistas como piloto). */
+export function playerDriver(career: Career): string | null {
+  const d = career.customDrivers?.find((x) => career.drivers[x.id]?.teamId);
+  return d?.id ?? null;
+}
