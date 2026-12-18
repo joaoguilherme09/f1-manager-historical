@@ -37,3 +37,11 @@ export function surname(id: string): string {
 export function tn(career: Career, id: string): string {
   return career.teams[id]?.name ?? career.grid?.registry[id]?.names.slice(-1)[0]?.name ?? career.grid?.entrants.find((e) => e.id === id)?.name ?? id;
 }
+/** Nome curto para manchetes: sem patrocinador, motor ou sufixo ("Scuderia Ferrari" → "Ferrari"). */
+export function tshort(career: Career, id: string): string {
+  const full = tn(career, id);
+  let n = full.replace(/^Scuderia /, '').replace(/ (F1 Team|Sport F1|DP World F1|Petronas|GP)$/, '');
+  if (n !== 'Racing Point') n = n.replace(/ (Martini )?Racing$/, '');
+  n = n.replace(/^Mercedes[- ]AMG$/, 'Mercedes').replace(/^McLaren (Mercedes|Honda)$/, 'McLaren');
+  return n || full;
+}
