@@ -52,3 +52,10 @@ export function moraleDelta(career: Career, driverId: string, delta: number): nu
 }
 
 // ---------- Influência nos outros sistemas (sempre moderada) ----------
+
+/** Multiplicador do patrocínio da equipe do jogador: interesse dos patrocinadores e imagem (±8%). */
+export function sponsorFactor(career: Career, teamId: string): number {
+  if (!career.paddock || teamId !== career.playerTeamId) return 1;
+  const p = career.paddock;
+  return clamp(1 + (p.meters.sponsors - 50) / 600 + (rep(career, `t:${teamId}`) - 50) / 1200, 0.92, 1.08);
+}
