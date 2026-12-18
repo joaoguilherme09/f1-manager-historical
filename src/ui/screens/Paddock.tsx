@@ -302,3 +302,39 @@ function useFiltered(c: Career, f: { portal?: PortalId | ''; category?: PaddockC
     (!f.team || a.teams.includes(f.team)) && (!f.driver || a.drivers.includes(f.driver)) && (!f.year || a.year === f.year) &&
     (!f.q || (a.headline + ' ' + a.body).toLowerCase().includes(f.q.toLowerCase()))), [c, c.paddock?.seq, f.portal, f.category, f.kind, f.team, f.driver, f.year, f.q]); // eslint-disable-line react-hooks/exhaustive-deps
 }
+
+function FeedTab({ onOpen, initialPortal }: { onOpen: (a: Article) => void; initialPortal?: PortalId | '' }) {
+  const c = useCareer();
+  const [portal, setPortal] = useState<PortalId | ''>(initialPortal ?? '');
+  const [category, setCategory] = useState<PaddockCategory | ''>('');
+  const [kind, setKind] = useState<ArticleKind | ''>('');
+  const [team, setTeam] = useState('');
+  const [driver, setDriver] = useState('');
+  const [year, setYear] = useState<number | ''>('');
+  const [q, setQ] = useState('');
+  const [limit, setLimit] = useState(40);
+  const list = useFiltered(c, { portal, category, kind, team, driver, year, q });
+  const years = [...new Set(allArticles(c).map((a) => a.year))].sort((a, b) => b - a);
+  const driverIds = [...new Set(allArticles(c).flatMap((a) => a.drivers))].filter((d) => DRIVERS[d]).sort((a, b) => DRIVERS[a].name.localeCompare(DRIVERS[b].name));
+  const teamIds = [...new Set(allArticles(c).flatMap((a) => a.teams))].sort((a, b) => tn(c, a).localeCompare(tn(c, b)));
+  const sel = 'bg-panel2 border border-line rounded-md px-2 py-1.5 text-sm min-w-0';
+  return (
+    <div className="space-y-3">
+      <Panel>
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2 pt-3">
+          <input className={sel} placeholder="Buscar…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <select className={sel} value={portal} onChange={(e) => setPortal(e.target.value as PortalId | '')}><option value="">Todos os portais</option>{PORTAL_IDS.map((p) => <option key={p} value={p}>{PORTALS[p].name}</option>)}</select>
+          <select className={sel} value={category} onChange={(e) => setCategory(e.target.value as PaddockCategory | '')}><option value="">Todas as categorias</option>{(Object.keys(CATEGORY_LABEL) as PaddockCategory[]).map((k) => <option key={k} value={k}>{CATEGORY_LABEL[k]}</option>)}</select>
+          <select className={sel} value={kind} onChange={(e) => setKind(e.target.value as ArticleKind | '')}><option value="">Todos os tipos</option>{(Object.keys(KIND_LABEL) as ArticleKind[]).map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}</select>
+          <select className={sel} value={team} onChange={(e) => setTeam(e.target.value)}><option value="">Todas as equipes</option>{teamIds.map((t) => <option key={t} value={t}>{tn(c, t)}</option>)}</select>
+          <select className={sel} value={driver} onChange={(e) => setDriver(e.target.value)}><option value="">Todos os pilotos</option>{driverIds.map((d) => <option key={d} value={d}>{DRIVERS[d].name}</option>)}</select>
+          <select className={sel} value={year} onChange={(e) => setYear(e.target.value ? Number(e.target.value) : '')}><option value="">Todas as temporadas</option>{years.map((y) => <option key={y} value={y}>{y}</option>)}</select>
+        </div>
+      </Panel>
+      {!list.length ? <Panel><Empty>Nenhuma publicação com esses filtros.</Empty></Panel> : (
+        <div className="grid md:grid-cols-2 gap-2">{list.slice(0, limit).map((a) => <ArticleCard key={a.id} a={a} onOpen={onOpen} />)}</div>
+      )}
+      {list.length > limit && <div className="text-center"><button className="btn-ghost btn-sm" onClick={() => setLimit(limit + 40)}>Carregar mais ({list.length - limit} restantes)</button></div>}
+    </div>
+  );
+}
