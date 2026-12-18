@@ -176,3 +176,40 @@ export function diffEvents(career: Career, snap: PaddockSnapshot): PEvent[] {
   }
   return out;
 }
+
+// ---------- Virada de temporada ----------
+export function seasonStartEvents(career: Career, prevSnap: PaddockSnapshot | null, oldTeams: Record<string, TeamState>): PEvent[] {
+  const out: PEvent[] = [];
+  const Y = career.year;
+  if (prevSnap) {
+    for (const [d, t] of Object.entries(prevSnap.seats)) {
+      const st = career.drivers[d];
+      if (!st || st.teamId || st.reserveOf) continue;
+      const age = driverAge(d, Y);
+      if (!isEligible(DRIVERS[d], Y) || age >= 36) out.push({ k: 'aposentadoria', d, lastTeam: t, starts: st.career.starts, wins: st.career.wins, titles: st.career.titles, age });
+    }
+  }
+  for (const st of Object.values(career.drivers)) {
+    if (st.teamId && st.career.starts === 0) out.push({ k: 'estreante', d: st.id, t: st.teamId, age: driverAge(st.id, Y) });
+  }
+  for (const t of Object.values(career.teams)) {
+    const old = oldTeams[t.id];
+    if (old && old.engine !== t.engine) out.push({ k: 'motor-vigencia', t: t.id, s: t.engine, prev: old.engine });
+  }
+  for (const e of career.grid?.entrants ?? []) {
+    if (e.debut !== Y) continue;
+    out.push(e.predecessor
+      ? { k: 'equipe', stage: 'compra', company: e.owners, team: e.name, teamId: e.id, target: e.predecessor, debut: Y, kindLabel: ENTRANT_KIND_LABEL[e.kind] }
+      : { k: 'equipe', stage: 'estreia', company: e.owners, team: e.name, teamId: e.id, debut: Y, kindLabel: ENTRANT_KIND_LABEL[e.kind] });
+  }
+  const bought = new Set((career.grid?.entrants ?? []).filter((e) => e.debut === Y && e.predecessor).map((e) => e.predecessor));
+  for (const id of Object.keys(oldTeams)) {
+    if (!career.teams[id] && !bought.has(id)) out.push({ k: 'equipe', stage: 'saida', company: oldTeams[id].name, team: oldTeams[id].name, teamId: id, debut: Y, kindLabel: '' });
+  }
+  // lançamentos e testes de pré-temporada (ordem pela qualidade dos carros)
+  const ranks = carRanks(career);
+  const order = Object.entries(ranks).sort((a, b) => a[1] - b[1]).map(([t]) => t);
+  for (const t of order) out.push({ k: 'lancamento', t, chassis: career.teams[t].chassis });
+  if (order.length >= 3) out.push({ k: 'pretemporada', fav: order[0], second: order[1], last: order[order.length - 1], player: career.playerTeamId, playerRank: ranks[career.playerTeamId] ?? 0, teams: order.length });
+  return out;
+}
