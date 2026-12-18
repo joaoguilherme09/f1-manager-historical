@@ -119,3 +119,25 @@ export function paddockAfterRace(career: Career, w: WeekendState | null) {
   p.snap = buildSnap(career);
   saveRng(career, rng);
 }
+
+/** Indicadores do jogador reagem ao resultado (efeito gradual). */
+function playerMeters(career: Career) {
+  const res = career.results[career.results.length - 1];
+  const pt = career.playerTeamId;
+  const mine = res.race.filter((r) => r.t === pt);
+  const best = mine.filter((r) => r.pos).sort((a, b) => a.pos! - b.pos!)[0]?.pos ?? 99;
+  const pts = mine.reduce((a, r) => a + r.pts, 0);
+  const expected = (carRanks(career)[pt] ?? 10) <= 6;
+  if (best === 1) { adjustMeter(career, 'pressure', -4); adjustMeter(career, 'fans', 3); adjustMeter(career, 'sponsors', 2); adjustRep(career, 'chefe', 1.5); }
+  else if (best <= 3) { adjustMeter(career, 'pressure', -2); adjustMeter(career, 'fans', 1.5); adjustMeter(career, 'sponsors', 1); adjustRep(career, 'chefe', 0.5); }
+  else if (pts > 0) adjustMeter(career, 'pressure', -1);
+  else { adjustMeter(career, 'pressure', expected ? 2.5 : 1); adjustMeter(career, 'fans', -1); adjustMeter(career, 'sponsors', -0.5); }
+  const p = paddock(career);
+  // sem novidades, os indicadores voltam devagar ao normal
+  const base = { pressure: 35, fans: 50, staff: 60, sponsors: 50 } as const;
+  for (const k of Object.keys(base) as (keyof typeof base)[]) p.meters[k] = Math.round((p.meters[k] + (base[k] - p.meters[k]) * 0.05) * 10) / 10;
+  adjustMeter(career, 'owners', (career.board.satisfaction - p.meters.owners) * 0.1);
+  // imprensa e proprietários influenciam a diretoria só um pouco
+  const b = career.board;
+  b.satisfaction = Math.round(Math.max(0, Math.min(100, b.satisfaction + (p.meters.pressure > 75 ? -0.5 : 0) + (p.meters.owners - 60) / 200)) * 10) / 10;
+}
