@@ -47,3 +47,13 @@ export function startRumor(career: Career, n: NewRumor, rng: Rng): Rumor | null 
   if (!n.secret) publishRumor(career, r, n.headline);
   return r;
 }
+
+function publishRumor(career: Career, r: Rumor, headline: string) {
+  publish(career, {
+    portal: r.portal, kind: 'rumor', category: r.topic === 'transferencia' || r.topic === 'renovacao' ? 'mercado' : r.topic === 'motor' ? 'motores'
+      : r.topic === 'nova-equipe' || r.topic === 'fabricante' || r.topic === 'investidores' ? 'equipes' : r.topic === 'financas' ? 'financas'
+      : r.topic === 'aposentadoria' ? 'aposentadorias' : r.topic === 'regulamento' ? 'regulamento' : r.topic === 'tecnologia' ? 'tecnica' : 'bastidores',
+    headline, sub: `Rumor · ${RUMOR_LEVEL_LABEL[r.level]}`, body: `${LEVEL_WORD[r.level]} ${r.text} A informação não foi confirmada oficialmente.`,
+    drivers: r.drivers, teams: r.teams, importance: r.level >= 4 ? 3 : 2, event: `rumor-${r.id}`, rumor: r.id,
+  });
+}
