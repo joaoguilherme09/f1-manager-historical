@@ -90,3 +90,7 @@ export function seasonDecay(career: Career) {
   m.staff = round1(60 + (m.staff - 60) * 0.6);
   m.sponsors = round1(50 + (m.sponsors - 50) * 0.7);
 }
+
+export function repLabel(v: number) {
+  return v >= 80 ? 'Excelente' : v >= 65 ? 'Boa' : v >= 45 ? 'Neutra' : v >= 30 ? 'Desgastada' : 'Péssima';
+}
