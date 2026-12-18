@@ -18,3 +18,5 @@ import { Empty, Meter, Modal, PageTitle, Panel, Tabs, TeamDot } from '../compone
 type Tab = 'inicio' | 'portais' | 'feed' | 'rumores' | 'entrevistas' | 'rivalidades' | 'politica';
 
 let pendingTab: Tab | null = null;
+/** Abre o paddock direto numa aba (usado pelo aviso de coletiva na sede). */
+export function openPaddock(setScreen: (s: Screen) => void, tab: Tab) { pendingTab = tab; setScreen('paddock'); }
