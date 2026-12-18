@@ -451,6 +451,30 @@ export type PaddockCategory =
   | 'geral' | 'mercado' | 'contratos' | 'bastidores' | 'equipes' | 'motores' | 'tecnica' | 'financas' | 'corridas'
   | 'rivalidades' | 'entrevistas' | 'administracao' | 'regulamento' | 'aposentadorias' | 'talentos' | 'pretemporada' | 'paddock';
 
+export interface Article {
+  id: string;
+  portal: PortalId;
+  kind: ArticleKind;
+  category: PaddockCategory;
+  headline: string;
+  sub?: string;
+  body: string;
+  year: number;
+  /** Etapa do calendário a que a publicação se refere (0 = pré-temporada). */
+  round: number;
+  /** Data e horário fictícios da publicação (AAAA-MM-DDTHH:MM). */
+  date: string;
+  drivers: string[];
+  teams: string[];
+  importance: 1 | 2 | 3 | 4 | 5;
+  /** Acontecimento de origem: várias coberturas do mesmo fato compartilham o id. */
+  event: string;
+  /** Rumor ao qual a publicação se refere. */
+  rumor?: string;
+  /** Ilustração (pista do GP, carro da equipe ou ícone da categoria). */
+  image?: { kind: 'track' | 'car' | 'icon'; ref: string };
+}
+
 export interface StaffMember {
   id: string;
   name: string;
