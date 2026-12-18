@@ -66,6 +66,7 @@ export const useGame = create<GameState>((setState, getState) => ({
     if (c.version !== SAVE_VERSION) c.version = SAVE_VERSION;
     ensureEngineContracts(c); // saves antigos: registra o fornecimento da temporada em curso
     ensureRegistry(c); // saves antigos: grid dinâmico e histórico das equipes reconstruído dos resumos
+    paddock(c); // saves antigos: paddock começa vazio (nada do save é alterado)
     setState({ career: c, rev: getState().rev + 1, screen: c.weekend ? 'weekend' : c.phase === 'season' ? 'hq' : 'season' });
   },
   mutate: (fn, opts) => {
