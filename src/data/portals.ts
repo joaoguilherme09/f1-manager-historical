@@ -106,3 +106,8 @@ export const KIND_LABEL: Record<ArticleKind, string> = {
   comunicado: 'Comunicado oficial', noticia: 'Notícia', reportagem: 'Reportagem', analise: 'Análise',
   rumor: 'Rumor', opiniao: 'Opinião', exclusiva: 'Exclusiva',
 };
+
+export const KIND_COLOR: Record<ArticleKind, string> = {
+  comunicado: '#0a84ff', noticia: '#30d158', reportagem: '#64d2ff', analise: '#bf5af2',
+  rumor: '#ff9f0a', opiniao: '#ffd60a', exclusiva: '#ff375f',
+};
