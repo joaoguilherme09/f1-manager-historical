@@ -21,3 +21,8 @@ const TOPIC_PORTAL: Record<RumorTopic, PortalId[]> = {
   'nova-equipe': ['fofo', 'fofoqueiro'], motor: ['fofo', 'susto'], insatisfacao: ['fofoqueiro', 'sai'], financas: ['treta', 'bob'],
   disputa: ['fofoqueiro', 'treta'], aposentadoria: ['fofo', 'ge'], regulamento: ['treta', 'bob'], tecnologia: ['treta', 'susto'], investidores: ['fofo', 'treta'],
 };
+
+const LEVEL_WORD: Record<RumorLevel, string> = {
+  1: 'Especula-se no paddock que', 2: 'Segundo conversas de bastidores,', 3: 'De acordo com uma fonte próxima,', 4: 'Há uma negociação em andamento:',
+  5: 'A informação é tratada como praticamente certa:', 6: 'Anúncio oficial:',
+};
