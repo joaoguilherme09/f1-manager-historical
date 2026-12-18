@@ -6,3 +6,4 @@ import { paddock } from './state';
 
 /** Intensidade mínima para a rivalidade ser reconhecida pelo paddock. */
 export const RIVALRY_ON = 28;
+export const RIVALRY_OFF = 15;
