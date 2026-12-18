@@ -22,3 +22,4 @@ const assert = (cond: unknown, msg: string) => { if (!cond) { failures++; consol
 const mk = (year = 2012, teamId = 'williams', extra: Partial<Parameters<typeof createCareer>[0]> = {}) =>
   createCareer({ name: 'Paddock', year, teamId, difficulty: 'realista', simMode: 'rapido', slot: 'p1', ...extra });
 const playRounds = (c: Career, until: number) => { let g = 0; while (c.phase === 'season' && c.round < until && g++ < 40) { const e = simulateWeekend(c); if (e) { assert(false, e); break; } } };
+const playSeason = (c: Career) => playRounds(c, 99);
