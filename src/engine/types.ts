@@ -580,6 +580,7 @@ export interface PressPromise {
   settled?: boolean;
 }
 
+export type RivalryKind = 'companheiros' | 'pilotos' | 'chefes' | 'equipes' | 'fabricantes';
 export interface StaffMember {
   id: string;
   name: string;
