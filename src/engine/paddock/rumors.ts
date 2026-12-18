@@ -11,3 +11,7 @@ import type { Rng } from '../rng';
 import type { Career, PortalId, Rumor, RumorLevel, RumorStatus, RumorTopic } from '../types';
 import { activeRivalries } from './rivalries';
 import { RUMOR_LIMIT, dn, paddock, publish, surname, tshort } from './state';
+
+export function rumorByKey(career: Career, key: string): Rumor | null {
+  return paddock(career).rumors.find((r) => r.key === key) ?? null;
+}
