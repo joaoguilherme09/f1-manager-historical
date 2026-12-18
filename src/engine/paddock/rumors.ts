@@ -301,3 +301,13 @@ export function settleRumors(career: Career, phase: 'gp' | 'fim' | 'inicio') {
     }
   }
 }
+
+function settleBid(career: Career, r: Rumor, bidId: string) {
+  const b = career.grid?.bids.find((x) => x.id === r.key.slice(4) || x.id === bidId);
+  if (!b) return;
+  if (b.stage === 'candidatura') raise(career, r, 4);
+  else if (b.stage === 'aprovada' || b.stage === 'estreou') resolveRumor(career, r, 'confirmado', `${b.company} foi aprovada e entra com a ${b.teamName}`);
+  else if (b.stage === 'rejeitada') resolveRumor(career, r, 'desmentido', `a candidatura da ${b.company} foi rejeitada`);
+  else if (b.stage === 'adiada') resolveRumor(career, r, 'adiado', `a entrada da ${b.company} foi adiada`);
+  else if (b.stage === 'retirada') resolveRumor(career, r, 'abandonado', `${b.company} desistiu`);
+}
