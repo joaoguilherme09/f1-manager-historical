@@ -253,3 +253,26 @@ export function voteDecision(career: Career, id: string, vote: 'sim' | 'nao'): s
 export function openDecisions(career: Career): PaddockDecision[] {
   return paddock(career).decisions.filter((d) => d.status === 'discussao');
 }
+
+// ---------- Fim de temporada ----------
+export function paddockSeasonEnd(career: Career) {
+  const p = paddock(career);
+  const rng = prng(career);
+  const sum = career.history[career.history.length - 1];
+  if (sum) {
+    const second = sum.drivers[1];
+    cover(career, {
+      k: 'campeao', d: sum.champion.d, t: sum.drivers[0]?.t ?? '', pts: sum.champion.pts, margin: sum.champion.pts - (second?.pts ?? 0), second: second?.d ?? sum.champion.d,
+      cTeam: sum.constructorChampion.t, cPts: sum.constructorChampion.pts, year: sum.year, titles: career.drivers[sum.champion.d]?.career.titles ?? 1,
+    }, rng, { round: career.calendar.length - 1, offset: 1 });
+    adjustRep(career, `d:${sum.champion.d}`, 4);
+    adjustRep(career, `t:${sum.constructorChampion.t}`, 3);
+    if (sum.playerPos <= sum.objective) { adjustRep(career, 'chefe', 3); adjustMeter(career, 'owners', 4); }
+    else { adjustRep(career, 'chefe', -2); adjustMeter(career, 'pressure', 4); }
+  }
+  coverAll(career, diffEvents(career, p.snap ?? buildSnap(career)), rng);
+  settleRumors(career, 'fim');
+  saveRng(career, rng);
+  if (career.phase !== 'finished') openConference(career, 'fim-temporada', 'chefe', 'chefe');
+  p.snap = buildSnap(career);
+}
