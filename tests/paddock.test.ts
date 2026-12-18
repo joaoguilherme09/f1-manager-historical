@@ -142,3 +142,24 @@ const HUMOR = /acorde|recado|extintor|vento|brita|planilha|pizza|sofrimento|expr
   assert(r && r.active && r.events.length >= 1, `7. toque entre adversários diretos cria rivalidade (${r?.intensity})`);
   assert(newsSince(c, before).some((x) => x.category === 'rivalidades' && x.drivers.includes(a.d)), '7. rivalidade vira notícia');
 }
+
+// ---------- 8. notícia sobre nova equipe ----------
+{
+  const c = mk(2012);
+  playRounds(c, 4);
+  paddockSync(c);
+  const p = ENTRANT_PROFILES.find((x) => !x.supplier) ?? ENTRANT_PROFILES[0];
+  const b: TeamBid = {
+    id: 'bid-teste', profile: p.key, company: p.company, teamName: p.team, short: p.short, kind: p.kind, nat: p.nat, owners: p.owners, path: 'expansao',
+    targetTeamId: null, year: c.year, round: c.round, stage: 'candidatura', finance: p.finance[1], experience: p.experience[1], facilities: p.facilities[1],
+    commercial: p.commercial[1], funds: p.funds[1], engine: p.supplier ?? 'mercedes', debutYear: c.year + 1, color: p.color, color2: p.color2,
+  };
+  gridState(c).bids.push(b);
+  const before = lastSeq(c);
+  paddockSync(c);
+  approveBid(c, b, prng(c));
+  paddockSync(c);
+  const arts = newsSince(c, before).filter((a) => a.category === 'equipes');
+  assert(arts.some((a) => a.headline.includes(p.company) || a.headline.includes(p.team)), `8. candidatura/aprovação da nova equipe publicada (${arts.length})`);
+  assert(arts.some((a) => a.kind === 'comunicado' && a.portal === 'umbral'), '8. comunicado oficial da organização');
+}
