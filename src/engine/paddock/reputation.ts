@@ -71,3 +71,9 @@ export function supplierRelationBonus(career: Career, teamId: string, s: EngineS
   if (!career.paddock || teamId !== career.playerTeamId) return 0;
   return relation(career, `e:${s}`);
 }
+
+/** Imagem pública do piloto entra na reputação usada no mercado (±5 pontos). */
+export function driverImageBonus(career: Career, driverId: string): number {
+  if (!career.paddock) return 0;
+  return clamp((rep(career, `d:${driverId}`) - 50) / 6, -5, 5);
+}
