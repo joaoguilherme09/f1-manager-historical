@@ -12,3 +12,10 @@ import type { PEvent } from './news';
 import { surname } from './state';
 
 const TRACKED: PartId[] = [...AERO_PARTS, 'suspension', 'brakes'];
+
+/** Posição de cada equipe pela qualidade do carro (1 = melhor). */
+export function carRanks(career: Career): Record<string, number> {
+  const order = [...career.teamOrder].filter((t) => career.teams[t])
+    .sort((a, b) => overallScore(computeAttrs(career.teams[b], career.year)) - overallScore(computeAttrs(career.teams[a], career.year)));
+  return Object.fromEntries(order.map((t, i) => [t, i + 1]));
+}
