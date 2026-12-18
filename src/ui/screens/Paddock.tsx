@@ -443,3 +443,31 @@ function HomeTab({ onOpen, go }: { onOpen: (a: Article) => void; go: (t: Tab) =>
     </div>
   );
 }
+
+export default function Paddock() {
+  const c = useCareer();
+  const mutate = useGame((s) => s.mutate);
+  const [tab, setTab] = useState<Tab>(() => { const t = pendingTab ?? 'inicio'; pendingTab = null; return t; });
+  const [open, setOpen] = useState<Article | null>(null);
+  useEffect(() => { mutate((cc) => paddockSync(cc)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const p = paddock(c);
+  const tabs: { id: Tab; label: string }[] = [
+    { id: 'inicio', label: 'Página principal' }, { id: 'portais', label: 'Portais' }, { id: 'feed', label: 'Todas as notícias' },
+    { id: 'rumores', label: `Rumores${p.rumors.some((r) => r.status === 'segredo') ? ' 🔒' : ''}` }, { id: 'entrevistas', label: `Entrevistas${p.conference ? ' •' : ''}` },
+    { id: 'rivalidades', label: 'Rivalidades' }, { id: 'politica', label: `Política${openDecisions(c).length ? ' •' : ''}` },
+  ];
+  return (
+    <div className="space-y-4">
+      <PageTitle title="Paddock" sub="Imprensa, rumores, entrevistas, rivalidades e política da categoria" />
+      <Tabs tabs={tabs} value={tab} onChange={setTab} />
+      {tab === 'inicio' && <HomeTab onOpen={setOpen} go={setTab} />}
+      {tab === 'portais' && <PortalsTab onOpen={setOpen} />}
+      {tab === 'feed' && <FeedTab onOpen={setOpen} />}
+      {tab === 'rumores' && <RumorsTab />}
+      {tab === 'entrevistas' && <div className="grid lg:grid-cols-2 gap-4"><div className="space-y-4"><ConferencePanel /><MetersPanel /></div><InterviewHistory /></div>}
+      {tab === 'rivalidades' && <RivalriesTab />}
+      {tab === 'politica' && <PoliticsTab />}
+      <ArticleModal a={open} onClose={() => setOpen(null)} onOpen={setOpen} />
+    </div>
+  );
+}
