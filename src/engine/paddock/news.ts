@@ -39,3 +39,6 @@ export type PEvent =
   | { k: 'lancamento'; t: string; chassis: string }
   | { k: 'promessa'; t: string; kept: boolean; what: string }
   | { k: 'rivalidade'; r: Rivalry; mode: 'nova' | 'escalada' | 'reacende' };
+
+// ---------- Utilidades de texto ----------
+const pick = <T,>(rng: Rng, xs: T[]) => rng.pick(xs);
