@@ -24,3 +24,19 @@ export const TONE_LABEL: Record<AnswerTone, string> = {
   'defender-piloto': 'Defender o piloto', 'provocar-rival': 'Provocar rival', 'elogiar-rival': 'Elogiar rival', prometer: 'Promessa',
   humildade: 'Humildade', ambicao: 'Ambição', insatisfacao: 'Insatisfação', 'elogiar-equipe': 'Elogiar a equipe', lealdade: 'Lealdade',
 };
+
+// ---------- Contexto ----------
+interface Ctx {
+  career: Career;
+  team: string;
+  pos: number;
+  objective: number;
+  doingWell: boolean;
+  last?: { best: number | null; points: number; dnfs: number; gp: string; win: boolean; podium: boolean };
+  drivers: string[];
+  weak?: string;
+  strong?: string;
+  rival?: string;
+  rivalDriver?: string;
+  mate?: string;
+}
