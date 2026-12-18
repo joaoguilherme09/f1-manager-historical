@@ -3,3 +3,6 @@
 import { clamp, round1 } from '../rng';
 import type { Career, Rivalry, RivalryKind } from '../types';
 import { paddock } from './state';
+
+/** Intensidade mínima para a rivalidade ser reconhecida pelo paddock. */
+export const RIVALRY_ON = 28;
