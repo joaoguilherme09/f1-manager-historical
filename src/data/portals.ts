@@ -111,3 +111,11 @@ export const KIND_COLOR: Record<ArticleKind, string> = {
   comunicado: '#0a84ff', noticia: '#30d158', reportagem: '#64d2ff', analise: '#bf5af2',
   rumor: '#ff9f0a', opiniao: '#ffd60a', exclusiva: '#ff375f',
 };
+
+export const CATEGORY_LABEL: Record<PaddockCategory, string> = {
+  geral: 'Notícias gerais', mercado: 'Mercado de pilotos', contratos: 'Contratos e renovações', bastidores: 'Bastidores das equipes',
+  equipes: 'Chegada e saída de escuderias', motores: 'Contratos de motores', tecnica: 'Desenvolvimento técnico',
+  financas: 'Problemas financeiros', corridas: 'Resultados das corridas', rivalidades: 'Rivalidades', entrevistas: 'Entrevistas e declarações',
+  administracao: 'Mudanças administrativas', regulamento: 'Regulamentos e decisões', aposentadorias: 'Aposentadorias',
+  talentos: 'Novos talentos', pretemporada: 'Testes de pré-temporada', paddock: 'Acontecimentos do paddock',
+};
