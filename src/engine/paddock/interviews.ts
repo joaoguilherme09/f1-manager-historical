@@ -194,3 +194,28 @@ const TOPIC_PORTALS: Record<PressQuestion['topic'], PortalId[]> = {
   rivalidade: ['treta', 'sai'], contrato: ['fofo', 'fofoqueiro'], financas: ['bob', 'treta'], desenvolvimento: ['susto', 'espneu'],
   objetivo: ['ge', 'bob'], companheiro: ['fofoqueiro', 'sai'],
 };
+
+/** Monta uma coletiva (2 ou 3 perguntas) para o momento. */
+export function makeConference(career: Career, moment: PressMoment, role: PressRole, subject: string, rng: Rng): PressConference | null {
+  const x = context(career, role, subject);
+  const bank = role === 'chefe' ? BOSS : DRIVER;
+  const topics = MOMENT_TOPICS[moment][role];
+  const questions: PressQuestion[] = [];
+  const p = paddock(career);
+  for (const t of topics) {
+    if (questions.length >= 3) break;
+    const gen = bank[t];
+    if (!gen) continue;
+    const q = gen(x, rng, 'ge');
+    if (!q) continue;
+    const portal = rng.pick(TOPIC_PORTALS[q.topic]);
+    p.seq += 1;
+    questions.push({ ...q, id: `q${p.seq}`, portal, journalist: journalist(rng, portal) });
+  }
+  if (questions.length < 1) return null;
+  const who = role === 'chefe' ? `chefe da ${tn(career, x.team)}` : `${dn(subject)} (${tshort(career, x.team)})`;
+  return {
+    id: `c${career.year}-${p.seq}`, year: career.year, round: Math.max(0, career.round - 1), moment, role, subject, teamId: x.team,
+    context: `${MOMENT_LABEL[moment]} com o ${who}.`, questions, answers: questions.map(() => null),
+  };
+}
