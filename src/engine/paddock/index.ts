@@ -36,3 +36,86 @@ function rivalryNews(career: Career, bumps: (BumpResult | null)[], rng: Rng) {
     if (mode) cover(career, { k: 'rivalidade', r: b.rivalry, mode }, rng);
   }
 }
+
+// ---------- Depois de cada GP ----------
+export function paddockAfterRace(career: Career, w: WeekendState | null) {
+  const p = paddock(career);
+  const rng = prng(career);
+  const res = career.results[career.results.length - 1];
+  if (!res) return;
+  const snap = p.snap ?? buildSnap(career);
+  const evs = raceEvents(career, res, w, snap.leader);
+  const bumps: (BumpResult | null)[] = [];
+
+  // consequências esportivas: rivalidades e reputação
+  const table = standings(career).drivers.map((x) => x.d);
+  for (const e of evs) {
+    if (e.k === 'incidente') {
+      const same = career.drivers[e.a]?.teamId === career.drivers[e.b]?.teamId;
+      // toque entre adversários diretos na tabela pesa mais (disputam a mesma coisa)
+      const ia = table.indexOf(e.a), ib = table.indexOf(e.b);
+      const direct = ia >= 0 && ib >= 0 && Math.abs(ia - ib) <= 3 && Math.min(ia, ib) < 10;
+      bumps.push(bumpRivalry(career, same ? 'companheiros' : 'pilotos', e.a, e.b, (same ? 22 : 16) + (e.penalized ? 6 : 0) + (direct ? 10 : 0), `Toque no ${e.gp}`, `Toque entre ${surname(e.a)} e ${surname(e.b)} no ${e.gp}.`));
+    }
+    if (e.k === 'ordem') bumps.push(bumpRivalry(career, 'companheiros', e.d, e.mate, 25, `Ordem de equipe ignorada no ${e.gp}`, `${surname(e.d)} ignora a ordem de equipe no ${e.gp}.`));
+  }
+  // disputas apertadas: companheiros lado a lado e briga pelo título na reta final
+  const race = res.race;
+  for (const t of career.teamOrder) {
+    const pair = race.filter((r) => r.t === t && r.pos);
+    if (pair.length === 2 && Math.abs(pair[0].pos! - pair[1].pos!) === 1 && Math.min(pair[0].pos!, pair[1].pos!) <= 6) {
+      bumps.push(bumpRivalry(career, 'companheiros', pair[0].d, pair[1].d, 3, 'Disputa interna por posições', `${surname(pair[0].d)} e ${surname(pair[1].d)} terminam colados no ${res.gp}.`));
+    }
+  }
+  const st = standings(career);
+  const n = career.calendar.length;
+  if (career.round >= n * 0.6 && st.drivers.length >= 2 && st.drivers[0].pts - st.drivers[1].pts <= 15 && st.drivers[0].pts > 0) {
+    const [a, b] = st.drivers;
+    bumps.push(bumpRivalry(career, a.t === b.t ? 'companheiros' : 'pilotos', a.d, b.d, 6, 'Briga direta pelo título', `${surname(a.d)} e ${surname(b.d)} separados por ${a.pts - b.pts} pontos.`));
+    if (a.t !== b.t && career.round >= n * 0.75) bumps.push(bumpRivalry(career, 'equipes', a.t, b.t, 4, 'Disputa pelo campeonato', `${tshort(career, a.t)} e ${tshort(career, b.t)} brigam pelo título.`));
+  }
+  const cst = st.constructors;
+  if (career.round >= n * 0.5 && cst.length >= 2 && cst[0].pts - cst[1].pts <= 25) {
+    const ea = career.teams[cst[0].t]?.engine, eb = career.teams[cst[1].t]?.engine;
+    if (ea && eb && ea !== eb && career.teams[cst[0].t].works && career.teams[cst[1].t].works) bumps.push(bumpRivalry(career, 'fabricantes', ea, eb, 3, 'Duelo de fábricas pelo título', `${ea} e ${eb} disputam o Mundial de Construtores.`));
+  }
+  for (const r of race) {
+    if (r.pos === 1) { adjustRep(career, `d:${r.d}`, 2); adjustRep(career, `t:${r.t}`, 1.5); }
+    else if (r.pos && r.pos <= 3) { adjustRep(career, `d:${r.d}`, 1); adjustRep(career, `t:${r.t}`, 0.5); }
+    else if (r.status === 'DNF' && r.reason === 'Acidente') adjustRep(career, `d:${r.d}`, -0.5);
+  }
+  playerMeters(career);
+
+  // publicações da corrida (limitadas para não inundar o feed)
+  const keep: PEvent[] = [];
+  const count: Record<string, number> = {};
+  const max: Record<string, number> = { incidente: 2, 'podio-surpresa': 1, quebra: 2, 'sequencia-ruim': 2 };
+  for (const e of evs) {
+    count[e.k] = (count[e.k] ?? 0) + 1;
+    if (count[e.k] <= (max[e.k] ?? 1)) keep.push(e);
+  }
+  coverAll(career, keep, rng);
+
+  // mercado, motores, grid, desenvolvimento e finanças desde o último GP
+  const diffs = diffEvents(career, snap);
+  coverAll(career, diffs, rng);
+  for (const d of diffs) if (d.k === 'atualizacao' && d.gain >= 3) techRumor(career, d.t, rng);
+
+  politics(career, rng);
+  settlePromises(career, rng);
+  settleRumors(career, 'gp');
+  rumorTick(career, rng);
+  coolRivalries(career);
+  rivalryNews(career, bumps, rng);
+
+  // equipes da IA falam com a imprensa
+  aiVoices(career, rng, {
+    winnerTeam: race.find((r) => r.pos === 1)?.t,
+    slumps: keep.filter((e) => e.k === 'sequencia-ruim').map((e) => (e as { t: string }).t),
+    incidents: keep.filter((e) => e.k === 'incidente').map((e) => [(e as { a: string }).a, (e as { b: string }).b] as [string, string]),
+  });
+
+  playerPress(career, keep, diffs, rng);
+  p.snap = buildSnap(career);
+  saveRng(career, rng);
+}
