@@ -7,6 +7,8 @@ import { simulateWeekend } from '../../engine/flow';
 import { ratingsOf, teamDrivers } from '../../engine/people';
 import { useGame } from '../../store/game';
 import { useCareer } from '../App';
+import { openPaddock } from './Paddock';
+import { MOMENT_LABEL } from '../../engine/paddock/interviews';
 import CarSvg from '../components/CarSvg';
 import TrackMap from '../components/TrackMap';
 import { Meter, Panel, Rating, Stat, TeamDot, fmtM, ord } from '../components/ui';
