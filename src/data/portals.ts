@@ -99,3 +99,5 @@ export const PORTALS: Record<PortalId, PortalDef> = {
     kinds: ['rumor', 'opiniao', 'noticia'], journalists: ['Kiki Cochicho', 'Dudu Olheiro', 'Tati Radinho'],
   },
 };
+
+export const PORTAL_IDS = Object.keys(PORTALS) as PortalId[];
