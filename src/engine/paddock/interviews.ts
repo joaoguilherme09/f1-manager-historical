@@ -230,3 +230,16 @@ export function openConference(career: Career, moment: PressMoment, role: PressR
   p.conference = c;
   return c;
 }
+
+/** Ignorar a imprensa aumenta a pressão e desgasta um pouco a imagem (nunca uma punição grande). */
+export function skipConference(career: Career) {
+  const p = paddock(career);
+  const c = p.conference;
+  if (!c) return;
+  const answered = c.answers.some((a) => a !== null);
+  if (!answered) {
+    adjustMeter(career, 'pressure', 2);
+    adjustRep(career, c.role === 'chefe' ? 'chefe' : `d:${c.subject}`, -1);
+  }
+  finishConference(career);
+}
