@@ -1,0 +1,5 @@
+// Rivalidades dinâmicas: nascem só de acontecimentos da simulação (toques, ordens ignoradas,
+// disputas apertadas, declarações) e esfriam com o tempo. Nada de rivalidade artificial por temporada.
+import { clamp, round1 } from '../rng';
+import type { Career, Rivalry, RivalryKind } from '../types';
+import { paddock } from './state';
