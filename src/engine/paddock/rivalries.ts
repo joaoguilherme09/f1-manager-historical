@@ -76,3 +76,7 @@ export function seasonCoolRivalries(career: Career) {
   p.rivalries = p.rivalries.filter((r) => r.active || r.events.length >= 3 || r.intensity >= 5);
   if (p.rivalries.length > 120) p.rivalries = p.rivalries.sort((x, y) => y.intensity - x.intensity).slice(0, 120);
 }
+
+export const RIVALRY_KIND_LABEL: Record<RivalryKind, string> = {
+  companheiros: 'Companheiros de equipe', pilotos: 'Pilotos', chefes: 'Chefes de equipe', equipes: 'Escuderias', fabricantes: 'Fabricantes de motores',
+};
