@@ -15,3 +15,9 @@ import { RUMOR_LIMIT, dn, paddock, publish, surname, tshort } from './state';
 export function rumorByKey(career: Career, key: string): Rumor | null {
   return paddock(career).rumors.find((r) => r.key === key) ?? null;
 }
+
+const TOPIC_PORTAL: Record<RumorTopic, PortalId[]> = {
+  transferencia: ['fofo', 'fofoqueiro'], renovacao: ['fofo'], demissao: ['treta', 'fofoqueiro'], fabricante: ['fofo', 'treta'],
+  'nova-equipe': ['fofo', 'fofoqueiro'], motor: ['fofo', 'susto'], insatisfacao: ['fofoqueiro', 'sai'], financas: ['treta', 'bob'],
+  disputa: ['fofoqueiro', 'treta'], aposentadoria: ['fofo', 'ge'], regulamento: ['treta', 'bob'], tecnologia: ['treta', 'susto'], investidores: ['fofo', 'treta'],
+};
