@@ -18,3 +18,9 @@ export const MOMENT_LABEL: Record<PressMoment, string> = {
   'resultado-ruim': 'Entrevista após resultado ruim', crise: 'Coletiva em meio à crise', contratacao: 'Coletiva de contratação',
   negociacao: 'Perguntas sobre negociações', 'fim-temporada': 'Coletiva de encerramento da temporada', pretemporada: 'Coletiva de pré-temporada',
 };
+
+export const TONE_LABEL: Record<AnswerTone, string> = {
+  confianca: 'Confiança', autocritica: 'Autocrítica', 'critica-piloto': 'Crítica ao piloto', evasiva: 'Evasiva', circunstancias: 'Circunstâncias',
+  'defender-piloto': 'Defender o piloto', 'provocar-rival': 'Provocar rival', 'elogiar-rival': 'Elogiar rival', prometer: 'Promessa',
+  humildade: 'Humildade', ambicao: 'Ambição', insatisfacao: 'Insatisfação', 'elogiar-equipe': 'Elogiar a equipe', lealdade: 'Lealdade',
+};
