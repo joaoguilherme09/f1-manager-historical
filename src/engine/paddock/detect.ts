@@ -40,3 +40,7 @@ export function buildSnap(career: Career): PaddockSnapshot {
     leader: career.results.length ? standings(career).drivers[0]?.d : undefined,
   };
 }
+
+function engineRel(year: number, s: EngineSupplier): number {
+  return ENGINES[Math.min(Math.max(year, 2010), 2021)]?.[s]?.[1] ?? 85;
+}
