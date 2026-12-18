@@ -77,3 +77,23 @@ const HUMOR = /acorde|recado|extintor|vento|brita|planilha|pizza|sofrimento|expr
   const m = paddock(c).meters;
   assert(Object.keys(m).some((k) => m[k as keyof typeof m] !== meters[k as keyof typeof meters]), '16. respostas mexem nos indicadores do jogador');
 }
+
+// ---------- 4. declaração que afeta a moral de um piloto (efeito gradual) ----------
+{
+  const c = mk();
+  playRounds(c, 1);
+  const [d1] = teamDrivers(c, c.playerTeamId);
+  const mkConf = (): PressConference => ({
+    id: 'teste', year: c.year, round: 0, moment: 'resultado-ruim', role: 'chefe', subject: 'chefe', teamId: c.playerTeamId, context: '',
+    questions: [{ id: 'q1', portal: 'sai', journalist: 'X', topic: 'pilotos', text: '?', driver: d1, options: [{ tone: 'critica-piloto', text: 'Cobro mais.' }, { tone: 'defender-piloto', text: 'Apoio total.' }] }],
+    answers: [null],
+  });
+  c.drivers[d1].morale = 60;
+  paddock(c).conference = mkConf();
+  answerQuestion(c, 0, 0);
+  const afterCritic = c.drivers[d1].morale;
+  assert(afterCritic < 60 && afterCritic >= 50, `4. crítica pública reduz a moral de forma moderada (${afterCritic})`);
+  paddock(c).conference = mkConf();
+  answerQuestion(c, 0, 1);
+  assert(c.drivers[d1].morale > afterCritic, '4. defender o piloto recupera a moral');
+}
