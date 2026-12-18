@@ -16,3 +16,5 @@ import { adjustMeter, adjustRelation, adjustRep, seasonDecay } from './reputatio
 import { bumpRivalry, coolRivalries, seasonCoolRivalries, type BumpResult } from './rivalries';
 import { rumorTick, settleRumors, techRumor } from './rumors';
 import { paddock, prng, saveRng, surname, tshort } from './state';
+
+export { paddock } from './state';
