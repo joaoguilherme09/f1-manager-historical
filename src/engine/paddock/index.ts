@@ -241,3 +241,11 @@ function politics(career: Career, rng: Rng) {
     cover(career, { k: 'decisao', title: d.title, text: d.text, approved, yes, no, effectYear: d.effectYear ?? Y + 1 }, rng);
   }
 }
+
+/** Voto da equipe do jogador numa decisão em discussão. */
+export function voteDecision(career: Career, id: string, vote: 'sim' | 'nao'): string | null {
+  const d = paddock(career).decisions.find((x) => x.id === id);
+  if (!d || d.status !== 'discussao') return 'Essa decisão não está mais em votação.';
+  d.playerVote = vote;
+  return null;
+}
