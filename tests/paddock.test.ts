@@ -228,3 +228,28 @@ const HUMOR = /acorde|recado|extintor|vento|brita|planilha|pizza|sofrimento|expr
   }
   assert(approvedOnce, '11. ao menos uma votação aprovada em algumas carreiras');
 }
+
+// ---------- 14, 17. IA participa e o paddock continua por várias temporadas ----------
+{
+  const c = mk(2012, 'williams');
+  for (let s = 0; s < 3; s++) { playSeason(c); nextSeason(c); }
+  playRounds(c, 4);
+  const p = paddock(c);
+  const ai = p.interviews.filter((i) => i.ai);
+  assert(ai.length >= 5, `14. equipes da IA dão entrevistas (${ai.length})`);
+  assert(ai.some((i) => i.teamId !== c.playerTeamId), '14. declarações de outras equipes');
+  assert(allArticles(c).filter((a) => !a.teams.includes(c.playerTeamId)).length > 50, '14. notícias sobre equipes da IA');
+  const years = new Set(allArticles(c).map((a) => a.year));
+  assert(years.has(2012) && years.has(2015), `17. arquivo preserva temporadas antigas (${[...years].join(',')})`);
+  assert(p.archive.some((a) => a.category === 'corridas' && a.year === 2012 && /campeão/.test(a.headline)), '17. campeão de 2012 no arquivo');
+  assert(p.rumors.filter((r) => r.status === 'confirmado').length >= 3 && p.rumors.some((r) => r.status === 'desmentido' || r.status === 'abandonado'), '17. rumores seguem sendo resolvidos');
+  assert(p.decisions.filter((d) => d.historical).length >= 3, '17. decisões de cada temporada registradas');
+  assert(allArticles(c).some((a) => HUMOR.test(a.headline)), '13. manchetes com humor ao longo das temporadas');
+  const kinds = new Set(allArticles(c).map((a) => a.kind));
+  assert(['noticia', 'analise', 'comunicado', 'rumor', 'opiniao', 'reportagem'].every((k) => kinds.has(k as Article['kind'])), `3/13. tipos de publicação variados (${[...kinds].join(',')})`);
+  const portals = new Set(allArticles(c).map((a) => a.portal));
+  assert(portals.size === Object.keys(PORTALS).length, `todos os portais publicam (${portals.size})`);
+  const size = JSON.stringify(p).length / 1024;
+  assert(size < 600, `17. paddock cabe no save (${size.toFixed(0)} KB)`);
+  console.log(`paddock após 3 temporadas: ${allArticles(c).length} publicações, ${p.rumors.length} rumores, ${p.interviews.length} entrevistas, ${p.rivalries.filter((r) => r.active).length} rivalidades ativas, ${size.toFixed(0)} KB`);
+}
