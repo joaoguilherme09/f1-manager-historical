@@ -101,3 +101,8 @@ export const PORTALS: Record<PortalId, PortalDef> = {
 };
 
 export const PORTAL_IDS = Object.keys(PORTALS) as PortalId[];
+
+export const KIND_LABEL: Record<ArticleKind, string> = {
+  comunicado: 'Comunicado oficial', noticia: 'Notícia', reportagem: 'Reportagem', analise: 'Análise',
+  rumor: 'Rumor', opiniao: 'Opinião', exclusiva: 'Exclusiva',
+};
