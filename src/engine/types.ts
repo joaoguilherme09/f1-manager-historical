@@ -632,6 +632,31 @@ export interface PaddockSnapshot {
   leader?: string;
 }
 
+export interface PaddockState {
+  version: 1;
+  /** Estado do gerador próprio (não interfere na aleatoriedade da simulação). */
+  rng: number;
+  seq: number;
+  /** Feed recente (mais novas primeiro). */
+  articles: Article[];
+  /** Publicações importantes preservadas entre temporadas. */
+  archive: Article[];
+  rumors: Rumor[];
+  conference: PressConference | null;
+  interviews: InterviewRecord[];
+  /** Reputação pública: 'chefe', 'd:<piloto>', 't:<equipe>', 'e:<fabricante>' (50 = neutra). */
+  reputation: Record<string, number>;
+  /** Relação da equipe do jogador com rivais e fabricantes (-30 a +30). */
+  relations: Record<string, number>;
+  meters: PressMeters;
+  promises: PressPromise[];
+  rivalries: Rivalry[];
+  decisions: PaddockDecision[];
+  snap: PaddockSnapshot | null;
+  /** Portal acompanhado pelo jogador. */
+  followed?: PortalId | null;
+}
+
 export interface StaffMember {
   id: string;
   name: string;
