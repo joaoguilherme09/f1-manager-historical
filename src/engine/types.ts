@@ -502,6 +502,7 @@ export interface Rumor {
   outcome?: string;
 }
 
+export type PressRole = 'chefe' | 'piloto';
 export interface StaffMember {
   id: string;
   name: string;
