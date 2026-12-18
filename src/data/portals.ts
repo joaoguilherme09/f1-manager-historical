@@ -119,3 +119,9 @@ export const CATEGORY_LABEL: Record<PaddockCategory, string> = {
   administracao: 'Mudanças administrativas', regulamento: 'Regulamentos e decisões', aposentadorias: 'Aposentadorias',
   talentos: 'Novos talentos', pretemporada: 'Testes de pré-temporada', paddock: 'Acontecimentos do paddock',
 };
+
+export const CATEGORY_ICON: Record<PaddockCategory, string> = {
+  geral: '📰', mercado: '🤝', contratos: '✍️', bastidores: '🚪', equipes: '🏢', motores: '🔩', tecnica: '🛠️', financas: '💸',
+  corridas: '🏁', rivalidades: '⚔️', entrevistas: '🎙️', administracao: '🏛️', regulamento: '📜', aposentadorias: '👋',
+  talentos: '🌱', pretemporada: '🧪', paddock: '👀',
+};
