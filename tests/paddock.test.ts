@@ -24,3 +24,4 @@ const mk = (year = 2012, teamId = 'williams', extra: Partial<Parameters<typeof c
 const playRounds = (c: Career, until: number) => { let g = 0; while (c.phase === 'season' && c.round < until && g++ < 40) { const e = simulateWeekend(c); if (e) { assert(false, e); break; } } };
 const playSeason = (c: Career) => playRounds(c, 99);
 const nextSeason = (c: Career) => { closeSeason(c); if (c.phase === 'jobMarket') startNextSeason(c, c.jobOffers![0]); else if (c.phase !== 'finished') startNextSeason(c); };
+const newsSince = (c: Career, seq: number): Article[] => allArticles(c).filter((a) => Number(a.id.split('-')[1]) > seq);
