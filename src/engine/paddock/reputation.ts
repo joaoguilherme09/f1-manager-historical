@@ -50,3 +50,5 @@ export function moraleDelta(career: Career, driverId: string, delta: number): nu
   st.morale = clamp(Math.round(cur + clamp(delta, -8, 8)), 20, 95);
   return st.morale - cur;
 }
+
+// ---------- Influência nos outros sistemas (sempre moderada) ----------
