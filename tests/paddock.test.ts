@@ -179,3 +179,17 @@ const HUMOR = /acorde|recado|extintor|vento|brita|planilha|pizza|sofrimento|expr
   const arts = newsSince(c, before).filter((a) => a.category === 'motores');
   assert(arts.some((a) => a.headline.includes(SUPPLIER_NAME[other]) && a.body.includes(SUPPLIER_NAME[cur])), '9. troca de fornecedor publicada com os dois fabricantes');
 }
+
+// ---------- 10. atualização técnica ----------
+{
+  const c = mk(2012);
+  playRounds(c, 2);
+  const t = c.teams.mclaren;
+  t.parts.floor = Math.min(100, t.parts.floor + 5);
+  t.parts.frontWing = Math.min(100, t.parts.frontWing + 2);
+  const before = lastSeq(c);
+  playRounds(c, 3);
+  const arts = newsSince(c, before).filter((a) => a.category === 'tecnica' && a.teams.includes('mclaren'));
+  assert(arts.length >= 1, '10. atualização técnica da McLaren publicada');
+  assert(arts.some((a) => /\+\d/.test(a.body)), '10. ganho real informado no texto');
+}
