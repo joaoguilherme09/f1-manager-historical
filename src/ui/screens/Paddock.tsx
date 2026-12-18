@@ -41,3 +41,5 @@ export function PortalLogo({ id, size = 'md' }: { id: PortalId; size?: 'sm' | 'm
 function KindBadge({ kind }: { kind: ArticleKind }) {
   return <span className="chip text-[10px] uppercase tracking-wider" style={{ background: `${KIND_COLOR[kind]}22`, color: KIND_COLOR[kind] }}>{KIND_LABEL[kind]}</span>;
 }
+
+const fmtDate = (d: string) => { const [y, m, dd] = d.slice(0, 10).split('-'); return `${dd}/${m}/${y} · ${d.slice(11, 16)}`; };
