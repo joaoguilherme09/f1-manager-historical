@@ -28,3 +28,22 @@ const LEVEL_WORD: Record<RumorLevel, string> = {
 };
 
 interface NewRumor { topic: RumorTopic; level: RumorLevel; key: string; text: string; headline: string; drivers: string[]; teams: string[]; deadline: number; secret?: boolean }
+
+/** Cria o rumor (um por fato) e publica a matéria, salvo quando é confidencial do jogador. */
+export function startRumor(career: Career, n: NewRumor, rng: Rng): Rumor | null {
+  if (rumorByKey(career, n.key)) return null;
+  const p = paddock(career);
+  const portal = rng.pick(TOPIC_PORTAL[n.topic]);
+  const r: Rumor = {
+    id: `r${career.year}-${p.seq + 1}-${Math.floor(rng.next() * 1e5)}`, topic: n.topic, level: n.level, status: n.secret ? 'segredo' : 'ativo', text: n.text,
+    drivers: n.drivers, teams: n.teams, portal, year: career.year, round: Math.max(0, career.round - 1), key: n.key, deadline: n.deadline,
+  };
+  p.rumors.unshift(r);
+  if (p.rumors.length > RUMOR_LIMIT) {
+    // descarta primeiro os resolvidos mais antigos
+    const idx = p.rumors.map((x, i) => [x, i] as const).reverse().find(([x]) => x.status !== 'ativo' && x.status !== 'segredo')?.[1];
+    if (idx !== undefined) p.rumors.splice(idx, 1); else p.rumors.length = RUMOR_LIMIT;
+  }
+  if (!n.secret) publishRumor(career, r, n.headline);
+  return r;
+}
