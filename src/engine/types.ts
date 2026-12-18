@@ -482,6 +482,26 @@ export type RumorStatus = 'ativo' | 'confirmado' | 'desmentido' | 'abandonado' |
 /** 1 especulação · 2 bastidores · 3 fonte próxima · 4 negociação em andamento · 5 praticamente confirmado · 6 anúncio oficial. */
 export type RumorLevel = 1 | 2 | 3 | 4 | 5 | 6;
 
+export interface Rumor {
+  id: string;
+  topic: RumorTopic;
+  level: RumorLevel;
+  status: RumorStatus;
+  text: string;
+  drivers: string[];
+  teams: string[];
+  portal: PortalId;
+  year: number;
+  round: number;
+  /** Fato da simulação que decide o rumor (um rumor por fato). */
+  key: string;
+  /** Temporada em que o rumor se resolve, no máximo. */
+  deadline: number;
+  resolvedYear?: number;
+  resolvedRound?: number;
+  outcome?: string;
+}
+
 export interface StaffMember {
   id: string;
   name: string;
