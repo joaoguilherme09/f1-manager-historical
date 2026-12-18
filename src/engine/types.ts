@@ -567,6 +567,19 @@ export interface PressMeters {
   sponsors: number;
 }
 
+export interface PressPromise {
+  id: string;
+  year: number;
+  round: number;
+  teamId: string;
+  kind: 'melhorar' | 'pontos' | 'vitoria';
+  /** Referência no momento da promessa (posição no campeonato ou pontos). */
+  baseline: number;
+  /** Etapa (índice) em que a promessa é cobrada. */
+  dueRound: number;
+  settled?: boolean;
+}
+
 export interface StaffMember {
   id: string;
   name: string;
