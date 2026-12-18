@@ -361,3 +361,6 @@ function write(career: Career, e: PEvent, rng: Rng): { pieces: Piece[]; drivers:
     }
   }
 }
+
+/** Quantos portais cobrem o acontecimento (os mais importantes viram assunto em todo o paddock). */
+const COVERAGE = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 5 } as const;
