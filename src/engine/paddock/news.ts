@@ -44,3 +44,5 @@ export type PEvent =
 const pick = <T,>(rng: Rng, xs: T[]) => rng.pick(xs);
 const ord = (n: number) => `${n}º`;
 const plural = (n: number, s: string, p: string) => `${n} ${n === 1 ? s : p}`;
+
+interface Piece { portal: PortalId; kind: ArticleKind; category: PaddockCategory; headline: string; sub?: string; body: string; offset?: number }
