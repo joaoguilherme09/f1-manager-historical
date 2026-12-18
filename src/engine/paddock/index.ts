@@ -28,3 +28,11 @@ export function playerDriver(career: Career): string | null {
 function coverAll(career: Career, evs: PEvent[], rng: Rng, opts: { round?: number; offset?: number } = {}) {
   for (const e of evs) cover(career, e, rng, opts);
 }
+
+function rivalryNews(career: Career, bumps: (BumpResult | null)[], rng: Rng) {
+  for (const b of bumps) {
+    if (!b) continue;
+    const mode = b.created ? 'nova' : b.reignited ? 'reacende' : b.escalated ? 'escalada' : null;
+    if (mode) cover(career, { k: 'rivalidade', r: b.rivalry, mode }, rng);
+  }
+}
