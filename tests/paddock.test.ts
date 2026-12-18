@@ -60,3 +60,20 @@ const HUMOR = /acorde|recado|extintor|vento|brita|planilha|pizza|sofrimento|expr
   const body = slump.find((a) => /não pontua há/.test(a.body));
   assert(!body || /não pontua há (3|6) GPs/.test(body.body), '2. número de GPs sem pontos correto');
 }
+
+// ---------- 3, 16. entrevista após a corrida (Team Management) ----------
+{
+  const c = mk();
+  playRounds(c, 2);
+  const conf = openConference(c, 'pos-corrida', 'chefe', 'chefe')!;
+  assert(conf && conf.questions.length >= 2 && conf.role === 'chefe', '3. coletiva pós-corrida com perguntas para o chefe');
+  const meters = { ...paddock(c).meters };
+  const n0 = paddock(c).interviews.length;
+  const before = lastSeq(c);
+  conf.questions.forEach((q, i) => { const r = answerQuestion(c, i, 0); assert(r.ok, `3. resposta ${i} aceita`); });
+  assert(paddock(c).conference === null, '3. coletiva fecha quando todas são respondidas');
+  assert(paddock(c).interviews.length === n0 + 1 && !paddock(c).interviews[0].ai, '16. entrevista do chefe registrada no histórico');
+  assert(newsSince(c, before).some((a) => a.category === 'entrevistas'), '3. entrevista vira matéria');
+  const m = paddock(c).meters;
+  assert(Object.keys(m).some((k) => m[k as keyof typeof m] !== meters[k as keyof typeof meters]), '16. respostas mexem nos indicadores do jogador');
+}
