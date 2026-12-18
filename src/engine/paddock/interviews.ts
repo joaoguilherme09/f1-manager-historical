@@ -382,3 +382,22 @@ function finishConference(career: Career) {
 }
 
 const STRONG: AnswerTone[] = ['critica-piloto', 'provocar-rival', 'insatisfacao', 'prometer', 'ambicao', 'defender-piloto'];
+
+export function publishInterview(career: Career, rec: InterviewRecord) {
+  const main = rec.qa.find((x) => STRONG.includes(x.tone)) ?? rec.qa[0];
+  const who = rec.role === 'chefe' ? `Chefe da ${tshort(career, rec.teamId)}` : surname(rec.subject);
+  const quote = main.a.replace(/\.$/, '');
+  const hl: Partial<Record<AnswerTone, string>> = {
+    'critica-piloto': `${who} cobra publicamente: “${quote}”`, 'provocar-rival': `${who} manda recado: “${quote}”`, insatisfacao: `${who} perde a paciência: “${quote}”`,
+    prometer: `${who} promete: “${quote}”`, ambicao: `${who} não esconde a ambição: “${quote}”`, 'defender-piloto': `${who} sai em defesa do piloto: “${quote}”`,
+  };
+  const headline = hl[main.tone] ?? `${who}: “${quote}”`;
+  const body = rec.qa.map((x) => `${PORTALS[x.portal].name} — “${x.q}”\nResposta: “${x.a}”`).join('\n\n');
+  const drivers = [...(rec.role === 'piloto' ? [rec.subject] : []), ...rec.qa.map((x) => x.driver).filter((d): d is string => !!d)];
+  const teams = [rec.teamId, ...rec.qa.map((x) => x.rival).filter((t): t is string => !!t)];
+  publish(career, {
+    portal: rec.ai ? 'sai' : main.portal === 'umbral' ? 'sai' : main.portal, kind: 'noticia', category: 'entrevistas', headline,
+    sub: `${MOMENT_LABEL[rec.moment]}${rec.ai ? '' : ' · declaração exclusiva'}`, body, drivers, teams,
+    importance: STRONG.includes(main.tone) ? 3 : 2, event: `entrevista-${rec.id}`,
+  });
+}
