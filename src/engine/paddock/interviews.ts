@@ -143,3 +143,34 @@ const BOSS: Record<string, QGen> = {
     ],
   }),
 };
+
+const DRIVER: Record<string, QGen> = {
+  desempenho: (x) => x.last ? {
+    topic: 'desempenho', text: x.last.podium ? `Que corrida no ${x.last.gp}! O que fez a diferença?` : `Corrida difícil no ${x.last.gp}. O que faltou?`,
+    options: x.last.podium
+      ? [O('elogiar-equipe', 'O carro estava perfeito. Mérito da equipe.'), O('ambicao', 'Eu sabia que dava. Quero mais vitórias.'), O('humildade', 'Tive um pouco de sorte também, sendo honesto.')]
+      : [O('autocritica', 'Errei em alguns momentos. Preciso ser melhor.'), O('insatisfacao', 'O carro não deixa. Precisamos de mais.'), O('circunstancias', 'Não foi o nosso dia, tudo deu errado.'), O('confianca', 'Vamos reagir na próxima.')],
+  } : null,
+  companheiro: (x) => x.mate ? {
+    topic: 'companheiro', text: `Como está a relação com ${surname(x.mate)}?`,
+    options: [O('elogiar-rival', 'Ele é rápido e me ajuda a melhorar. Relação ótima.'), O('provocar-rival', 'Ele é meu primeiro adversário. Quero terminar à frente sempre.'), O('evasiva', 'Cada um faz o seu trabalho.')],
+    driver: x.mate,
+  } : null,
+  rivalidade: (x) => x.rivalDriver ? {
+    topic: 'rivalidade', text: `O clima com ${surname(x.rivalDriver)} segue quente. Algum recado?`,
+    options: [O('provocar-rival', 'Se ele quiser brigar, que brigue na pista.'), O('elogiar-rival', 'Respeito muito. Na pista é disputa, fora dela, tudo certo.'), O('evasiva', 'Não vou alimentar isso.')],
+    driver: x.rivalDriver,
+  } : null,
+  contrato: (x) => {
+    const st = x.career.drivers[x.drivers[0]];
+    void st;
+    return {
+      topic: 'contrato', text: 'Seu futuro está definido para a próxima temporada?',
+      options: [O('lealdade', 'Estou feliz aqui e quero continuar.'), O('ambicao', 'Quero um carro para brigar por títulos. Vou ouvir propostas.'), O('evasiva', 'Meu empresário cuida disso.'), O('insatisfacao', 'Esperava mais da equipe. Vamos ver.')],
+    };
+  },
+  expectativa: () => ({
+    topic: 'expectativa', text: 'O que esperar da próxima etapa?',
+    options: [O('confianca', 'Pista boa para o nosso carro. Estou confiante.'), O('ambicao', 'Vou para vencer.'), O('humildade', 'Pontuar já seria ótimo.')],
+  }),
+};
