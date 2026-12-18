@@ -276,3 +276,27 @@ export function paddockSeasonEnd(career: Career) {
   if (career.phase !== 'finished') openConference(career, 'fim-temporada', 'chefe', 'chefe');
   p.snap = buildSnap(career);
 }
+
+// ---------- Pré-temporada ----------
+export function paddockSeasonStart(career: Career, oldTeams: Record<string, TeamState>) {
+  const p = paddock(career);
+  const rng = prng(career);
+  const prev = p.snap;
+  seasonDecay(career);
+  seasonCoolRivalries(career);
+  const evs = seasonStartEvents(career, prev, oldTeams);
+  const ranks = carRanks(career);
+  const entrants = new Set((career.grid?.entrants ?? []).filter((e) => e.debut === career.year).map((e) => e.id));
+  // lançamentos: só a equipe do jogador, as três favoritas e as estreantes (para não lotar o feed)
+  const filtered = evs.filter((e) => e.k !== 'lancamento' || e.t === career.playerTeamId || (ranks[e.t] ?? 99) <= 3 || entrants.has(e.t));
+  coverAll(career, filtered.filter((e) => e.k === 'lancamento'), rng, { round: 0, offset: -25 });
+  coverAll(career, filtered.filter((e) => e.k === 'pretemporada'), rng, { round: 0, offset: -10 });
+  coverAll(career, filtered.filter((e) => e.k !== 'lancamento' && e.k !== 'pretemporada'), rng, { round: 0, offset: -30 });
+  settleRumors(career, 'inicio');
+  // rumores antigos sem desfecho são encerrados
+  for (const r of p.rumors) if ((r.status === 'ativo' || r.status === 'segredo') && r.deadline < career.year - 1) { r.status = 'abandonado'; r.outcome = 'sem desfecho'; r.resolvedYear = career.year; }
+  p.decisions = p.decisions.slice(0, 60);
+  saveRng(career, rng);
+  openConference(career, 'pretemporada', 'chefe', 'chefe');
+  p.snap = buildSnap(career);
+}
