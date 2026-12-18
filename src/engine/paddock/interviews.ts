@@ -40,3 +40,26 @@ interface Ctx {
   rivalDriver?: string;
   mate?: string;
 }
+
+function context(career: Career, role: PressRole, subject: string): Ctx {
+  const team = role === 'piloto' ? career.drivers[subject]?.teamId ?? career.playerTeamId : career.playerTeamId;
+  const st = standings(career);
+  const pos = st.constructors.findIndex((c) => c.t === team) + 1 || career.teamOrder.indexOf(team) + 1;
+  const objective = career.board.objective;
+  const lastRes = career.results[career.results.length - 1];
+  const mine = lastRes?.race.filter((r) => r.t === team) ?? [];
+  const last = lastRes ? {
+    best: mine.filter((r) => r.pos).sort((a, b) => a.pos! - b.pos!)[0]?.pos ?? null, points: mine.reduce((a, r) => a + r.pts, 0),
+    dnfs: mine.filter((r) => r.status === 'DNF').length, gp: lastRes.gp, win: mine.some((r) => r.pos === 1), podium: mine.some((r) => r.pos && r.pos <= 3),
+  } : undefined;
+  const drivers = teamDrivers(career, team);
+  const pts = (d: string) => st.drivers.find((x) => x.d === d)?.pts ?? 0;
+  const sorted = [...drivers].sort((a, b) => pts(b) - pts(a));
+  const idx = st.constructors.findIndex((c) => c.t === team);
+  const rival = st.constructors[idx > 0 ? idx - 1 : idx + 1]?.t;
+  const riv = activeRivalries(career).find((r) => (r.kind === 'pilotos' || r.kind === 'companheiros') && (r.a === subject || r.b === subject));
+  return {
+    career, team, pos, objective, doingWell: pos <= objective, last, drivers, strong: sorted[0], weak: sorted[sorted.length - 1],
+    rival, rivalDriver: riv ? (riv.a === subject ? riv.b : riv.a) : undefined, mate: role === 'piloto' ? drivers.find((d) => d !== subject) : undefined,
+  };
+}
