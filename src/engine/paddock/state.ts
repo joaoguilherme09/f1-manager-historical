@@ -98,3 +98,5 @@ export function articlesAbout(career: Career, opts: { driver?: string; team?: st
   return allArticles(career).filter((a) =>
     (!opts.driver || a.drivers.includes(opts.driver)) && (!opts.team || a.teams.includes(opts.team)) && (!opts.portal || a.portal === opts.portal));
 }
+
+export function journalist(rng: Rng, portal: PortalId) { return rng.pick(PORTALS[portal].journalists); }
