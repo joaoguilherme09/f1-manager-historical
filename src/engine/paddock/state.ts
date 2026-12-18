@@ -45,3 +45,9 @@ export function tshort(career: Career, id: string): string {
   n = n.replace(/^Mercedes[- ]AMG$/, 'Mercedes').replace(/^McLaren (Mercedes|Honda)$/, 'McLaren');
   return n || full;
 }
+
+/** Dia do ano (1–365) da etapa: temporada começa em março e tem GPs a cada ~2 semanas. */
+export function roundDay(round: number, total: number) {
+  const span = Math.min(14, Math.floor(250 / Math.max(1, total)));
+  return 70 + round * span;
+}
