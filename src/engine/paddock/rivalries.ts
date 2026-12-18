@@ -24,3 +24,34 @@ export function rivalriesOf(career: Career, id: string): Rivalry[] {
 }
 
 export interface BumpResult { rivalry: Rivalry; created: boolean; escalated: boolean; reignited: boolean }
+
+/**
+ * Soma tensão entre dois envolvidos. A rivalidade só passa a existir publicamente quando a
+ * intensidade acumulada chega a RIVALRY_ON (um toque isolado não basta).
+ */
+export function bumpRivalry(career: Career, kind: RivalryKind, a: string, b: string, amount: number, cause: string, text: string): BumpResult | null {
+  if (!a || !b || a === b) return null;
+  const p = paddock(career);
+  const id = pairKey(kind, a, b);
+  let r = p.rivalries.find((x) => x.id === id);
+  const wasActive = !!r?.active;
+  const wasOld = !!r && !r.active && r.events.length > 0 && r.intensity < RIVALRY_OFF && r.since < career.year;
+  if (!r) {
+    r = { id, kind, a, b, intensity: 0, since: career.year, cause, events: [], lastYear: career.year, lastRound: career.round, active: false };
+    p.rivalries.push(r);
+  }
+  const before = r.intensity;
+  r.intensity = round1(clamp(r.intensity + amount, 0, 100));
+  r.events.push({ year: career.year, round: Math.max(0, career.round - 1), text });
+  if (r.events.length > 25) r.events.splice(0, r.events.length - 25);
+  r.lastYear = career.year;
+  r.lastRound = career.round;
+  let created = false;
+  if (!r.active && r.intensity >= RIVALRY_ON) {
+    r.active = true;
+    created = !wasActive;
+    if (!r.events.slice(0, -1).some((e) => e.year < career.year)) r.cause = cause;
+  }
+  const escalated = wasActive && Math.floor(before / 25) < Math.floor(r.intensity / 25) && r.intensity >= 50;
+  return { rivalry: r, created: created && !wasOld, escalated, reignited: created && wasOld };
+}
