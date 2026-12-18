@@ -3,6 +3,7 @@ import { FIRST, FLAGS, LAST } from '../data/names';
 import { computeAttrs, overallScore } from './car';
 import { Rng, clamp, round1 } from './rng';
 import type { Career, DriverDef, DriverRatings, DriverState, StaffMember, StaffRole, TeamState } from './types';
+import { bossOfferFactor, driverImageBonus } from './paddock/reputation';
 
 // ---------- Pilotos ----------
 // Evolução do piloto criado: cresce até o potencial por volta dos 28 anos (mínimo de 3 temporadas)
