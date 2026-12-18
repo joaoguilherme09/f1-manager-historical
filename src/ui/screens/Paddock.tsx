@@ -1,0 +1,16 @@
+import { useEffect, useMemo, useState } from 'react';
+import { DRIVERS } from '../../data/drivers';
+import { CATEGORY_ICON, CATEGORY_LABEL, KIND_COLOR, KIND_LABEL, PORTALS, PORTAL_IDS, RUMOR_LEVEL_LABEL } from '../../data/portals';
+import { SUPPLIER_NAME } from '../../data/regulations';
+import { getTrack } from '../../data/tracks';
+import { openDecisions, paddock, paddockSync, playerDriver, voteDecision } from '../../engine/paddock';
+import { MOMENT_LABEL, TONE_LABEL, answerQuestion, skipConference } from '../../engine/paddock/interviews';
+import { rep, repLabel } from '../../engine/paddock/reputation';
+import { RIVALRY_KIND_LABEL, rivalryHeat } from '../../engine/paddock/rivalries';
+import { allArticles, tn } from '../../engine/paddock/state';
+import type { Article, ArticleKind, Career, EngineSupplier, PaddockCategory, PortalId, Rivalry, Rumor } from '../../engine/types';
+import { useGame, type Screen } from '../../store/game';
+import { useCareer } from '../App';
+import CarSvg from '../components/CarSvg';
+import TrackArt from '../components/TrackArt';
+import { Empty, Meter, Modal, PageTitle, Panel, Tabs, TeamDot } from '../components/ui';
