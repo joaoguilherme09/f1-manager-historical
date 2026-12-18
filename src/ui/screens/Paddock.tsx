@@ -37,3 +37,7 @@ export function PortalLogo({ id, size = 'md' }: { id: PortalId; size?: 'sm' | 'm
     </span>
   );
 }
+
+function KindBadge({ kind }: { kind: ArticleKind }) {
+  return <span className="chip text-[10px] uppercase tracking-wider" style={{ background: `${KIND_COLOR[kind]}22`, color: KIND_COLOR[kind] }}>{KIND_LABEL[kind]}</span>;
+}
