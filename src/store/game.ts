@@ -5,6 +5,7 @@ import type { Career } from '../engine/types';
 import { cloneCareer, renameCareer } from '../engine/saves';
 import { ensureEngineContracts } from '../engine/engines';
 import { ensureRegistry } from '../engine/grid';
+import { paddock } from '../engine/paddock';
 import { SLOTS, cloudSave, getCloudCode, saveLocal, storeCareer, usedSlots } from './persist';
 
 export type Screen =
