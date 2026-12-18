@@ -362,3 +362,21 @@ export function answerQuestion(career: Career, qIndex: number, optIndex: number)
   if (c.answers.every((a) => a !== null)) finishConference(career);
   return { ok: true, effects };
 }
+
+/** Fecha a coletiva: guarda no histórico e vira matéria (as respostas mais fortes viram manchete). */
+function finishConference(career: Career) {
+  const p = paddock(career);
+  const c = p.conference;
+  if (!c) return;
+  p.conference = null;
+  const fx = c.effects ?? [];
+  const qa = c.questions.map((q, i) => {
+    const a = c.answers[i];
+    return a === null ? null : { portal: q.portal, q: q.text, a: q.options[a].text, tone: q.options[a].tone, effects: fx[i] ?? [], driver: q.driver, rival: q.rival };
+  }).filter(Boolean) as InterviewRecord['qa'];
+  if (!qa.length) return;
+  const rec: InterviewRecord = { id: c.id, year: c.year, round: c.round, moment: c.moment, role: c.role, subject: c.subject, teamId: c.teamId, qa };
+  p.interviews.unshift(rec);
+  if (p.interviews.length > INTERVIEW_LIMIT) p.interviews.length = INTERVIEW_LIMIT;
+  publishInterview(career, rec);
+}
