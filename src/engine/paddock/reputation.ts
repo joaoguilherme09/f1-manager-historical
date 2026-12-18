@@ -5,3 +5,7 @@ import type { Career, EngineSupplier, PressMeters } from '../types';
 import { paddock } from './state';
 
 export type RepKey = 'chefe' | `d:${string}` | `t:${string}` | `e:${string}`;
+
+export function rep(career: Career, key: RepKey | string): number {
+  return paddock(career).reputation[key] ?? 50;
+}
