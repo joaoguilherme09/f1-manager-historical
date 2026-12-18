@@ -55,3 +55,12 @@ export function bumpRivalry(career: Career, kind: RivalryKind, a: string, b: str
   const escalated = wasActive && Math.floor(before / 25) < Math.floor(r.intensity / 25) && r.intensity >= 50;
   return { rivalry: r, created: created && !wasOld, escalated, reignited: created && wasOld };
 }
+
+/** Esfriamento a cada GP sem novos episódios. */
+export function coolRivalries(career: Career) {
+  for (const r of paddock(career).rivalries) {
+    if (r.lastYear === career.year && r.lastRound === career.round) continue;
+    r.intensity = round1(Math.max(0, r.intensity - 0.5));
+    if (r.active && r.intensity < RIVALRY_OFF) r.active = false;
+  }
+}
