@@ -503,6 +503,13 @@ export interface Rumor {
 }
 
 export type PressRole = 'chefe' | 'piloto';
+export type PressMoment =
+  | 'pre-corrida' | 'pos-corrida' | 'vitoria' | 'podio' | 'resultado-ruim' | 'crise' | 'contratacao'
+  | 'negociacao' | 'fim-temporada' | 'pretemporada';
+export type AnswerTone =
+  | 'confianca' | 'autocritica' | 'critica-piloto' | 'evasiva' | 'circunstancias' | 'defender-piloto' | 'provocar-rival'
+  | 'elogiar-rival' | 'prometer' | 'humildade' | 'ambicao' | 'insatisfacao' | 'elogiar-equipe' | 'lealdade';
+
 export interface StaffMember {
   id: string;
   name: string;
