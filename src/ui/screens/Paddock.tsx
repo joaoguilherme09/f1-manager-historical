@@ -26,3 +26,14 @@ const FONT: Record<string, string> = {
   serif: 'font-serif font-black', sans: 'font-sans font-extrabold', mono: 'font-mono font-bold', italic: 'font-sans font-black italic',
   round: 'font-sans font-black tracking-tight', block: 'font-sans font-black uppercase tracking-widest',
 };
+
+export function PortalLogo({ id, size = 'md' }: { id: PortalId; size?: 'sm' | 'md' | 'lg' }) {
+  const p = PORTALS[id];
+  const s = size === 'sm' ? 'h-6 text-[10px] px-1.5' : size === 'lg' ? 'h-12 text-lg px-3' : 'h-8 text-xs px-2';
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-md shrink-0 ${s}`} style={{ background: p.logo.bg, color: p.logo.fg, border: `1px solid ${p.logo.accent}55` }} title={`${p.name} — inspirado em ${p.inspiredBy}`}>
+      <span className={`${FONT[p.logo.font]} leading-none`} style={{ color: p.logo.accent }}>{p.logo.glyph}</span>
+      <span className={`${FONT[p.logo.font]} leading-none whitespace-nowrap`}>{p.name}</span>
+    </span>
+  );
+}
