@@ -581,6 +581,21 @@ export interface PressPromise {
 }
 
 export type RivalryKind = 'companheiros' | 'pilotos' | 'chefes' | 'equipes' | 'fabricantes';
+export interface Rivalry {
+  id: string;
+  kind: RivalryKind;
+  a: string;
+  b: string;
+  /** 0–100: abaixo de 15 a rivalidade esfria e deixa de ser ativa. */
+  intensity: number;
+  since: number;
+  cause: string;
+  events: { year: number; round: number; text: string }[];
+  lastYear: number;
+  lastRound: number;
+  active: boolean;
+}
+
 export interface StaffMember {
   id: string;
   name: string;
