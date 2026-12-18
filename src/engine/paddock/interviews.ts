@@ -68,3 +68,78 @@ function context(career: Career, role: PressRole, subject: string): Ctx {
 type QGen = (x: Ctx, rng: Rng, portal: PortalId) => Omit<PressQuestion, 'id' | 'portal' | 'journalist'> | null;
 
 const O = (tone: AnswerTone, text: string): PressOption => ({ tone, text });
+
+const BOSS: Record<string, QGen> = {
+  desempenho: (x) => x.last && !x.last.podium && (x.last.points === 0 || !x.doingWell) ? {
+    topic: 'desempenho', text: `Sua equipe teve um resultado abaixo das expectativas no ${x.last.gp}. Existe preocupação com o desempenho do carro?`,
+    options: [
+      O('confianca', 'Confio totalmente no desenvolvimento. Os resultados vão aparecer.'),
+      O('autocritica', 'Reconheço os problemas. Não fizemos um bom trabalho e vamos melhorar.'),
+      ...(x.weak ? [O('critica-piloto', `O carro tinha mais. Espero mais de ${surname(x.weak)}.`)] : []),
+      O('evasiva', 'Prefiro analisar os dados antes de falar qualquer coisa.'),
+      O('circunstancias', 'Foi consequência das circunstâncias da corrida, nada estrutural.'),
+    ], driver: x.weak,
+  } : null,
+  vitoria: (x) => x.last?.win ? {
+    topic: 'desempenho', text: `Vitória no ${x.last.gp}! Essa equipe pode brigar pelo título?`,
+    options: [
+      O('ambicao', 'Viemos para ganhar. O título é o objetivo, sim.'), O('humildade', 'Um passo de cada vez. Hoje é dia de comemorar, amanhã de trabalhar.'),
+      O('elogiar-equipe', 'Essa vitória é da fábrica inteira. Cada pessoa aqui merece.'),
+      ...(x.rival ? [O('provocar-rival', `Acho que a ${tshort(x.career, x.rival)} está começando a se preocupar.`)] : []),
+    ],
+    rival: x.rival,
+  } : null,
+  pilotos: (x) => x.weak && x.strong && x.weak !== x.strong ? {
+    topic: 'pilotos', text: `${surname(x.weak)} está atrás de ${surname(x.strong)} no campeonato. A posição dele na equipe está garantida?`,
+    options: [
+      O('defender-piloto', `${surname(x.weak)} tem todo o nosso apoio. Ele vai dar a volta por cima.`),
+      O('critica-piloto', `Ele sabe que precisa render mais. Ninguém tem lugar garantido.`),
+      O('evasiva', 'Não vou discutir contratos pela imprensa.'),
+      O('elogiar-equipe', 'Os dois têm o carro que a equipe consegue entregar. A responsabilidade é coletiva.'),
+    ], driver: x.weak,
+  } : null,
+  expectativa: (x) => ({
+    topic: 'expectativa', text: 'Qual a expectativa para a próxima corrida?',
+    options: [
+      O('prometer', 'Prometo melhora já nas próximas etapas. Vamos pontuar.'), O('confianca', 'O carro se adapta bem à pista. Estamos otimistas.'),
+      O('humildade', 'Vamos trabalhar e ver onde estamos. Sem promessas.'), O('ambicao', 'Queremos o pódio. Nada menos.'),
+    ],
+  }),
+  rivalidade: (x) => x.rival ? {
+    topic: 'rivalidade', text: `A ${tn(x.career, x.rival)} está colada na tabela. Como você vê a briga?`,
+    options: [
+      O('provocar-rival', `Eles têm orçamento, mas não têm o nosso jeito de trabalhar.`), O('elogiar-rival', 'Equipe muito competente. Respeito total.'),
+      O('confianca', 'Olhamos para nós mesmos. Se fizermos nosso trabalho, ficamos à frente.'), O('evasiva', 'Não comento os outros.'),
+    ], rival: x.rival,
+  } : null,
+  mecanica: (x) => x.last && x.last.dnfs > 0 ? {
+    topic: 'mecanica', text: `Mais um abandono no ${x.last.gp}. A confiabilidade virou um problema?`,
+    options: [
+      O('autocritica', 'Virou, e é responsabilidade nossa. Já estamos trabalhando nisso.'),
+      O('insatisfacao', `Precisamos de respostas do fornecedor. Não dá para seguir assim.`),
+      O('lealdade', 'Confiamos nos nossos parceiros. Foi um caso isolado.'),
+      O('circunstancias', 'Faz parte do esporte. Às vezes a peça quebra.'),
+    ],
+  } : null,
+  financas: (x) => x.career.teams[x.team].balance < 0 ? {
+    topic: 'financas', text: 'As contas da equipe estão no vermelho. Há risco para o projeto?',
+    options: [
+      O('confianca', 'Os proprietários estão comprometidos. Não há risco algum.'), O('autocritica', 'É um momento difícil e estamos cortando custos.'),
+      O('prometer', 'Vamos fechar novos patrocínios antes do fim da temporada.'), O('evasiva', 'Assuntos financeiros ficam dentro da fábrica.'),
+    ],
+  } : null,
+  desenvolvimento: () => ({
+    topic: 'desenvolvimento', text: 'Quando chegam as próximas atualizações?',
+    options: [
+      O('prometer', 'Temos um pacote importante a caminho. Vocês vão ver a diferença.'), O('humildade', 'Desenvolvimento é contínuo. Nada milagroso.'),
+      O('elogiar-equipe', 'A fábrica está trabalhando dia e noite. Confio neles.'), O('evasiva', 'Segredo industrial.'),
+    ],
+  }),
+  objetivo: (x) => ({
+    topic: 'objetivo', text: `A diretoria quer o ${x.objective}º lugar nos construtores. É possível?`,
+    options: [
+      O('prometer', `Vamos entregar o ${x.objective}º lugar, pode anotar.`), O('confianca', 'É um objetivo realista para este carro.'),
+      O('autocritica', 'Hoje estamos devendo, mas ainda há tempo.'), O('ambicao', 'Queremos até mais do que isso.'),
+    ],
+  }),
+};
