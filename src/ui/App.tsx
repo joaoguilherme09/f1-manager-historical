@@ -42,7 +42,8 @@ const NAV: { id: Screen; label: string; icon: string }[] = [
   { id: 'standings', label: 'Campeonatos', icon: '🏆' },
   { id: 'grid', label: 'Grid & equipes', icon: '🏢' },
   { id: 'history', label: 'Histórico', icon: '📜' },
-  { id: 'news', label: 'Notícias', icon: '📰' },
+  { id: 'paddock', label: 'Paddock & imprensa', icon: '🎙️' },
+  { id: 'news', label: 'Avisos da equipe', icon: '📰' },
   { id: 'settings', label: 'Salvar & ajustes', icon: '⚙️' },
 ];
 const BOTTOM: Screen[] = ['hq', 'weekend', 'car', 'standings'];
