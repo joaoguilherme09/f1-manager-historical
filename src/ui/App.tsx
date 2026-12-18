@@ -20,6 +20,7 @@ import SeasonEnd from './screens/SeasonEnd';
 import Lineups from './screens/Lineups';
 import Engines from './screens/Engines';
 import GridScreen from './screens/Grid';
+import Paddock from './screens/Paddock';
 
 export function useCareer() {
   useGame((s) => s.rev);
