@@ -83,3 +83,127 @@ export function resolveRumor(career: Career, r: Rumor, status: Exclude<RumorStat
 function raise(career: Career, r: Rumor, to: RumorLevel) {
   if (to > r.level && to <= 5) r.level = to;
 }
+
+// ---------- Geração (a cada GP) ----------
+export function rumorTick(career: Career, rng: Rng) {
+  const Y = career.year;
+  const n = career.calendar.length;
+  const done = career.round; // etapas disputadas
+  const frac = done / Math.max(1, n);
+  const p = paddock(career);
+  let fresh = 0;
+  const can = () => fresh < 2;
+  const go = (x: NewRumor) => { if (can() && startRumor(career, x, rng)) fresh++; };
+
+  // A. negociações registradas no mercado da IA (proposta, contraproposta, recusa)
+  for (const m of (career.marketFeed ?? []).slice(0, 8)) {
+    if (m.year !== Y || m.round < done - 2 || !['proposta', 'contraproposta', 'recusada'].includes(m.outcome)) continue;
+    const st = career.drivers[m.driverId];
+    if (!st || st.nextTeamId === m.teamId || st.teamId === m.teamId || rumorByKey(career, `pb:${m.driverId}:${m.teamId}:${Y}`)) continue;
+    go({
+      topic: 'transferencia', level: m.outcome === 'recusada' ? 3 : 4, key: `tr:${m.driverId}:${m.teamId}:${Y}`, deadline: Y,
+      headline: `${surname(m.driverId)} na mira da ${tshort(career, m.teamId)}?`,
+      text: `a ${tshort(career, m.teamId)} conversa com ${dn(m.driverId)} sobre ${Y + 1}.`, drivers: [m.driverId], teams: [m.teamId, ...(contractTeam(st) ? [contractTeam(st)!] : [])],
+    });
+  }
+  // B. piloto forte em fim de contrato numa equipe fraca
+  if (frac >= 0.3 && Y < LAST_YEAR) {
+    const order = career.teamOrder;
+    for (const st of Object.values(career.drivers)) {
+      if (!st.teamId || st.contractEnd > Y || st.nextTeamId) continue;
+      const pos = order.indexOf(st.teamId) + 1;
+      if (pos < order.length / 2 || ratingsOf(career, st.id).overall < 84) continue;
+      if (rng.chance(0.25)) go({
+        topic: 'transferencia', level: 1, key: `out:${st.id}:${Y}`, deadline: Y, drivers: [st.id], teams: [st.teamId],
+        headline: `${surname(st.id)} pode deixar a ${tshort(career, st.teamId)} ao fim do ano`,
+        text: `${dn(st.id)} estaria cansado de brigar no meio do pelotão e avalia o futuro após ${Y}, quando termina o contrato com a ${tshort(career, st.teamId)}.`,
+      });
+    }
+  }
+  // C. veteranos e a aposentadoria
+  if (frac >= 0.5) {
+    for (const st of Object.values(career.drivers)) {
+      if (!st.teamId || st.contractEnd > Y) continue;
+      const age = driverAge(st.id, Y);
+      const ends = !isEligible(DRIVERS[st.id], Y + 1);
+      if (age < 35 && !ends) continue;
+      if (ends || rng.chance(0.3)) go({
+        topic: 'aposentadoria', level: ends ? 3 : 1, key: `ret:${st.id}:${Y}`, deadline: Y, drivers: [st.id], teams: [st.teamId],
+        headline: `${surname(st.id)} pensa em pendurar o capacete`,
+        text: `${dn(st.id)}, aos ${age} anos, avalia encerrar a carreira ao fim de ${Y}.`,
+      });
+    }
+  }
+  // D. equipes sem motor garantido para o ano seguinte
+  if (frac >= 0.25 && Y < LAST_YEAR) {
+    const open = career.teamOrder.filter((t) => career.teams[t] && !contractFor(career, t, Y + 1) && !career.teams[t].works);
+    if (open.length && rng.chance(0.35)) {
+      const t = rng.pick(open);
+      go({
+        topic: 'motor', level: 2, key: `eng:${t}:${Y}`, deadline: Y, drivers: [], teams: [t],
+        headline: `${tshort(career, t)} estuda trocar de motor`,
+        text: `a ${tshort(career, t)} ainda não garantiu fornecedor para ${Y + 1} e conversa com outras fabricantes além da ${SUPPLIER_NAME[career.teams[t].engine]}.`,
+      });
+    }
+  }
+  // E. candidaturas de novas equipes
+  for (const b of career.grid?.bids ?? []) {
+    if (b.stage === 'interesse' && b.year === Y) go({
+      topic: b.kind === 'fabricante' || b.kind === 'motores' ? 'fabricante' : b.kind === 'investidores' ? 'investidores' : 'nova-equipe', level: 2,
+      key: `bid:${b.id}`, deadline: b.debutYear, drivers: [], teams: b.targetTeamId ? [b.targetTeamId] : [],
+      headline: `${b.company} sonda vaga na Fórmula 1`, text: `${b.company} conversa com a organização sobre uma equipe própria${b.targetTeamId ? ` ou a compra da ${tshort(career, b.targetTeamId)}` : ''}.`,
+    });
+  }
+  // F. equipes com as contas no vermelho
+  for (const t of Object.values(career.teams)) {
+    if (t.balance < -10 && !career.grid?.forSale[t.id] && rng.chance(0.3)) go({
+      topic: 'financas', level: 2, key: `sale:${t.id}:${Y}`, deadline: Y, drivers: [], teams: [t.id],
+      headline: `${t.short} pode ser colocada à venda`, text: `os sócios da ${t.name} estariam abertos a ouvir propostas de investidores.`,
+    });
+  }
+  // G. o cargo do chefe (jogador)
+  if (frac >= 0.4 && career.board.satisfaction < 35 && career.difficulty !== 'facil') go({
+    topic: 'demissao', level: career.board.satisfaction < 25 ? 3 : 2, key: `boss:${Y}`, deadline: Y, drivers: [], teams: [career.playerTeamId],
+    headline: `Chefe da ${tshort(career, career.playerTeamId)} pode deixar a escuderia após mais uma temporada de sofrimento`,
+    text: `a diretoria da ${tshort(career, career.playerTeamId)} estaria insatisfeita e já discute o comando da equipe para ${Y + 1}.`,
+  });
+  // H. pilotos insatisfeitos (moral muito baixa)
+  for (const st of Object.values(career.drivers)) {
+    if (!st.teamId || st.morale > 30 || done < 3) continue;
+    if (rng.chance(0.2)) go({
+      topic: 'insatisfacao', level: 2, key: `mood:${st.id}:${Y}`, deadline: Y, drivers: [st.id], teams: [st.teamId],
+      headline: `${surname(st.id)} diz estar feliz com o carro, mas a expressão facial entrega o contrário`,
+      text: `${dn(st.id)} estaria insatisfeito com o momento na ${tshort(career, st.teamId)}.`,
+    });
+  }
+  // I. disputa interna entre companheiros
+  for (const r of activeRivalries(career)) {
+    if (r.kind !== 'companheiros' || r.intensity < 50) continue;
+    const t = career.drivers[r.a]?.teamId ?? '';
+    go({
+      topic: 'disputa', level: 3, key: `feud:${r.id}:${Y}`, deadline: Y, drivers: [r.a, r.b], teams: t ? [t] : [],
+      headline: `Clima pesado na garagem: ${surname(r.a)} e ${surname(r.b)} mal se falam`, text: `a relação entre ${dn(r.a)} e ${dn(r.b)} se deteriorou e a equipe tenta contornar.`,
+    });
+  }
+  // L. discussão do regulamento da temporada seguinte (registro histórico)
+  const nextRegs = getRegs(Y + 1);
+  if (nextRegs?.notes.length && done === Math.ceil(n * 0.4)) go({
+    topic: 'regulamento', level: 3, key: `reg:${Y}`, deadline: Y, drivers: [], teams: [],
+    headline: `Equipes discutem as regras de ${Y + 1}`, text: `a pauta da próxima reunião inclui: ${nextRegs.notes[0].toLowerCase()}.`,
+  });
+  // K. propostas rivais pelos pilotos do jogador: confidenciais até vazarem
+  for (const b of career.rivalBids ?? []) {
+    const key = `pb:${b.driverId}:${b.teamId}:${b.year}`;
+    const existing = rumorByKey(career, key);
+    if (rumorByKey(career, `tr:${b.driverId}:${b.teamId}:${b.year}`)) continue; // o mercado já falou nisso
+    if (!existing) startRumor(career, {
+      topic: 'transferencia', level: 4, key, deadline: Y, drivers: [b.driverId], teams: [b.teamId, career.playerTeamId], secret: true,
+      headline: `${tshort(career, b.teamId)} faz proposta a ${surname(b.driverId)}`, text: `a ${tshort(career, b.teamId)} ofereceu contrato a ${dn(b.driverId)} para ${Y + 1}.`,
+    }, rng);
+    else if (existing.status === 'segredo' && rng.chance(0.3)) {
+      existing.status = 'ativo';
+      publishRumor(career, existing, `Vazou: ${tshort(career, b.teamId)} quer ${surname(b.driverId)}`);
+    }
+  }
+  void p;
+}
