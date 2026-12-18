@@ -90,6 +90,7 @@ export function supplierRelation(career: Career, teamId: string, s: EngineSuppli
   for (const k of engineContracts(career)) {
     if (k.teamId === teamId && k.supplier === s && k.rescindedAfter !== undefined && k.origin !== 'historico') r -= 25;
   }
+  r += supplierRelationBonus(career, teamId, s); // declarações na imprensa
   return clamp(r, 0, 100);
 }
 
