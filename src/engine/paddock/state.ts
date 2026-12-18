@@ -84,3 +84,12 @@ export function publish(career: Career, a: PublishInput): Article {
   }
   return art;
 }
+
+/** Todas as publicações conhecidas (feed + arquivo), sem repetição, mais novas primeiro. */
+export function allArticles(career: Career): Article[] {
+  const p = paddock(career);
+  const seen = new Set<string>();
+  const out: Article[] = [];
+  for (const a of [...p.articles, ...p.archive]) if (!seen.has(a.id)) { seen.add(a.id); out.push(a); }
+  return out.sort((x, y) => (x.date < y.date ? 1 : x.date > y.date ? -1 : 0));
+}
