@@ -42,3 +42,11 @@ export function adjustRelation(career: Career, key: string, delta: number): numb
   p.relations[key] = next;
   return round1(next - cur);
 }
+
+export function moraleDelta(career: Career, driverId: string, delta: number): number {
+  const st = career.drivers[driverId];
+  if (!st) return 0;
+  const cur = st.morale;
+  st.morale = clamp(Math.round(cur + clamp(delta, -8, 8)), 20, 95);
+  return st.morale - cur;
+}
