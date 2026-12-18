@@ -50,3 +50,13 @@ const HUMOR = /acorde|recado|extintor|vento|brita|planilha|pizza|sofrimento|expr
   assert(!official || PORTALS[official.portal].credibility >= 90, '13. comunicado oficial só em portal oficial');
   assert(same.every((a) => !/undefined|NaN/.test(a.headline + a.body)), '13. sem textos quebrados');
 }
+
+// ---------- 2. sequência de resultados ruins ----------
+{
+  const c = mk(2012, 'hrt');
+  playRounds(c, 6);
+  const slump = allArticles(c).filter((a) => a.teams.includes('hrt') && /sem pontos|recado|Ritmo, sorte/i.test(a.headline));
+  assert(slump.length >= 1, `2. sequência sem pontos da HRT vira notícia (${slump.length})`);
+  const body = slump.find((a) => /não pontua há/.test(a.body));
+  assert(!body || /não pontua há (3|6) GPs/.test(body.body), '2. número de GPs sem pontos correto');
+}
