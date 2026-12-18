@@ -22,3 +22,5 @@ export function activeRivalries(career: Career): Rivalry[] {
 export function rivalriesOf(career: Career, id: string): Rivalry[] {
   return paddock(career).rivalries.filter((r) => r.a === id || r.b === id).sort((x, y) => y.intensity - x.intensity);
 }
+
+export interface BumpResult { rivalry: Rivalry; created: boolean; escalated: boolean; reignited: boolean }
