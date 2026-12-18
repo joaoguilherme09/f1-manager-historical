@@ -20,3 +20,9 @@ type Tab = 'inicio' | 'portais' | 'feed' | 'rumores' | 'entrevistas' | 'rivalida
 let pendingTab: Tab | null = null;
 /** Abre o paddock direto numa aba (usado pelo aviso de coletiva na sede). */
 export function openPaddock(setScreen: (s: Screen) => void, tab: Tab) { pendingTab = tab; setScreen('paddock'); }
+
+// ---------- Identidade visual ----------
+const FONT: Record<string, string> = {
+  serif: 'font-serif font-black', sans: 'font-sans font-extrabold', mono: 'font-mono font-bold', italic: 'font-sans font-black italic',
+  round: 'font-sans font-black tracking-tight', block: 'font-sans font-black uppercase tracking-widest',
+};
