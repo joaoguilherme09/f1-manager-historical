@@ -442,6 +442,11 @@ export interface GridState {
   recorded: number[];
 }
 
+// ---------- Paddock e imprensa ----------
+/** Portais fictícios (inspirados nos veículos reais, com nome e identidade próprios). */
+export type PortalId = 'ge' | 'espneu' | 'sai' | 'fofo' | 'bob' | 'susto' | 'treta' | 'umbral' | 'fofoqueiro';
+/** Classificação da publicação: um rumor nunca é apresentado como fato. */
+export type ArticleKind = 'comunicado' | 'noticia' | 'reportagem' | 'analise' | 'rumor' | 'opiniao' | 'exclusiva';
 export interface StaffMember {
   id: string;
   name: string;
