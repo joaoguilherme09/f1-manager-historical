@@ -16,3 +16,5 @@ import TrackArt from '../components/TrackArt';
 import { Empty, Meter, Modal, PageTitle, Panel, Tabs, TeamDot } from '../components/ui';
 
 type Tab = 'inicio' | 'portais' | 'feed' | 'rumores' | 'entrevistas' | 'rivalidades' | 'politica';
+
+let pendingTab: Tab | null = null;
