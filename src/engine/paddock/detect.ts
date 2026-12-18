@@ -213,3 +213,10 @@ export function seasonStartEvents(career: Career, prevSnap: PaddockSnapshot | nu
   if (order.length >= 3) out.push({ k: 'pretemporada', fav: order[0], second: order[1], last: order[order.length - 1], player: career.playerTeamId, playerRank: ranks[career.playerTeamId] ?? 0, teams: order.length });
   return out;
 }
+
+/** Comunicado histórico do regulamento da temporada seguinte (registro da época, não altera nada). */
+export function regulationEvent(career: Career): PEvent | null {
+  const next = getRegs(career.year + 1);
+  if (!next || !next.notes.length) return null;
+  return { k: 'regulamento', year: career.year, notes: next.notes, forYear: career.year + 1 };
+}
