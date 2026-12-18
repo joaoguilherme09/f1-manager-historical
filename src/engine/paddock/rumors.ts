@@ -207,3 +207,97 @@ export function rumorTick(career: Career, rng: Rng) {
   }
   void p;
 }
+
+// ---------- Evolução e resolução ----------
+/** Atualiza rumores ativos a partir dos fatos (a cada GP e nas transições). */
+export function settleRumors(career: Career, phase: 'gp' | 'fim' | 'inicio') {
+  const Y = career.year;
+  const n = career.calendar.length;
+  for (const r of paddock(career).rumors) {
+    if (r.status !== 'ativo' && r.status !== 'segredo') continue;
+    const [kind, a, b] = r.key.split(':');
+    const st = a ? career.drivers[a] : undefined;
+    switch (kind) {
+      case 'bid': settleBid(career, r, a); break;
+      case 'tr': case 'pb': {
+        if (!st) break;
+        if (st.nextTeamId === b || (phase !== 'inicio' && st.teamId === b)) { resolveRumor(career, r, 'confirmado', `${dn(a)} acertou com a ${tshort(career, b)}`); break; }
+        if (st.nextTeamId && st.nextTeamId !== b) { resolveRumor(career, r, 'desmentido', `${dn(a)} fechou com a ${tshort(career, st.nextTeamId)}`); break; }
+        if (phase === 'inicio' && r.deadline < Y) {
+          if (st.teamId === b) resolveRumor(career, r, 'confirmado', `${dn(a)} é piloto da ${tshort(career, b)} em ${Y}`);
+          else resolveRumor(career, r, 'desmentido', `${dn(a)} não foi para a ${tshort(career, b)}`);
+          break;
+        }
+        if (kind === 'pb' && !(career.rivalBids ?? []).some((x) => x.driverId === a && x.teamId === b) && phase === 'gp') {
+          resolveRumor(career, r, 'desmentido', `${dn(a)} renovou e fica na equipe`);
+          break;
+        }
+        if (phase === 'gp' && r.level < 5 && career.round >= n * 0.6) raise(career, r, (r.level + 1) as RumorLevel);
+        break;
+      }
+      case 'out': {
+        if (!st) break;
+        const team = r.teams[0];
+        if (st.nextTeamId && st.nextTeamId !== team) resolveRumor(career, r, 'confirmado', `${dn(a)} deixa a ${tshort(career, team)} rumo à ${tshort(career, st.nextTeamId)}`);
+        else if (contractTeam(st) === team && st.contractEnd > Number(b)) resolveRumor(career, r, 'desmentido', `${dn(a)} renovou com a ${tshort(career, team)}`);
+        else if (phase === 'inicio' && r.deadline < Y) {
+          if (st.teamId !== team) resolveRumor(career, r, 'confirmado', `${dn(a)} não está mais na ${tshort(career, team)}`);
+          else resolveRumor(career, r, 'desmentido', `${dn(a)} segue na ${tshort(career, team)}`);
+        }
+        break;
+      }
+      case 'ret': {
+        if (!st || phase !== 'inicio' || r.deadline >= Y) break;
+        if (!st.teamId && !st.reserveOf) resolveRumor(career, r, 'confirmado', `${dn(a)} se aposentou`);
+        else resolveRumor(career, r, 'desmentido', `${dn(a)} segue no grid em ${Y}`);
+        break;
+      }
+      case 'eng': {
+        const t = a;
+        const k = engineContracts(career).find((x) => x.teamId === t && x.signedYear === Number(b) && x.origin !== 'historico');
+        if (k) {
+          const cur = career.teams[t]?.engine;
+          if (k.supplier !== cur) resolveRumor(career, r, 'confirmado', `${tshort(career, t)} terá motores ${SUPPLIER_NAME[k.supplier]}`);
+          else resolveRumor(career, r, 'desmentido', `${tshort(career, t)} renovou com a ${SUPPLIER_NAME[k.supplier]}`);
+        } else if (phase === 'inicio' && r.deadline < Y) resolveRumor(career, r, 'abandonado', `${tshort(career, t)} seguiu com o fornecedor definido`);
+        break;
+      }
+      case 'sale': {
+        if (career.grid?.forSale[a]) resolveRumor(career, r, 'confirmado', `${tshort(career, a)} foi colocada à venda`);
+        else if (phase === 'inicio' && r.deadline < Y) resolveRumor(career, r, 'desmentido', `${tshort(career, a)} não foi vendida`);
+        break;
+      }
+      case 'boss': {
+        if (phase === 'fim') {
+          if (career.phase === 'jobMarket' && career.pendingMessage?.includes('substituí')) resolveRumor(career, r, 'confirmado', `a diretoria trocou o comando da ${tshort(career, r.teams[0])}`);
+          else resolveRumor(career, r, 'desmentido', `o chefe da ${tshort(career, r.teams[0])} segue no cargo`);
+        }
+        break;
+      }
+      case 'mood': {
+        if (!st) break;
+        const team = r.teams[0];
+        if (st.morale >= 55) resolveRumor(career, r, 'desmentido', `${dn(a)} recuperou a confiança na ${tshort(career, team)}`);
+        else if ((st.nextTeamId && st.nextTeamId !== team) || (st.teamId && st.teamId !== team)) resolveRumor(career, r, 'confirmado', `${dn(a)} vai deixar a ${tshort(career, team)}`);
+        else if (phase === 'inicio') resolveRumor(career, r, 'abandonado', `a insatisfação de ${dn(a)} esfriou com a virada da temporada`);
+        break;
+      }
+      case 'feud': {
+        const riv = paddock(career).rivalries.find((x) => x.id === r.key.slice(5, r.key.lastIndexOf(':')));
+        if (!riv || !riv.active) resolveRumor(career, r, 'abandonado', `${dn(r.drivers[0])} e ${dn(r.drivers[1])} baixaram a temperatura`);
+        else if (riv.intensity >= 75) resolveRumor(career, r, 'confirmado', `a equipe admite o clima tenso entre ${dn(riv.a)} e ${dn(riv.b)}`);
+        else if (phase === 'inicio') resolveRumor(career, r, 'abandonado', `nova temporada, paz entre ${dn(r.drivers[0])} e ${dn(r.drivers[1])} (por enquanto)`);
+        break;
+      }
+      case 'tech': {
+        if (phase === 'inicio' || career.round - r.round > 4) resolveRumor(career, r, 'abandonado', `nenhuma equipe protestou e o pacote da ${tshort(career, a)} segue legal`);
+        break;
+      }
+      case 'reg': {
+        if (phase === 'fim' || career.round >= Math.ceil(n * 0.6)) resolveRumor(career, r, 'confirmado', `o regulamento de ${Number(a) + 1} foi aprovado`);
+        break;
+      }
+      default: break;
+    }
+  }
+}
