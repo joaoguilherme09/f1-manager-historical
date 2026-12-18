@@ -243,3 +243,105 @@ export function skipConference(career: Career) {
   }
   finishConference(career);
 }
+
+// ---------- Consequências ----------
+function effectsOf(career: Career, conf: PressConference, q: PressQuestion, tone: AnswerTone): string[] {
+  const fx: string[] = [];
+  const add = (label: string, v: number) => { if (Math.abs(v) >= 0.1) fx.push(`${label} ${v > 0 ? '+' : '−'}${Math.abs(v).toFixed(1).replace(/\.0$/, '')}`); };
+  const x = context(career, conf.role, conf.subject);
+  const bad = !x.doingWell || (x.last ? x.last.points === 0 : false);
+  if (conf.role === 'chefe') {
+    const d = q.driver;
+    switch (tone) {
+      case 'confianca':
+        add('Confiança dos funcionários', adjustMeter(career, 'staff', 2)); add('Proprietários', adjustMeter(career, 'owners', 1.5));
+        if (bad) add('Pressão da imprensa', adjustMeter(career, 'pressure', 1)); else add('Reputação do chefe', adjustRep(career, 'chefe', 1));
+        add('Patrocinadores', adjustMeter(career, 'sponsors', 1)); break;
+      case 'autocritica':
+        add('Reputação do chefe', adjustRep(career, 'chefe', 1.5)); add('Pressão da imprensa', adjustMeter(career, 'pressure', -2));
+        add('Proprietários', adjustMeter(career, 'owners', -1)); add('Confiança dos funcionários', adjustMeter(career, 'staff', 1)); break;
+      case 'critica-piloto':
+        if (d) add(`Moral de ${surname(d)}`, moraleDelta(career, d, -6));
+        add('Reputação do chefe', adjustRep(career, 'chefe', -1)); add('Confiança dos funcionários', adjustMeter(career, 'staff', -1));
+        add('Pressão da imprensa', adjustMeter(career, 'pressure', -1));
+        if (d) { const mate = x.drivers.find((m) => m !== d); if (mate) add(`Moral de ${surname(mate)}`, moraleDelta(career, mate, 1)); }
+        break;
+      case 'defender-piloto':
+        if (d) add(`Moral de ${surname(d)}`, moraleDelta(career, d, 5));
+        add('Confiança dos funcionários', adjustMeter(career, 'staff', 1)); if (bad) add('Pressão da imprensa', adjustMeter(career, 'pressure', 1)); break;
+      case 'evasiva':
+        add('Pressão da imprensa', adjustMeter(career, 'pressure', 2)); add('Reputação do chefe', adjustRep(career, 'chefe', -0.5)); break;
+      case 'circunstancias':
+        add('Pressão da imprensa', adjustMeter(career, 'pressure', bad ? 1.5 : 0.5)); add('Expectativa da torcida', adjustMeter(career, 'fans', -1)); break;
+      case 'provocar-rival':
+        if (q.rival) {
+          add(`Relação com a ${tshort(career, q.rival)}`, adjustRelation(career, `t:${q.rival}`, -6));
+          const b = bumpRivalry(career, 'equipes', conf.teamId, q.rival, 12, 'Declarações provocativas na imprensa', `Chefe da ${tshort(career, conf.teamId)} provoca a ${tshort(career, q.rival)} em entrevista.`);
+          if (b?.created) fx.push(`Nova rivalidade com a ${tshort(career, q.rival)}`);
+        }
+        add('Expectativa da torcida', adjustMeter(career, 'fans', 2)); add('Pressão da imprensa', adjustMeter(career, 'pressure', 2)); break;
+      case 'elogiar-rival':
+        if (q.rival) add(`Relação com a ${tshort(career, q.rival)}`, adjustRelation(career, `t:${q.rival}`, 4));
+        add('Reputação do chefe', adjustRep(career, 'chefe', 1)); add('Expectativa da torcida', adjustMeter(career, 'fans', -1)); break;
+      case 'prometer': {
+        const st = standings(career);
+        const pos = st.constructors.findIndex((c) => c.t === conf.teamId) + 1;
+        const pts = st.constructors.find((c) => c.t === conf.teamId)?.pts ?? 0;
+        const p = paddock(career);
+        const kind = q.topic === 'objetivo' ? 'melhorar' : 'pontos';
+        if (!p.promises.some((pr) => !pr.settled && pr.kind === kind)) {
+          p.promises.push({ id: `pr${p.seq}`, year: career.year, round: career.round, teamId: conf.teamId, kind, baseline: kind === 'melhorar' ? Math.max(pos, x.objective + 1) : pts, dueRound: Math.min(career.calendar.length, career.round + 3) });
+          fx.push('Promessa registrada (cobrada em 3 GPs)');
+        }
+        add('Proprietários', adjustMeter(career, 'owners', 2)); add('Patrocinadores', adjustMeter(career, 'sponsors', 1));
+        add('Expectativa da torcida', adjustMeter(career, 'fans', 3)); add('Pressão da imprensa', adjustMeter(career, 'pressure', 1)); break;
+      }
+      case 'humildade':
+        add('Pressão da imprensa', adjustMeter(career, 'pressure', -1)); add('Expectativa da torcida', adjustMeter(career, 'fans', -1)); add('Reputação do chefe', adjustRep(career, 'chefe', 0.5)); break;
+      case 'ambicao':
+        add('Expectativa da torcida', adjustMeter(career, 'fans', 3)); add('Patrocinadores', adjustMeter(career, 'sponsors', 2)); add('Pressão da imprensa', adjustMeter(career, 'pressure', 3)); break;
+      case 'elogiar-equipe':
+        add('Confiança dos funcionários', adjustMeter(career, 'staff', 3)); add('Reputação do chefe', adjustRep(career, 'chefe', 0.5)); break;
+      case 'lealdade': {
+        const s = career.teams[conf.teamId]?.engine;
+        if (s) add(`Relação com a ${SUPPLIER_NAME[s]}`, adjustRelation(career, `e:${s}`, 5));
+        add('Pressão da imprensa', adjustMeter(career, 'pressure', 1)); break;
+      }
+      case 'insatisfacao': {
+        const s = career.teams[conf.teamId]?.engine;
+        if (s) { add(`Relação com a ${SUPPLIER_NAME[s]}`, adjustRelation(career, `e:${s}`, -6)); adjustRep(career, `e:${s}`, -2); }
+        add('Proprietários', adjustMeter(career, 'owners', -1)); add('Pressão da imprensa', adjustMeter(career, 'pressure', -1)); break;
+      }
+    }
+  } else {
+    const me = conf.subject;
+    const key = `d:${me}`;
+    const inMyTeam = conf.teamId === career.playerTeamId;
+    switch (tone) {
+      case 'confianca': add('Imagem pública', adjustRep(career, key, 1)); add('Moral', moraleDelta(career, me, 2)); break;
+      case 'autocritica': add('Imagem pública', adjustRep(career, key, 1.5)); add('Moral', moraleDelta(career, me, -1)); break;
+      case 'insatisfacao':
+        add('Imagem pública', adjustRep(career, key, -1)); add('Moral', moraleDelta(career, me, -3));
+        if (inMyTeam) add('Confiança dos funcionários', adjustMeter(career, 'staff', -2)); break;
+      case 'circunstancias': add('Imagem pública', adjustRep(career, key, -0.5)); break;
+      case 'elogiar-equipe': add('Moral', moraleDelta(career, me, 1)); if (inMyTeam) add('Confiança dos funcionários', adjustMeter(career, 'staff', 2)); break;
+      case 'ambicao': add('Imagem pública', adjustRep(career, key, 2)); if (inMyTeam) add('Pressão da imprensa', adjustMeter(career, 'pressure', 1)); break;
+      case 'humildade': add('Imagem pública', adjustRep(career, key, 0.5)); break;
+      case 'lealdade': add('Imagem pública', adjustRep(career, key, 1)); add('Moral', moraleDelta(career, me, 2)); break;
+      case 'evasiva': add('Imagem pública', adjustRep(career, key, -0.5)); break;
+      case 'provocar-rival':
+        if (q.driver) {
+          const kind = career.drivers[q.driver]?.teamId === conf.teamId ? 'companheiros' : 'pilotos';
+          const b = bumpRivalry(career, kind, me, q.driver, 12, 'Provocações na imprensa', `${surname(me)} provoca ${surname(q.driver)} em entrevista.`);
+          if (b?.created) fx.push(`Nova rivalidade com ${surname(q.driver)}`);
+          add(`Moral de ${surname(q.driver)}`, moraleDelta(career, q.driver, -2));
+        }
+        add('Imagem pública', adjustRep(career, key, 1)); break;
+      case 'elogiar-rival':
+        if (q.driver) { const r = findRivalry(career, me, q.driver); if (r) { r.intensity = Math.max(0, r.intensity - 6); fx.push(`Rivalidade com ${surname(q.driver)} −6`); } }
+        add('Imagem pública', adjustRep(career, key, 1)); break;
+      default: add('Imagem pública', adjustRep(career, key, 0.5));
+    }
+  }
+  return fx;
+}
