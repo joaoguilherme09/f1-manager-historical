@@ -1,0 +1,5 @@
+// Estado do paddock: criação sob demanda (saves antigos), gerador próprio, publicação e histórico.
+import { DRIVERS } from '../../data/drivers';
+import { PORTALS } from '../../data/portals';
+import { Rng } from '../rng';
+import type { Article, Career, PaddockState, PortalId } from '../types';
