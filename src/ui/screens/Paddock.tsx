@@ -230,3 +230,10 @@ function RumorsTab() {
     </div>
   );
 }
+
+// ---------- Rivalidades ----------
+function rivalName(c: Career, r: Rivalry, id: string) {
+  if (r.kind === 'pilotos' || r.kind === 'companheiros') return DRIVERS[id]?.name ?? id;
+  if (r.kind === 'fabricantes') return SUPPLIER_NAME[id as EngineSupplier] ?? id;
+  return tn(c, id);
+}
