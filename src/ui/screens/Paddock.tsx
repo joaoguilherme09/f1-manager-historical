@@ -378,3 +378,26 @@ function PortalPage({ id, onOpen, onBack }: { id: PortalId; onOpen: (a: Article)
     </div>
   );
 }
+
+function PortalsTab({ onOpen }: { onOpen: (a: Article) => void }) {
+  const c = useCareer();
+  const [sel, setSel] = useState<PortalId | null>(paddock(c).followed ?? null);
+  if (sel) return <PortalPage id={sel} onOpen={onOpen} onBack={() => setSel(null)} />;
+  const all = allArticles(c);
+  return (
+    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      {PORTAL_IDS.map((id) => {
+        const p = PORTALS[id];
+        const last = all.find((a) => a.portal === id);
+        return (
+          <button key={id} onClick={() => setSel(id)} className="panel p-4 text-left hover:border-accent/60 transition">
+            <div className="flex items-center justify-between gap-2 mb-2"><PortalLogo id={id} />{paddock(c).followed === id && <span className="text-[#ffd60a]">★</span>}</div>
+            <div className="text-xs text-muted">{p.specialty}</div>
+            <div className="text-[11px] text-muted mt-1">Inspirado em {p.inspiredBy} · credibilidade {p.credibility} · humor {p.humor}</div>
+            {last && <div className="text-sm font-semibold mt-2 line-clamp-2">{last.headline}</div>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
