@@ -79,3 +79,7 @@ export function resolveRumor(career: Career, r: Rumor, status: Exclude<RumorStat
     event: `rumor-fim-${r.id}`, rumor: r.id,
   });
 }
+
+function raise(career: Career, r: Rumor, to: RumorLevel) {
+  if (to > r.level && to <= 5) r.level = to;
+}
