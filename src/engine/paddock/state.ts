@@ -9,3 +9,14 @@ export const FEED_LIMIT = 220;
 export const ARCHIVE_LIMIT = 450;
 export const INTERVIEW_LIMIT = 160;
 export const RUMOR_LIMIT = 220;
+
+export function paddock(career: Career): PaddockState {
+  if (!career.paddock) {
+    career.paddock = {
+      version: 1, rng: (career.rng ^ 0x5eed1e) >>> 0 || 7, seq: 0, articles: [], archive: [], rumors: [], conference: null, interviews: [],
+      reputation: {}, relations: {}, meters: { pressure: 35, fans: 50, owners: 60, staff: 60, sponsors: 50 }, promises: [], rivalries: [],
+      decisions: [], snap: null, followed: null,
+    };
+  }
+  return career.paddock;
+}
