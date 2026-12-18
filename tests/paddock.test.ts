@@ -27,3 +27,26 @@ const nextSeason = (c: Career) => { closeSeason(c); if (c.phase === 'jobMarket')
 const newsSince = (c: Career, seq: number): Article[] => allArticles(c).filter((a) => Number(a.id.split('-')[1]) > seq);
 const lastSeq = (c: Career) => paddock(c).seq;
 const HUMOR = /acorde|recado|extintor|vento|brita|planilha|pizza|sofrimento|expressão facial|dois segundos|enganam|agora vai|lados opostos|torcer o nariz|crachá|café|fotografa|motorhome|controle/i;
+
+// ---------- 1, 12, 13. vitória: várias coberturas, ângulos diferentes, humor e fatos corretos ----------
+{
+  const c = mk();
+  const before = lastSeq(c);
+  playRounds(c, 1);
+  const res = c.results[0];
+  const win = res.race.find((r) => r.pos === 1)!;
+  const arts = newsSince(c, before).filter((a) => a.drivers.includes(win.d) && a.category === 'corridas' && a.headline.includes(surname(win.d)));
+  assert(arts.length >= 2, `1. vitória gera matérias (${arts.length})`);
+  const event = arts[0]?.event;
+  const same = allArticles(c).filter((a) => a.event === event);
+  assert(new Set(same.map((a) => a.portal)).size === same.length && same.length >= 3, `12. três ou mais portais diferentes cobrem a vitória (${same.length})`);
+  assert(new Set(same.map((a) => a.headline)).size === same.length, '12. manchetes não se repetem entre portais');
+  assert(new Set(same.map((a) => a.kind)).size >= 2, '12. tipos de publicação diferentes (notícia, análise, comunicado)');
+  const ge = same.find((a) => a.portal === 'ge');
+  const grid = win.grid === 1 ? 'largando da pole' : `largando em ${win.grid}º`;
+  assert(ge && ge.body.includes(DRIVERS[win.d].name) && ge.body.includes(res.gp) && ge.body.includes(grid) && ge.body.includes(c.teams[win.t].name), '13. texto traz piloto, equipe, GP e posição de largada corretos');
+  assert(ge && ge.body.includes(`${win.stops} parada`), '13. número de paradas correto');
+  const official = same.find((a) => a.kind === 'comunicado');
+  assert(!official || PORTALS[official.portal].credibility >= 90, '13. comunicado oficial só em portal oficial');
+  assert(same.every((a) => !/undefined|NaN/.test(a.headline + a.body)), '13. sem textos quebrados');
+}
