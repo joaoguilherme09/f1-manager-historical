@@ -294,3 +294,11 @@ function PoliticsTab() {
     </div>
   );
 }
+
+// ---------- Feed e portais ----------
+function useFiltered(c: Career, f: { portal?: PortalId | ''; category?: PaddockCategory | ''; kind?: ArticleKind | ''; team?: string; driver?: string; year?: number | ''; q?: string }) {
+  return useMemo(() => allArticles(c).filter((a) =>
+    (!f.portal || a.portal === f.portal) && (!f.category || a.category === f.category) && (!f.kind || a.kind === f.kind) &&
+    (!f.team || a.teams.includes(f.team)) && (!f.driver || a.drivers.includes(f.driver)) && (!f.year || a.year === f.year) &&
+    (!f.q || (a.headline + ' ' + a.body).toLowerCase().includes(f.q.toLowerCase()))), [c, c.paddock?.seq, f.portal, f.category, f.kind, f.team, f.driver, f.year, f.q]); // eslint-disable-line react-hooks/exhaustive-deps
+}
