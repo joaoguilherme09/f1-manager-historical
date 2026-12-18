@@ -3,3 +3,5 @@
 import { clamp, round1 } from '../rng';
 import type { Career, EngineSupplier, PressMeters } from '../types';
 import { paddock } from './state';
+
+export type RepKey = 'chefe' | `d:${string}` | `t:${string}` | `e:${string}`;
