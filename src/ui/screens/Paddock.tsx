@@ -43,3 +43,4 @@ function KindBadge({ kind }: { kind: ArticleKind }) {
 }
 
 const fmtDate = (d: string) => { const [y, m, dd] = d.slice(0, 10).split('-'); return `${dd}/${m}/${y} · ${d.slice(11, 16)}`; };
+const stars = (n: number) => '●'.repeat(n) + '○'.repeat(5 - n);
