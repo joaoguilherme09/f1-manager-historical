@@ -106,3 +106,26 @@ function ArticleModal({ a, onClose, onOpen }: { a: Article | null; onClose: () =
     </Modal>
   );
 }
+
+// ---------- Indicadores ----------
+function MetersPanel() {
+  const c = useCareer();
+  const p = paddock(c);
+  const boss = rep(c, 'chefe'), team = rep(c, `t:${c.playerTeamId}`);
+  const me = playerDriver(c);
+  return (
+    <Panel title="Imagem pública e pressão">
+      <div className="grid sm:grid-cols-2 gap-3">
+        <Meter label={`Reputação do chefe · ${repLabel(boss)}`} value={boss} color="#0a84ff" />
+        <Meter label={`Imagem da equipe · ${repLabel(team)}`} value={team} color="#64d2ff" />
+        {me && <Meter label={`Imagem de ${DRIVERS[me].name} · ${repLabel(rep(c, `d:${me}`))}`} value={rep(c, `d:${me}`)} color="#bf5af2" />}
+        <Meter label="Pressão da imprensa" value={p.meters.pressure} color={p.meters.pressure > 70 ? '#ff453a' : '#ff9f0a'} />
+        <Meter label="Expectativa da torcida" value={p.meters.fans} color="#ffd60a" />
+        <Meter label="Satisfação dos proprietários" value={p.meters.owners} color="#30d158" />
+        <Meter label="Confiança dos funcionários" value={p.meters.staff} color="#a3e635" />
+        <Meter label="Interesse dos patrocinadores" value={p.meters.sponsors} color="#5e5ce6" />
+      </div>
+      <div className="text-[11px] text-muted mt-3">Declarações, resultados e promessas mexem nesses números aos poucos. Patrocinadores e imagem influenciam a receita; a reputação do chefe pesa nas negociações com pilotos.</div>
+    </Panel>
+  );
+}
