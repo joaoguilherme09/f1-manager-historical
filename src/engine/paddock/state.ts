@@ -3,3 +3,6 @@ import { DRIVERS } from '../../data/drivers';
 import { PORTALS } from '../../data/portals';
 import { Rng } from '../rng';
 import type { Article, Career, PaddockState, PortalId } from '../types';
+
+/** Limite do feed recente; as publicações importantes ficam no arquivo permanente. */
+export const FEED_LIMIT = 220;
