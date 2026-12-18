@@ -540,6 +540,33 @@ export interface PressConference {
   effects?: string[][];
 }
 
+export interface InterviewRecord {
+  id: string;
+  year: number;
+  round: number;
+  moment: PressMoment;
+  role: PressRole;
+  subject: string;
+  teamId: string;
+  /** Entrevista dada por uma equipe da IA. */
+  ai?: boolean;
+  qa: { portal: PortalId; q: string; a: string; tone: AnswerTone; effects: string[]; driver?: string; rival?: string }[];
+}
+
+/** Indicadores do jogador (0–100). */
+export interface PressMeters {
+  /** Pressão da imprensa. */
+  pressure: number;
+  /** Expectativa da torcida. */
+  fans: number;
+  /** Satisfação dos proprietários com a imagem da equipe. */
+  owners: number;
+  /** Confiança dos funcionários. */
+  staff: number;
+  /** Interesse dos patrocinadores. */
+  sponsors: number;
+}
+
 export interface StaffMember {
   id: string;
   name: string;
