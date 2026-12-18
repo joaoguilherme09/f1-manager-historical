@@ -26,3 +26,10 @@ export function prng(career: Career): Rng { return new Rng(paddock(career).rng);
 export function saveRng(career: Career, rng: Rng) { paddock(career).rng = rng.state; }
 
 export const dn = (id: string) => DRIVERS[id]?.name ?? id;
+/** Sobrenome para manchetes, com partículas ("Giedo van der Garde" → "van der Garde"). */
+export function surname(id: string): string {
+  const w = dn(id).split(' ');
+  let i = w.length - 1;
+  while (i > 1 && /^(van|der|de|da|di|do|von|le|la)$/.test(w[i - 1])) i--;
+  return w.slice(i).join(' ');
+}
