@@ -59,3 +59,9 @@ export function articleDate(career: Career, round: number, offsetDays: number, s
   const p = (n: number) => String(n).padStart(2, '0');
   return `${career.year}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())}T${p(Math.floor(minutes / 60))}:${p(minutes % 60)}`;
 }
+
+export interface PublishInput extends Omit<Article, 'id' | 'year' | 'date' | 'round'> {
+  round?: number;
+  /** Dias em relação ao GP (negativo = antes da corrida). */
+  offset?: number;
+}
