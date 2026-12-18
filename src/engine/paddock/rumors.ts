@@ -1,0 +1,13 @@
+// Rumores e fofocas: cada rumor nasce de um fato da simulação (negociação em andamento, contrato
+// terminando, piloto insatisfeito, candidatura de equipe...) e se resolve pelos fatos seguintes:
+// confirmado, desmentido, abandonado ou adiado. Nunca é publicado como fato confirmado.
+import { DRIVERS } from '../../data/drivers';
+import { PORTALS, RUMOR_LEVEL_LABEL } from '../../data/portals';
+import { SUPPLIER_NAME, getRegs } from '../../data/regulations';
+import { LAST_YEAR } from '../../data/seasons';
+import { contractFor, engineContracts } from '../engines';
+import { contractTeam, driverAge, isEligible, ratingsOf } from '../people';
+import type { Rng } from '../rng';
+import type { Career, PortalId, Rumor, RumorLevel, RumorStatus, RumorTopic } from '../types';
+import { activeRivalries } from './rivalries';
+import { RUMOR_LIMIT, dn, paddock, publish, surname, tshort } from './state';
