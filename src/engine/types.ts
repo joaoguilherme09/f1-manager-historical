@@ -447,6 +447,10 @@ export interface GridState {
 export type PortalId = 'ge' | 'espneu' | 'sai' | 'fofo' | 'bob' | 'susto' | 'treta' | 'umbral' | 'fofoqueiro';
 /** Classificação da publicação: um rumor nunca é apresentado como fato. */
 export type ArticleKind = 'comunicado' | 'noticia' | 'reportagem' | 'analise' | 'rumor' | 'opiniao' | 'exclusiva';
+export type PaddockCategory =
+  | 'geral' | 'mercado' | 'contratos' | 'bastidores' | 'equipes' | 'motores' | 'tecnica' | 'financas' | 'corridas'
+  | 'rivalidades' | 'entrevistas' | 'administracao' | 'regulamento' | 'aposentadorias' | 'talentos' | 'pretemporada' | 'paddock';
+
 export interface StaffMember {
   id: string;
   name: string;
