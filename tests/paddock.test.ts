@@ -16,3 +16,5 @@ import { resolveRumor, settleRumors, startRumor } from '../src/engine/paddock/ru
 import { allArticles, prng, surname } from '../src/engine/paddock/state';
 import { teamDrivers } from '../src/engine/people';
 import type { Article, Career, PressConference, TeamBid, WeekendState } from '../src/engine/types';
+
+let failures = 0;
