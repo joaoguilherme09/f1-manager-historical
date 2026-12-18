@@ -571,6 +571,7 @@ export function startNextSeason(career: Career, newTeamId?: string) {
   news(career, 'info', `Temporada ${Y} começou! ${regs.notes.slice(0, 2).join('; ')}.`);
   news(career, 'board', `Objetivo da diretoria: ${career.board.objective}º no Mundial de Construtores.`);
   commit(career, rng);
+  paddockSeasonStart(career, oldTeams); // lançamentos, testes, aposentadorias, estreias e coletiva
 }
 
 // ---------- Mercado: pilotos ----------
