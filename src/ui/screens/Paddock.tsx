@@ -401,3 +401,45 @@ function PortalsTab({ onOpen }: { onOpen: (a: Article) => void }) {
     </div>
   );
 }
+
+// ---------- Página principal ----------
+function HomeTab({ onOpen, go }: { onOpen: (a: Article) => void; go: (t: Tab) => void }) {
+  const c = useCareer();
+  const p = paddock(c);
+  const all = allArticles(c);
+  const season = all.filter((a) => a.year === c.year);
+  const top = [...season].filter((a) => a.kind !== 'rumor').sort((a, b) => b.importance - a.importance || (a.date < b.date ? 1 : -1)).slice(0, 3);
+  const recent = all.slice(0, 10);
+  const mine = all.filter((a) => a.teams.includes(c.playerTeamId)).slice(0, 5);
+  const followed = p.followed ? all.filter((a) => a.portal === p.followed).slice(0, 4) : [];
+  const hot = p.rumors.filter((r) => r.status === 'ativo').slice(0, 4);
+  const rivals = p.rivalries.filter((r) => r.active).sort((a, b) => b.intensity - a.intensity).slice(0, 3);
+  const votes = openDecisions(c);
+  return (
+    <div className="space-y-4">
+      {p.conference && (
+        <button onClick={() => go('entrevistas')} className="w-full panel border-accent p-3 text-left text-sm flex items-center gap-3 hover:bg-panel2">
+          <span className="text-2xl">🎙️</span><div className="flex-1"><div className="font-bold">{MOMENT_LABEL[p.conference.moment]} aguardando você</div><div className="text-muted text-xs">{p.conference.context}</div></div><span>→</span>
+        </button>
+      )}
+      {votes.length > 0 && <button onClick={() => go('politica')} className="w-full panel p-3 text-left text-sm hover:bg-panel2">🗳️ <b>Votação aberta:</b> {votes[0].title}. Sua equipe pode votar.</button>}
+      {!all.length ? <Panel><Empty>A imprensa ainda não publicou nada. As primeiras notícias aparecem depois do primeiro GP.</Empty></Panel> : (
+        <div className="grid md:grid-cols-3 gap-3">{top.map((a) => <ArticleCard key={a.id} a={a} onOpen={onOpen} big />)}</div>
+      )}
+      <div className="grid lg:grid-cols-[1.4fr_1fr] gap-4">
+        <div className="space-y-4">
+          <Panel title="Últimas publicações" right={<button className="btn-ghost btn-sm" onClick={() => go('feed')}>Ver todas</button>}><div className="space-y-2">{recent.map((a) => <ArticleCard key={a.id} a={a} onOpen={onOpen} />)}</div></Panel>
+          {followed.length > 0 && <Panel title={`Acompanhando: ${PORTALS[p.followed!].name}`}><div className="space-y-2">{followed.map((a) => <ArticleCard key={a.id} a={a} onOpen={onOpen} />)}</div></Panel>}
+        </div>
+        <div className="space-y-4">
+          <MetersPanel />
+          {mine.length > 0 && <Panel title="Sobre a sua equipe"><div className="space-y-2">{mine.map((a) => <ArticleCard key={a.id} a={a} onOpen={onOpen} />)}</div></Panel>}
+          <Panel title="Rumores quentes" right={<button className="btn-ghost btn-sm" onClick={() => go('rumores')}>Todos</button>}>{hot.length ? <ul className="divide-y divide-line">{hot.map((r) => <RumorRow key={r.id} r={r} />)}</ul> : <Empty>Nenhum rumor no ar.</Empty>}</Panel>
+          {rivals.length > 0 && <Panel title="Rivalidades em alta" right={<button className="btn-ghost btn-sm" onClick={() => go('rivalidades')}>Todas</button>}>
+            <ul className="space-y-2 text-sm">{rivals.map((r) => <li key={r.id} className="flex items-center justify-between gap-2"><span className="truncate">{rivalName(c, r, r.a)} × {rivalName(c, r, r.b)}</span><span className="chip bg-accent/20 text-accent-soft text-[10px]">{rivalryHeat(r.intensity)}</span></li>)}</ul>
+          </Panel>}
+        </div>
+      </div>
+    </div>
+  );
+}
