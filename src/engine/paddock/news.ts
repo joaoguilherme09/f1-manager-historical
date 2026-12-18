@@ -54,3 +54,5 @@ function memory(career: Career, a: string, b?: string): string {
   if (!r || r.since >= career.year || r.events.length < 2) return '';
   return ` O episódio reacende a rivalidade que começou em ${r.since} (${r.cause.toLowerCase()}).`;
 }
+
+function trackImg(track: string): Article['image'] { return getTrack(track) ? { kind: 'track', ref: track } : undefined; }
