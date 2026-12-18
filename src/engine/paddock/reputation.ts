@@ -65,3 +65,9 @@ export function bossOfferFactor(career: Career, teamId: string): number {
   if (!career.paddock || teamId !== career.playerTeamId) return 1;
   return clamp(1 - (rep(career, 'chefe') - 50) / 900, 0.95, 1.05);
 }
+
+/** Relação com o fabricante construída em declarações e no paddock (soma à relação comercial). */
+export function supplierRelationBonus(career: Career, teamId: string, s: EngineSupplier): number {
+  if (!career.paddock || teamId !== career.playerTeamId) return 0;
+  return relation(career, `e:${s}`);
+}
