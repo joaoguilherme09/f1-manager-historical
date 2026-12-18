@@ -141,3 +141,30 @@ function playerMeters(career: Career) {
   const b = career.board;
   b.satisfaction = Math.round(Math.max(0, Math.min(100, b.satisfaction + (p.meters.pressure > 75 ? -0.5 : 0) + (p.meters.owners - 60) / 200)) * 10) / 10;
 }
+
+/** Coletivas do jogador depois do GP (como chefe ou como o piloto criado). */
+function playerPress(career: Career, evs: PEvent[], diffs: PEvent[], rng: Rng) {
+  const pt = career.playerTeamId;
+  const res = career.results[career.results.length - 1];
+  const mine = res.race.filter((r) => r.t === pt);
+  const best = mine.filter((r) => r.pos).sort((a, b) => a.pos! - b.pos!)[0]?.pos ?? 99;
+  const signed = diffs.some((d) => d.k === 'transferencia' && d.to === pt);
+  const leaked = paddock(career).rumors.some((r) => r.key.startsWith('pb:') && r.status === 'ativo' && r.round >= career.round - 1);
+  const slump = evs.some((e) => e.k === 'sequencia-ruim' && e.t === pt);
+  let moment: PressMoment | null = null;
+  if (best === 1) moment = 'vitoria';
+  else if (signed) moment = 'contratacao';
+  else if (leaked) moment = 'negociacao';
+  else if (slump || (career.board.satisfaction < 35 && career.round % 3 === 0)) moment = slump ? 'resultado-ruim' : 'crise';
+  else if (best <= 3 && rng.chance(0.6)) moment = 'podio';
+  else if (best > 10 && rng.chance(0.5)) moment = 'resultado-ruim';
+  else if (career.round % 4 === 0) moment = 'pos-corrida';
+  else if (career.round % 5 === 2) moment = 'pre-corrida';
+  const me = playerDriver(career);
+  const meRes = me ? res.race.find((r) => r.d === me) : undefined;
+  const driverTurn = !!me && !!meRes && (meRes.pos === 1 || (meRes.pos !== null && meRes.pos <= 3) || meRes.status === 'DNF' || career.round % 3 === 1);
+  if (driverTurn && (!moment || career.round % 2 === 1)) {
+    const dm: PressMoment = meRes!.pos === 1 ? 'vitoria' : meRes!.pos && meRes!.pos <= 3 ? 'podio' : meRes!.status === 'DNF' ? 'resultado-ruim' : 'pos-corrida';
+    openConference(career, dm, 'piloto', me!);
+  } else if (moment) openConference(career, moment, 'chefe', 'chefe');
+}
