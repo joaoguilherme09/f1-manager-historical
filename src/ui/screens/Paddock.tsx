@@ -44,3 +44,16 @@ function KindBadge({ kind }: { kind: ArticleKind }) {
 
 const fmtDate = (d: string) => { const [y, m, dd] = d.slice(0, 10).split('-'); return `${dd}/${m}/${y} · ${d.slice(11, 16)}`; };
 const stars = (n: number) => '●'.repeat(n) + '○'.repeat(5 - n);
+
+function ArticleImage({ a, className = '' }: { a: Article; className?: string }) {
+  const c = useCareer();
+  if (a.image?.kind === 'track') {
+    const t = getTrack(a.image.ref);
+    if (t) return <div className={`bg-[#0b0e13] grid place-items-center overflow-hidden ${className}`}><TrackArt track={t} className="w-full h-full p-2" /></div>;
+  }
+  if (a.image?.kind === 'car' && c.teams[a.image.ref]) {
+    const t = c.teams[a.image.ref];
+    return <div className={`grid place-items-center overflow-hidden ${className}`} style={{ background: `linear-gradient(135deg, ${t.color}33, #0b0e13 70%)` }}><CarSvg year={c.year} color={t.color} color2={t.color2} teamId={t.id} className="w-full h-full p-1" /></div>;
+  }
+  return <div className={`grid place-items-center text-3xl ${className}`} style={{ background: `linear-gradient(135deg, ${PORTALS[a.portal].logo.bg}55, #0b0e13 80%)` }}>{CATEGORY_ICON[a.category]}</div>;
+}
