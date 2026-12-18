@@ -213,3 +213,20 @@ function RumorRow({ r }: { r: Rumor }) {
     </li>
   );
 }
+
+function RumorsTab() {
+  const c = useCareer();
+  const rs = paddock(c).rumors;
+  const secret = rs.filter((r) => r.status === 'segredo');
+  const active = rs.filter((r) => r.status === 'ativo');
+  const done = rs.filter((r) => r.status !== 'ativo' && r.status !== 'segredo');
+  return (
+    <div className="grid lg:grid-cols-2 gap-4">
+      <div className="space-y-4">
+        {secret.length > 0 && <Panel title="🔒 Bastidores confidenciais"><div className="text-xs text-muted mb-2">Só você sabe disso, por enquanto. Pode vazar.</div><ul className="divide-y divide-line">{secret.map((r) => <RumorRow key={r.id} r={r} />)}</ul></Panel>}
+        <Panel title="Rumores em circulação">{active.length ? <ul className="divide-y divide-line">{active.map((r) => <RumorRow key={r.id} r={r} />)}</ul> : <Empty>O paddock está estranhamente quieto.</Empty>}</Panel>
+      </div>
+      <Panel title="Confirmados, desmentidos e encerrados">{done.length ? <ul className="divide-y divide-line">{done.slice(0, 60).map((r) => <RumorRow key={r.id} r={r} />)}</ul> : <Empty>Nenhum rumor resolvido ainda.</Empty>}</Panel>
+    </div>
+  );
+}
