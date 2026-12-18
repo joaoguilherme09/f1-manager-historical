@@ -194,3 +194,22 @@ function InterviewHistory() {
     </Panel>
   );
 }
+
+// ---------- Rumores ----------
+function RumorRow({ r }: { r: Rumor }) {
+  const c = useCareer();
+  const color = r.status === 'confirmado' ? '#30d158' : r.status === 'desmentido' ? '#ff453a' : r.status === 'segredo' ? '#bf5af2' : r.status === 'ativo' ? '#ff9f0a' : '#8a93a6';
+  return (
+    <li className="py-3 text-sm">
+      <div className="flex flex-wrap items-center gap-2 mb-1">
+        <PortalLogo id={r.portal} size="sm" />
+        <span className="chip text-[10px] uppercase" style={{ background: `${color}22`, color }}>{r.status === 'segredo' ? 'confidencial' : r.status}</span>
+        <span className="text-[11px] text-muted">{RUMOR_LEVEL_LABEL[r.level]} · {r.year}, etapa {r.round + 1}</span>
+      </div>
+      <div className="flex gap-0.5 mb-1">{[1, 2, 3, 4, 5, 6].map((n) => <span key={n} className="h-1.5 w-6 rounded-full" style={{ background: n <= r.level ? color : '#2a2f3a' }} />)}</div>
+      <div>{r.text.charAt(0).toUpperCase() + r.text.slice(1)}</div>
+      {r.outcome && <div className="text-xs text-muted mt-0.5">Desfecho: {r.outcome}{r.resolvedYear ? ` (${r.resolvedYear})` : ''}</div>}
+      {r.teams.length > 0 && <div className="text-[11px] text-muted mt-0.5">{r.teams.map((t) => tn(c, t)).join(' · ')}</div>}
+    </li>
+  );
+}
