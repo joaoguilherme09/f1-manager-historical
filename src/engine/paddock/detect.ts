@@ -19,3 +19,24 @@ export function carRanks(career: Career): Record<string, number> {
     .sort((a, b) => overallScore(computeAttrs(career.teams[b], career.year)) - overallScore(computeAttrs(career.teams[a], career.year)));
   return Object.fromEntries(order.map((t, i) => [t, i + 1]));
 }
+
+export function buildSnap(career: Career): PaddockSnapshot {
+  const seats: Record<string, string> = {}, next: Record<string, string> = {}, ends: Record<string, number> = {};
+  for (const st of Object.values(career.drivers)) {
+    if (st.teamId) seats[st.id] = st.teamId;
+    if (st.nextTeamId) next[st.id] = st.nextTeamId;
+    if (contractTeam(st)) ends[st.id] = st.contractEnd;
+  }
+  const g = career.grid;
+  return {
+    year: career.year,
+    parts: Object.fromEntries(Object.values(career.teams).map((t) => [t.id, Object.fromEntries(TRACKED.map((p) => [p, t.parts[p]]))])),
+    engineContracts: engineContracts(career).map((k) => k.id),
+    bids: Object.fromEntries((g?.bids ?? []).map((b) => [b.id, b.stage])),
+    forSale: Object.keys(g?.forSale ?? {}),
+    seats, next, contractEnd: ends,
+    feed: [],
+    balance: Object.fromEntries(Object.values(career.teams).map((t) => [t.id, t.balance])),
+    leader: career.results.length ? standings(career).drivers[0]?.d : undefined,
+  };
+}
