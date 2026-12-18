@@ -17,3 +17,8 @@ export function findRivalry(career: Career, a: string, b: string): Rivalry | nul
 export function activeRivalries(career: Career): Rivalry[] {
   return paddock(career).rivalries.filter((r) => r.active).sort((x, y) => y.intensity - x.intensity);
 }
+
+/** Rivalidades (ativas ou antigas) que envolvem um piloto ou equipe. */
+export function rivalriesOf(career: Career, id: string): Rivalry[] {
+  return paddock(career).rivalries.filter((r) => r.a === id || r.b === id).sort((x, y) => y.intensity - x.intensity);
+}
