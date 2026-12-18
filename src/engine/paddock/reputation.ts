@@ -59,3 +59,9 @@ export function sponsorFactor(career: Career, teamId: string): number {
   const p = career.paddock;
   return clamp(1 + (p.meters.sponsors - 50) / 600 + (rep(career, `t:${teamId}`) - 50) / 1200, 0.92, 1.08);
 }
+
+/** Pedida dos pilotos: um chefe com boa reputação convence com menos dinheiro (±5%). */
+export function bossOfferFactor(career: Career, teamId: string): number {
+  if (!career.paddock || teamId !== career.playerTeamId) return 1;
+  return clamp(1 - (rep(career, 'chefe') - 50) / 900, 0.95, 1.05);
+}
