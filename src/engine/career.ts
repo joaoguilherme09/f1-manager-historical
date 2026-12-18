@@ -355,6 +355,7 @@ export function closeSeason(career: Career) {
   if (career.year >= LAST_YEAR) {
     career.phase = 'finished';
     news(career, 'info', 'Fim da Era Histórica 2010–2021! Confira o resumo da sua carreira.');
+    paddockSeasonEnd(career);
     return;
   }
   gridSeasonEnd(career); // crises financeiras, vendas e saídas de equipes
@@ -377,6 +378,7 @@ export function closeSeason(career: Career) {
   } else {
     career.phase = 'seasonEnd';
   }
+  paddockSeasonEnd(career); // campeões, rumores resolvidos e coletiva de encerramento
 }
 
 export function startNextSeason(career: Career, newTeamId?: string) {
