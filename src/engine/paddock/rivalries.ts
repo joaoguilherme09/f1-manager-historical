@@ -9,3 +9,7 @@ export const RIVALRY_ON = 28;
 export const RIVALRY_OFF = 15;
 
 const pairKey = (kind: RivalryKind, a: string, b: string) => `${kind}:${[a, b].sort().join('|')}`;
+
+export function findRivalry(career: Career, a: string, b: string): Rivalry | null {
+  return paddock(career).rivalries.find((r) => (r.a === a && r.b === b) || (r.a === b && r.b === a)) ?? null;
+}
