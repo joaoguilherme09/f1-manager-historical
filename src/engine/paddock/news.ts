@@ -366,3 +366,27 @@ function write(career: Career, e: PEvent, rng: Rng): { pieces: Piece[]; drivers:
 const COVERAGE = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 5 } as const;
 
 export function eventId(career: Career, e: PEvent, seq: number) { return `ev${career.year}-${career.round}-${e.k}-${seq}`; }
+
+/**
+ * Publica as coberturas de um acontecimento. Portais com credibilidade baixa não publicam fatos
+ * como comunicado; o feed nunca recebe duas matérias iguais do mesmo portal para o mesmo fato.
+ */
+export function cover(career: Career, e: PEvent, rng: Rng, opts: { round?: number; offset?: number; rumor?: string } = {}): Article[] {
+  const w = write(career, e, rng);
+  if (!w || !w.pieces.length) return [];
+  const id = eventId(career, e, Math.floor(rng.next() * 1e6));
+  const limit = COVERAGE[w.importance];
+  const used = new Set<PortalId>();
+  const out: Article[] = [];
+  for (const p of w.pieces) {
+    if (out.length >= Math.max(limit, 1) || used.has(p.portal)) continue;
+    if (p.kind === 'comunicado' && PORTALS[p.portal].credibility < 90) continue;
+    used.add(p.portal);
+    out.push(publish(career, {
+      portal: p.portal, kind: p.kind, category: p.category, headline: p.headline, sub: p.sub, body: p.body,
+      drivers: w.drivers, teams: w.teams, importance: w.importance, event: id, round: opts.round, offset: p.offset ?? opts.offset,
+      rumor: opts.rumor, image: w.image ?? (w.teams[0] ? { kind: 'car', ref: w.teams[0] } : undefined),
+    }));
+  }
+  return out;
+}
