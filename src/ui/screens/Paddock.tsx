@@ -129,3 +129,38 @@ function MetersPanel() {
     </Panel>
   );
 }
+
+// ---------- Coletiva ----------
+function ConferencePanel() {
+  const c = useCareer();
+  const mutate = useGame((s) => s.mutate), toast = useGame((s) => s.toast);
+  const conf = paddock(c).conference;
+  if (!conf) return <Panel title="Coletiva de imprensa"><Empty>Nenhuma coletiva no momento. A imprensa aparece depois dos GPs, na pré-temporada e no fim do ano.</Empty></Panel>;
+  const who = conf.role === 'chefe' ? 'Você responde como chefe da equipe' : `Você responde como ${DRIVERS[conf.subject]?.name ?? 'seu piloto'}`;
+  return (
+    <Panel title={`🎙️ ${MOMENT_LABEL[conf.moment]}`} right={<button className="btn-ghost btn-sm" onClick={() => mutate((cc) => skipConference(cc))}>Dispensar</button>}>
+      <div className="text-xs text-muted mb-3">{conf.context} {who}. Dispensar sem responder aumenta um pouco a pressão.</div>
+      <div className="space-y-4">
+        {conf.questions.map((q, qi) => {
+          const ans = conf.answers[qi];
+          return (
+            <div key={q.id} className="rounded-lg border border-line p-3">
+              <div className="flex items-center gap-2 mb-1"><PortalLogo id={q.portal} size="sm" /><span className="text-xs text-muted">{q.journalist}</span></div>
+              <div className="font-semibold text-sm mb-2">“{q.text}”</div>
+              <div className="grid gap-1.5">
+                {q.options.map((o, oi) => (
+                  <button key={oi} disabled={ans !== null}
+                    onClick={() => { const r = mutate((cc) => answerQuestion(cc, qi, oi)); if (r && !r.ok) toast(r.msg ?? 'Erro', 'err'); else if (r?.effects.length) toast(r.effects.join(' · '), 'info'); }}
+                    className={`text-left text-sm rounded-md px-3 py-2 border transition ${ans === oi ? 'border-accent bg-accent/15' : ans !== null ? 'border-line opacity-40' : 'border-line bg-panel2 hover:border-accent/60'}`}>
+                    <span className="text-[10px] uppercase tracking-wider text-muted mr-2">{TONE_LABEL[o.tone]}</span>{o.text}
+                  </button>
+                ))}
+              </div>
+              {ans !== null && conf.effects?.[qi]?.length ? <div className="text-[11px] text-muted mt-2">{conf.effects[qi].join(' · ')}</div> : null}
+            </div>
+          );
+        })}
+      </div>
+    </Panel>
+  );
+}
