@@ -296,3 +296,6 @@ const HUMOR = /acorde|recado|extintor|vento|brita|planilha|pizza|sofrimento|expr
   paddockSync(x);
   assert(x.rng === rngBefore, '18. imprensa não consome o gerador aleatório da simulação');
 }
+
+if (failures) { console.error(`${failures} FALHA(S) NOS TESTES DO PADDOCK`); process.exit(1); }
+console.log('TESTES DO PADDOCK PASSARAM');
