@@ -63,3 +63,6 @@ function context(career: Career, role: PressRole, subject: string): Ctx {
     rival, rivalDriver: riv ? (riv.a === subject ? riv.b : riv.a) : undefined, mate: role === 'piloto' ? drivers.find((d) => d !== subject) : undefined,
   };
 }
+
+// ---------- Banco de perguntas ----------
+type QGen = (x: Ctx, rng: Rng, portal: PortalId) => Omit<PressQuestion, 'id' | 'portal' | 'journalist'> | null;
