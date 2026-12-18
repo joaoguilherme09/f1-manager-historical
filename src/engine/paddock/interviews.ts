@@ -380,3 +380,5 @@ function finishConference(career: Career) {
   if (p.interviews.length > INTERVIEW_LIMIT) p.interviews.length = INTERVIEW_LIMIT;
   publishInterview(career, rec);
 }
+
+const STRONG: AnswerTone[] = ['critica-piloto', 'provocar-rival', 'insatisfacao', 'prometer', 'ambicao', 'defender-piloto'];
