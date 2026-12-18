@@ -57,3 +57,25 @@ function publishRumor(career: Career, r: Rumor, headline: string) {
     drivers: r.drivers, teams: r.teams, importance: r.level >= 4 ? 3 : 2, event: `rumor-${r.id}`, rumor: r.id,
   });
 }
+
+/** Resolve o rumor e publica o desfecho no portal que o lançou. */
+export function resolveRumor(career: Career, r: Rumor, status: Exclude<RumorStatus, 'ativo' | 'segredo'>, outcome: string) {
+  if (r.status !== 'ativo' && r.status !== 'segredo') return;
+  const wasSecret = r.status === 'segredo';
+  r.status = status;
+  r.level = status === 'confirmado' ? 6 : r.level;
+  r.outcome = outcome;
+  r.resolvedYear = career.year;
+  r.resolvedRound = Math.max(0, career.round - 1);
+  if (wasSecret) return; // o paddock nunca soube
+  const name = PORTALS[r.portal].name;
+  const hl: Record<typeof status, string> = {
+    confirmado: `Confirmado: ${outcome}`, desmentido: `Não se confirma: ${outcome}`, abandonado: `Assunto encerrado: ${outcome}`, adiado: `Fica para depois: ${outcome}`,
+  };
+  publish(career, {
+    portal: r.portal, kind: status === 'confirmado' ? 'noticia' : 'noticia', category: 'bastidores', headline: hl[status],
+    sub: status === 'confirmado' ? `O ${name} havia antecipado a informação.` : `O ${name} havia publicado o rumor em ${r.year}.`,
+    body: `Rumor publicado: “${r.text}” Desfecho: ${outcome}.`, drivers: r.drivers, teams: r.teams, importance: status === 'confirmado' && r.level >= 4 ? 3 : 2,
+    event: `rumor-fim-${r.id}`, rumor: r.id,
+  });
+}
