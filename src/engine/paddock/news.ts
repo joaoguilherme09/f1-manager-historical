@@ -10,3 +10,32 @@ import type { Rng } from '../rng';
 import type { Article, ArticleKind, Career, EngineSupplier, PaddockCategory, PartId, PortalId, Rivalry } from '../types';
 import { findRivalry } from './rivalries';
 import { dn, publish, surname, tn, tshort } from './state';
+
+// ---------- Acontecimentos ----------
+export type PEvent =
+  | { k: 'vitoria'; d: string; t: string; gp: string; track: string; grid: number; stops: number; second?: string; third?: string; gap: string; first: boolean; teamFirst: boolean; underdog: boolean; leader: string; leaderPts: number; contractEnd: number; rain: boolean }
+  | { k: 'podio-surpresa'; d: string; t: string; gp: string; track: string; pos: number; carRank: number }
+  | { k: 'quebra'; d: string; t: string; gp: string; track: string; reason: string; engine: EngineSupplier; wasLeading: boolean }
+  | { k: 'rodada'; d: string; t: string; gp: string; track: string }
+  | { k: 'incidente'; a: string; b: string; ta: string; tb: string; gp: string; track: string; penalized?: string }
+  | { k: 'ordem'; d: string; mate: string; t: string; gp: string; track: string }
+  | { k: 'sequencia-ruim'; t: string; n: number; gp: string; carRank: number; drivers: string[] }
+  | { k: 'lider'; d: string; t: string; prev: string | null; pts: number; gap: number; gp: string }
+  | { k: 'campeao'; d: string; t: string; pts: number; margin: number; second: string; cTeam: string; cPts: number; year: number; titles: number }
+  | { k: 'transferencia'; d: string; from: string | null; to: string; season: number; now: boolean; salary: number }
+  | { k: 'renovacao'; d: string; t: string; until: number }
+  | { k: 'dispensa'; d: string; t: string }
+  | { k: 'aposentadoria'; d: string; lastTeam: string | null; starts: number; wins: number; titles: number; age: number }
+  | { k: 'estreante'; d: string; t: string; age: number }
+  | { k: 'motor'; t: string; s: EngineSupplier; prev: EngineSupplier; change: boolean; start: number; end: number; rel: number }
+  | { k: 'motor-vigencia'; t: string; s: EngineSupplier; prev: EngineSupplier }
+  | { k: 'equipe'; stage: 'interesse' | 'candidatura' | 'aprovada' | 'rejeitada' | 'adiada' | 'retirada' | 'estreia' | 'venda' | 'saida' | 'compra'; company: string; team: string; teamId?: string; target?: string; debut: number; kindLabel: string; reason?: string }
+  | { k: 'atualizacao'; t: string; part: PartId; gain: number; parts: number; carRank: number }
+  | { k: 'financas'; t: string; balance: number }
+  | { k: 'regulamento'; year: number; notes: string[]; forYear: number }
+  | { k: 'decisao'; title: string; text: string; approved: boolean; yes: number; no: number; effectYear: number }
+  | { k: 'pauta'; title: string; text: string; effectYear: number }
+  | { k: 'pretemporada'; fav: string; second: string; last: string; player: string; playerRank: number; teams: number }
+  | { k: 'lancamento'; t: string; chassis: string }
+  | { k: 'promessa'; t: string; kept: boolean; what: string }
+  | { k: 'rivalidade'; r: Rivalry; mode: 'nova' | 'escalada' | 'reacende' };
