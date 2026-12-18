@@ -10,3 +10,5 @@ import { contractTeam, driverAge, isEligible } from '../people';
 import type { Career, EngineSupplier, EventResult, PaddockSnapshot, PartId, TeamState, WeekendState } from '../types';
 import type { PEvent } from './news';
 import { surname } from './state';
+
+const TRACKED: PartId[] = [...AERO_PARTS, 'suspension', 'brakes'];
