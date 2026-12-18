@@ -163,3 +163,19 @@ const HUMOR = /acorde|recado|extintor|vento|brita|planilha|pizza|sofrimento|expr
   assert(arts.some((a) => a.headline.includes(p.company) || a.headline.includes(p.team)), `8. candidatura/aprovação da nova equipe publicada (${arts.length})`);
   assert(arts.some((a) => a.kind === 'comunicado' && a.portal === 'umbral'), '8. comunicado oficial da organização');
 }
+
+// ---------- 9. mudança de fornecedor de motores ----------
+{
+  const c = mk(2012);
+  playRounds(c, 3);
+  paddockSync(c);
+  const cur = c.teams[c.playerTeamId].engine;
+  const other = SUPPLIERS.find((s) => s !== cur && supplierAvailable(s, c.year + 1))!;
+  c.teams[c.playerTeamId].balance = 200;
+  const r = signEngineContract(c, c.playerTeamId, other, 2, 'jogador');
+  assert(r.ok, `9. contrato assinado (${r.msg})`);
+  const before = lastSeq(c);
+  paddockSync(c);
+  const arts = newsSince(c, before).filter((a) => a.category === 'motores');
+  assert(arts.some((a) => a.headline.includes(SUPPLIER_NAME[other]) && a.body.includes(SUPPLIER_NAME[cur])), '9. troca de fornecedor publicada com os dois fabricantes');
+}
