@@ -123,3 +123,56 @@ export function raceEvents(career: Career, res: EventResult, w: WeekendState | n
   }
   return out;
 }
+
+// ---------- Mercado, motores, grid, desenvolvimento e finanças (entre um GP e outro) ----------
+export function diffEvents(career: Career, snap: PaddockSnapshot): PEvent[] {
+  const out: PEvent[] = [];
+  const Y = career.year;
+  for (const st of Object.values(career.drivers)) {
+    const was = snap.seats[st.id];
+    if (st.teamId && was !== st.teamId) out.push({ k: 'transferencia', d: st.id, from: was ?? null, to: st.teamId, season: Y, now: true, salary: st.salary });
+    else if (!st.teamId && was && !st.reserveOf && career.teams[was]) out.push({ k: 'dispensa', d: st.id, t: was });
+    if (st.nextTeamId && snap.next[st.id] !== st.nextTeamId && st.nextTeamId !== st.teamId) {
+      out.push({ k: 'transferencia', d: st.id, from: contractTeam(st), to: st.nextTeamId, season: Y + 1, now: false, salary: st.nextSalary ?? st.salary });
+    }
+    const owner = contractTeam(st);
+    const prevEnd = snap.contractEnd[st.id];
+    if (owner && was === owner && prevEnd !== undefined && st.contractEnd > prevEnd && !st.nextTeamId) out.push({ k: 'renovacao', d: st.id, t: owner, until: st.contractEnd });
+  }
+  const known = new Set(snap.engineContracts);
+  for (const k of engineContracts(career)) {
+    if (known.has(k.id) || k.origin === 'historico' || !career.teams[k.teamId]) continue;
+    const prev = plannedSupplier(career, k.teamId, k.startYear - 1) ?? career.teams[k.teamId].engine;
+    out.push({ k: 'motor', t: k.teamId, s: k.supplier, prev, change: prev !== k.supplier, start: k.startYear, end: contractEnd(k), rel: engineRel(k.startYear, k.supplier) });
+  }
+  for (const b of career.grid?.bids ?? []) {
+    const before = snap.bids[b.id];
+    if (before === b.stage) continue;
+    const stage = b.stage === 'estreou' ? null : b.stage;
+    if (!stage) continue;
+    out.push({ k: 'equipe', stage, company: b.company, team: b.teamName, teamId: b.teamId, target: b.targetTeamId ?? undefined, debut: b.debutYear, kindLabel: ENTRANT_KIND_LABEL[b.kind], reason: b.reason });
+  }
+  for (const id of Object.keys(career.grid?.forSale ?? {})) {
+    if (!snap.forSale.includes(id) && career.teams[id]) out.push({ k: 'equipe', stage: 'venda', company: career.teams[id].name, team: career.teams[id].name, teamId: id, debut: Y + 1, kindLabel: '' });
+  }
+  // atualizações técnicas relevantes (os clientes recebem o motor do fornecedor, então só chassi e aero)
+  const ranks = carRanks(career);
+  const ups: PEvent[] = [];
+  for (const t of Object.values(career.teams)) {
+    const prev = snap.parts[t.id];
+    if (!prev) continue;
+    let total = 0, best: PartId | null = null, bestGain = 0, n = 0;
+    for (const p of TRACKED) {
+      const g = t.parts[p] - (prev[p] ?? t.parts[p]);
+      if (g > 0.3) { total += g; n++; if (g > bestGain) { bestGain = g; best = p; } }
+    }
+    if (best && total >= 1.5) ups.push({ k: 'atualizacao', t: t.id, part: best, gain: Math.round(bestGain * 10) / 10, parts: n, carRank: ranks[t.id] ?? 0 });
+  }
+  ups.sort((a, b) => (b as { gain: number }).gain - (a as { gain: number }).gain);
+  out.push(...ups.slice(0, 2));
+  for (const t of Object.values(career.teams)) {
+    const before = snap.balance[t.id];
+    if (before !== undefined && before >= -15 && t.balance < -15) out.push({ k: 'financas', t: t.id, balance: t.balance });
+  }
+  return out;
+}
