@@ -93,3 +93,8 @@ export function allArticles(career: Career): Article[] {
   for (const a of [...p.articles, ...p.archive]) if (!seen.has(a.id)) { seen.add(a.id); out.push(a); }
   return out.sort((x, y) => (x.date < y.date ? 1 : x.date > y.date ? -1 : 0));
 }
+
+export function articlesAbout(career: Career, opts: { driver?: string; team?: string; portal?: PortalId }): Article[] {
+  return allArticles(career).filter((a) =>
+    (!opts.driver || a.drivers.includes(opts.driver)) && (!opts.team || a.teams.includes(opts.team)) && (!opts.portal || a.portal === opts.portal));
+}
