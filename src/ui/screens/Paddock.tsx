@@ -338,3 +338,43 @@ function FeedTab({ onOpen, initialPortal }: { onOpen: (a: Article) => void; init
     </div>
   );
 }
+
+function PortalPage({ id, onOpen, onBack }: { id: PortalId; onOpen: (a: Article) => void; onBack: () => void }) {
+  const c = useCareer();
+  const mutate = useGame((s) => s.mutate);
+  const p = PORTALS[id];
+  const list = allArticles(c).filter((a) => a.portal === id);
+  const top = [...list].filter((a) => a.year === c.year).sort((a, b) => b.importance - a.importance || (a.date < b.date ? 1 : -1)).slice(0, 3);
+  const pick = (k: ArticleKind[]) => list.filter((a) => k.includes(a.kind)).slice(0, 4);
+  const followed = paddock(c).followed === id;
+  const sections: { title: string; items: Article[] }[] = [
+    { title: 'Notícias recentes', items: list.slice(0, 8) },
+    { title: 'Reportagens especiais', items: pick(['reportagem', 'exclusiva']) },
+    { title: 'Análises e opinião', items: pick(['analise', 'opiniao']) },
+    { title: 'Entrevistas', items: list.filter((a) => a.category === 'entrevistas').slice(0, 4) },
+    { title: 'Rumores', items: pick(['rumor']) },
+  ].filter((s) => s.items.length);
+  const cats = [...new Set(list.map((a) => a.category))];
+  return (
+    <div className="space-y-4">
+      <section className="rounded-xl overflow-hidden border border-line" style={{ background: `linear-gradient(120deg, ${p.logo.bg}, #0b0e13 85%)` }}>
+        <div className="p-4 flex flex-wrap items-center gap-3">
+          <button className="btn-ghost btn-sm" onClick={onBack}>← Portais</button>
+          <PortalLogo id={id} size="lg" />
+          <div className="flex-1 min-w-[180px]"><div className="text-sm" style={{ color: p.logo.fg }}>{p.slogan}</div><div className="text-[11px] text-white/60">{p.specialty} · inspirado em {p.inspiredBy}</div></div>
+          <button className={followed ? 'btn-primary btn-sm' : 'btn-ghost btn-sm'} onClick={() => mutate((cc) => { paddock(cc).followed = followed ? null : id; })}>{followed ? '★ Acompanhando' : '☆ Acompanhar'}</button>
+        </div>
+        <div className="px-4 pb-3 flex flex-wrap gap-1.5 text-[11px]">{cats.map((k) => <span key={k} className="chip bg-black/30 text-white/80">{CATEGORY_ICON[k]} {CATEGORY_LABEL[k]}</span>)}</div>
+      </section>
+      {!list.length ? <Panel><Empty>O {p.name} ainda não publicou nada nesta carreira.</Empty></Panel> : (
+        <>
+          <div className="grid md:grid-cols-3 gap-3">{top.map((a) => <ArticleCard key={a.id} a={a} onOpen={onOpen} big />)}</div>
+          <div className="grid lg:grid-cols-2 gap-4">
+            {sections.map((s) => <Panel key={s.title} title={s.title}><div className="space-y-2">{s.items.map((a) => <ArticleCard key={a.id} a={a} onOpen={onOpen} />)}</div></Panel>)}
+          </div>
+          <Panel title="Arquivo de publicações"><FeedTab onOpen={onOpen} initialPortal={id} /></Panel>
+        </>
+      )}
+    </div>
+  );
+}
