@@ -237,3 +237,20 @@ function rivalName(c: Career, r: Rivalry, id: string) {
   if (r.kind === 'fabricantes') return SUPPLIER_NAME[id as EngineSupplier] ?? id;
   return tn(c, id);
 }
+
+function RivalriesTab() {
+  const c = useCareer();
+  const all = [...paddock(c).rivalries].filter((r) => r.active || r.events.length >= 2).sort((a, b) => Number(b.active) - Number(a.active) || b.intensity - a.intensity);
+  if (!all.length) return <Panel title="Rivalidades"><Empty>Nenhuma rivalidade por enquanto. Elas nascem de toques, ordens ignoradas, disputas apertadas e declarações.</Empty></Panel>;
+  return (
+    <div className="grid md:grid-cols-2 gap-3">
+      {all.map((r) => (
+        <Panel key={r.id} title={`${rivalName(c, r, r.a)} × ${rivalName(c, r, r.b)}`} right={<span className={`chip text-[10px] ${r.active ? 'bg-accent/20 text-accent-soft' : 'bg-panel2 text-muted'}`}>{r.active ? rivalryHeat(r.intensity) : 'Adormecida'}</span>}>
+          <div className="text-xs text-muted mb-2">{RIVALRY_KIND_LABEL[r.kind]} · desde {r.since} · origem: {r.cause.toLowerCase()}</div>
+          <Meter value={r.intensity} color={r.intensity >= 55 ? '#ff453a' : '#ff9f0a'} label="Intensidade" />
+          <ul className="mt-2 space-y-1 text-xs">{r.events.slice(-5).reverse().map((e, i) => <li key={i}><span className="text-muted">{e.year} · etapa {e.round + 1}:</span> {e.text}</li>)}</ul>
+        </Panel>
+      ))}
+    </div>
+  );
+}
