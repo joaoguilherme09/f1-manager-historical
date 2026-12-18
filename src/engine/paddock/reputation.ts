@@ -9,3 +9,15 @@ export type RepKey = 'chefe' | `d:${string}` | `t:${string}` | `e:${string}`;
 export function rep(career: Career, key: RepKey | string): number {
   return paddock(career).reputation[key] ?? 50;
 }
+
+/** Ajuste gradual: efeito reduzido perto dos extremos, limitado a ±8 por acontecimento. */
+export function adjustRep(career: Career, key: RepKey | string, delta: number): number {
+  const p = paddock(career);
+  const cur = p.reputation[key] ?? 50;
+  const d = clamp(delta, -8, 8);
+  const away = (d > 0 && cur > 50) || (d < 0 && cur < 50);
+  const damp = away ? Math.max(0.2, 1 - Math.abs(cur - 50) / 55) : 1;
+  const next = round1(clamp(cur + d * damp, 5, 95));
+  p.reputation[key] = next;
+  return round1(next - cur);
+}
