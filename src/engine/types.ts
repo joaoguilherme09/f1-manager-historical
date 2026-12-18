@@ -511,6 +511,35 @@ export type AnswerTone =
   | 'elogiar-rival' | 'prometer' | 'humildade' | 'ambicao' | 'insatisfacao' | 'elogiar-equipe' | 'lealdade';
 
 export interface PressOption { tone: AnswerTone; text: string }
+export interface PressQuestion {
+  id: string;
+  portal: PortalId;
+  journalist: string;
+  topic: 'desempenho' | 'expectativa' | 'pilotos' | 'estrategia' | 'mecanica' | 'rivalidade' | 'contrato' | 'financas' | 'desenvolvimento' | 'objetivo' | 'companheiro';
+  text: string;
+  options: PressOption[];
+  /** Piloto ou equipe que a resposta pode afetar. */
+  driver?: string;
+  rival?: string;
+}
+
+/** Coletiva pendente do jogador (responder é opcional, mas recusar tem custo). */
+export interface PressConference {
+  id: string;
+  year: number;
+  round: number;
+  moment: PressMoment;
+  role: PressRole;
+  /** Quem fala: o chefe (jogador) ou o piloto do jogador. */
+  subject: string;
+  teamId: string;
+  context: string;
+  questions: PressQuestion[];
+  answers: (number | null)[];
+  /** Consequências aplicadas em cada resposta (exibidas ao jogador). */
+  effects?: string[][];
+}
+
 export interface StaffMember {
   id: string;
   name: string;
