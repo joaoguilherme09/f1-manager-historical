@@ -20,3 +20,6 @@ export function paddock(career: Career): PaddockState {
   }
   return career.paddock;
 }
+
+/** Gerador do paddock: separado do da carreira para não mudar os resultados da simulação. */
+export function prng(career: Career): Rng { return new Rng(paddock(career).rng); }
