@@ -174,3 +174,16 @@ const DRIVER: Record<string, QGen> = {
     options: [O('confianca', 'Pista boa para o nosso carro. Estou confiante.'), O('ambicao', 'Vou para vencer.'), O('humildade', 'Pontuar já seria ótimo.')],
   }),
 };
+
+const MOMENT_TOPICS: Record<PressMoment, { chefe: string[]; piloto: string[] }> = {
+  pretemporada: { chefe: ['objetivo', 'desenvolvimento', 'pilotos'], piloto: ['expectativa', 'companheiro', 'contrato'] },
+  'pre-corrida': { chefe: ['expectativa', 'rivalidade', 'pilotos'], piloto: ['expectativa', 'rivalidade', 'companheiro'] },
+  'pos-corrida': { chefe: ['desempenho', 'expectativa', 'rivalidade', 'pilotos'], piloto: ['desempenho', 'companheiro', 'rivalidade'] },
+  vitoria: { chefe: ['vitoria', 'rivalidade', 'objetivo'], piloto: ['desempenho', 'rivalidade', 'contrato'] },
+  podio: { chefe: ['expectativa', 'rivalidade', 'desenvolvimento'], piloto: ['desempenho', 'companheiro', 'expectativa'] },
+  'resultado-ruim': { chefe: ['desempenho', 'mecanica', 'pilotos', 'expectativa'], piloto: ['desempenho', 'companheiro', 'contrato'] },
+  crise: { chefe: ['desempenho', 'financas', 'objetivo', 'pilotos'], piloto: ['desempenho', 'contrato', 'companheiro'] },
+  contratacao: { chefe: ['pilotos', 'objetivo', 'expectativa'], piloto: ['contrato', 'companheiro', 'expectativa'] },
+  negociacao: { chefe: ['pilotos', 'financas', 'expectativa'], piloto: ['contrato', 'desempenho', 'expectativa'] },
+  'fim-temporada': { chefe: ['objetivo', 'desenvolvimento', 'pilotos', 'rivalidade'], piloto: ['contrato', 'desempenho', 'companheiro'] },
+};
