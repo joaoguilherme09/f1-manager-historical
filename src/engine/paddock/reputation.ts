@@ -35,3 +35,10 @@ export function adjustMeter(career: Career, m: keyof PressMeters, delta: number)
 export function relation(career: Career, key: string): number {
   return paddock(career).relations[key] ?? 0;
 }
+export function adjustRelation(career: Career, key: string, delta: number): number {
+  const p = paddock(career);
+  const cur = p.relations[key] ?? 0;
+  const next = round1(clamp(cur + clamp(delta, -10, 10), -30, 30));
+  p.relations[key] = next;
+  return round1(next - cur);
+}
