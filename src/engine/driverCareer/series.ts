@@ -27,3 +27,44 @@ function feederTeamState(def: FeederTeamDef, rng: Rng, prev?: TeamState): TeamSt
     lastConstructorPos: prev?.lastConstructorPos ?? 0,
   };
 }
+
+/** Piloto fictício gerado pelo jogo (marcado como gerado: nunca é tratado como dado histórico). */
+export function generateDriver(rng: Rng, year: number, level: number): DriverDef {
+  const keys = Object.keys(FIRST) as (keyof typeof FIRST)[];
+  const k = rng.pick(keys);
+  const first = rng.pick(FIRST[k]), last = rng.pick(LAST[k]);
+  const base = rng.normal(level, 3.2);
+  const v = (d = 0) => round1(clamp(base + d + rng.normal(0, 2.2), 50, 88));
+  const ratings = { overall: 0, pace: v(), racecraft: v(), consistency: v(-1), wet: v(-1), tyre: v(-0.5) };
+  ratings.overall = round1(ratings.pace * 0.35 + ratings.racecraft * 0.35 + ratings.consistency * 0.2 + ratings.tyre * 0.1);
+  const code = last.normalize('NFD').replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 3).padEnd(3, 'X');
+  return {
+    id: rng.id(GEN_PREFIX), name: `${first} ${last}`, code, nat: FLAGS[k], born: year - rng.int(18, 23), peak: ratings.overall,
+    avail: [[year, 2030]], dc: { ratings, generated: true },
+  };
+}
+
+/** Evolução de um piloto gerado entre temporadas (jovens melhoram um pouco). */
+function ageGenerated(def: DriverDef, year: number, rng: Rng) {
+  if (!def.dc) return;
+  const age = year - def.born;
+  const g = age <= 21 ? 1.2 : age <= 24 ? 0.7 : 0.2;
+  const r = def.dc.ratings;
+  const up = (x: number) => round1(clamp(x + rng.range(0, g * 1.6), 50, 90));
+  def.dc.ratings = { ...r, pace: up(r.pace), racecraft: up(r.racecraft), consistency: up(r.consistency), wet: up(r.wet), tyre: up(r.tyre) };
+  def.dc.ratings.overall = round1(def.dc.ratings.pace * 0.35 + def.dc.ratings.racecraft * 0.35 + def.dc.ratings.consistency * 0.2 + def.dc.ratings.tyre * 0.1);
+}
+
+/**
+ * Prospectos da base de dados: pilotos que estreiam na F1 nas duas temporadas seguintes e ainda não
+ * estão no grid da F1 do universo. Entram no grid simulado da categoria (não reproduz o grid oficial).
+ */
+export function prospectsFor(year: number, world: Career, taken: Set<string>): string[] {
+  return Object.values(DRIVERS)
+    .filter((d) => !d.dc && !d.custom && !taken.has(d.id))
+    .filter((d) => { const debut = d.avail[0][0]; const age = year - d.born; return debut >= year + 1 && debut <= year + 2 && age >= 18 && age <= 24; })
+    .filter((d) => !world.drivers[d.id]?.teamId && !world.drivers[d.id]?.reserveOf)
+    .sort((a, b) => driverRatings(b, year).overall - driverRatings(a, year).overall)
+    .slice(0, 6)
+    .map((d) => d.id);
+}
