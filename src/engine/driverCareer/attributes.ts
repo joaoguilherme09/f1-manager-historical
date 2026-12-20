@@ -43,3 +43,26 @@ export function validateAttrs(a: DCAttrs, age: number): string | null {
   if (total > CREATION.budget) return `Distribua no máximo ${CREATION.budget} pontos (atual: ${total}).`;
   return null;
 }
+
+/** Nota geral (mesma escala das avaliações dos pilotos do jogo). */
+export function overallOf(a: DCAttrs) {
+  return round1(a.quali * 0.3 + a.race * 0.3 + a.consistency * 0.2 + a.tyres * 0.1 + a.experience * 0.1);
+}
+
+/**
+ * Avaliações da simulação: classificação → pace (volta lançada), corrida → racecraft,
+ * consistência (com um pouco de experiência) → consistency, pneus → tyre, experiência → chuva.
+ */
+export function ratingsFromAttrs(a: DCAttrs): DriverRatings {
+  const c = (v: number) => round1(clamp(v, 40, 99));
+  return {
+    overall: c(overallOf(a)),
+    pace: c(a.quali),
+    racecraft: c(a.race),
+    consistency: c(a.consistency * 0.8 + a.experience * 0.2),
+    wet: c(a.experience * 0.5 + a.consistency * 0.25 + a.race * 0.25),
+    tyre: c(a.tyres),
+  };
+}
+
+export const cloneAttrs = (a: DCAttrs): DCAttrs => ({ ...a });
