@@ -1,0 +1,119 @@
+import { useState } from 'react';
+import { feederFormat, seriesName } from '../../data/feeder';
+import { chooseTeam, prepareDriverCareer, teamChoices, yearsAvailable } from '../../engine/driverCareer';
+import { ATTR_DESC, ATTR_IDS, ATTR_LABEL, CREATION, attrsTotal, defaultAttrs, maxExperienceFor, overallOf } from '../../engine/driverCareer/attributes';
+import { NATIONS, validateDriverInput, type DCDriverInput } from '../../engine/driverCareer/driver';
+import type { DCLook } from '../../engine/driverCareer/types';
+import type { Difficulty } from '../../engine/types';
+import { useGame } from '../../store/game';
+import { driverSaves, useDC } from '../../store/driverCareer';
+import { Meter, Panel, Rating } from '../components/ui';
+import { DriverLine, Helmet } from './components';
+
+const DESIGNS: { id: DCLook['design']; label: string }[] = [
+  { id: 'liso', label: 'Liso' }, { id: 'faixa', label: 'Faixa' }, { id: 'listras', label: 'Listras' }, { id: 'estrela', label: 'Estrela' },
+];
+
+/** Criação do piloto (passo 1) e escolha de uma equipe com vaga (passo 2). */
+export default function DCNew() {
+  const dc = useDC((s) => s.dc);
+  useDC((s) => s.rev);
+  return dc && dc.phase === 'setup' ? <TeamStep /> : <DriverStep />;
+}
+
+function DriverStep() {
+  const { setScreen, start } = useDC();
+  const toast = useGame((s) => s.toast);
+  const years = yearsAvailable();
+  const [year, setYear] = useState(years.includes(2017) ? 2017 : years[0]);
+  const [difficulty, setDifficulty] = useState<Difficulty>('realista');
+  const [name, setName] = useState('');
+  const [d, setD] = useState<DCDriverInput>({
+    first: '', last: '', nat: '🇧🇷', age: 19, number: 7, look: { helmet: '#ffd400', helmet2: '#00a650', design: 'faixa' }, attrs: defaultAttrs(),
+  });
+  const set = <K extends keyof DCDriverInput>(k: K, v: DCDriverInput[K]) => setD((x) => ({ ...x, [k]: v }));
+  const total = attrsTotal(d.attrs);
+  const left = CREATION.budget - total;
+  const expMax = maxExperienceFor(d.age);
+  const bump = (k: keyof DCDriverInput['attrs'], delta: number) => {
+    const v = d.attrs[k] + delta;
+    const max = k === 'experience' ? expMax : CREATION.max;
+    if (v < CREATION.min || v > max || (delta > 0 && left <= 0)) return;
+    set('attrs', { ...d.attrs, [k]: v });
+  };
+  const err = validateDriverInput(d);
+  const create = async () => {
+    if (err) { toast(err, 'err'); return; }
+    const slot = await driverSaves.freeSlot();
+    if (!slot) { toast('Todos os espaços de carreira de piloto estão ocupados.', 'err'); return; }
+    start(prepareDriverCareer({ name, year, difficulty, slot, driver: d }));
+  };
+
+  return (
+    <div className="max-w-5xl mx-auto px-4 py-6">
+      <button className="btn-ghost btn-sm mb-3" onClick={() => setScreen('hub')}>← Voltar</button>
+      <h1 className="text-3xl font-black">Novo piloto</h1>
+      <p className="text-muted text-sm mt-1">Passo 1 de 2 · crie seu piloto. A carreira começa na {seriesName(year)}.</p>
+      <div className="grid lg:grid-cols-2 gap-4 mt-4">
+        <Panel title="Identidade">
+          <div className="grid grid-cols-2 gap-3">
+            <label className="text-xs text-muted">Nome<input className="input mt-1" maxLength={16} value={d.first} onChange={(e) => set('first', e.target.value)} placeholder="Nome" /></label>
+            <label className="text-xs text-muted">Sobrenome<input className="input mt-1" maxLength={16} value={d.last} onChange={(e) => set('last', e.target.value)} placeholder="Sobrenome" /></label>
+            <label className="text-xs text-muted">Nacionalidade
+              <select className="input mt-1" value={d.nat} onChange={(e) => set('nat', e.target.value)}>
+                {NATIONS.map((n) => <option key={n.flag} value={n.flag}>{n.flag} {n.name}</option>)}
+              </select>
+            </label>
+            <label className="text-xs text-muted">Idade ({CREATION.minAge}–{CREATION.maxAge})<input className="input mt-1 num" type="number" min={CREATION.minAge} max={CREATION.maxAge} value={d.age} onChange={(e) => set('age', Number(e.target.value))} /></label>
+            <label className="text-xs text-muted">Número do carro<input className="input mt-1 num" type="number" min={CREATION.minNumber} max={CREATION.maxNumber} value={d.number} onChange={(e) => set('number', Number(e.target.value))} /></label>
+            <label className="text-xs text-muted">Nome da carreira (opcional)<input className="input mt-1" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder="Minha carreira" /></label>
+          </div>
+        </Panel>
+        <Panel title="Aparência">
+          <div className="flex items-center gap-4">
+            <Helmet look={d.look} size={88} />
+            <div className="flex-1 space-y-3">
+              <div className="flex gap-3">
+                <label className="text-xs text-muted flex-1">Cor principal<input className="input mt-1 p-1" type="color" value={d.look.helmet} onChange={(e) => set('look', { ...d.look, helmet: e.target.value })} /></label>
+                <label className="text-xs text-muted flex-1">Cor do detalhe<input className="input mt-1 p-1" type="color" value={d.look.helmet2} onChange={(e) => set('look', { ...d.look, helmet2: e.target.value })} /></label>
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {DESIGNS.map((x) => <button key={x.id} className={`btn-sm btn ${d.look.design === x.id ? 'bg-accent text-white' : 'bg-panel2 text-muted border border-line'}`} onClick={() => set('look', { ...d.look, design: x.id })}>{x.label}</button>)}
+              </div>
+            </div>
+          </div>
+        </Panel>
+        <Panel title="Atributos iniciais" right={<span className={`num text-[12px] normal-case ${left < 0 ? 'text-accent-soft' : ''}`}>{left} pontos livres</span>}>
+          <div className="space-y-3">
+            {ATTR_IDS.map((k) => (
+              <div key={k} className="flex items-center gap-3">
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-semibold">{ATTR_LABEL[k]}</div>
+                  <div className="text-[11px] text-muted truncate">{ATTR_DESC[k]}{k === 'experience' ? ` (máx. ${expMax} aos ${d.age} anos)` : ''}</div>
+                </div>
+                <button className="btn-ghost btn-sm w-9" onClick={() => bump(k, -1)} aria-label="Diminuir">−</button>
+                <span className="w-8 text-center"><Rating v={d.attrs[k]} /></span>
+                <button className="btn-ghost btn-sm w-9" onClick={() => bump(k, 1)} aria-label="Aumentar">+</button>
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-muted mt-3">Cada atributo fica entre {CREATION.min} e {CREATION.max}. Geral: <b className="num">{overallOf(d.attrs).toFixed(1)}</b> — um piloto em formação; a evolução vem com as corridas.</p>
+        </Panel>
+        <Panel title="Temporada e dificuldade">
+          <label className="text-xs text-muted">Temporada inicial
+            <select className="input mt-1" value={year} onChange={(e) => setYear(Number(e.target.value))}>
+              {years.map((y) => <option key={y} value={y}>{y} · {seriesName(y)}</option>)}
+            </select>
+          </label>
+          <div className="flex gap-1 mt-3">
+            {(['facil', 'realista', 'dificil'] as Difficulty[]).map((x) => <button key={x} className={`btn-sm btn flex-1 ${difficulty === x ? 'bg-accent text-white' : 'bg-panel2 text-muted border border-line'}`} onClick={() => setDifficulty(x)}>{x === 'facil' ? 'Fácil' : x === 'realista' ? 'Realista' : 'Difícil'}</button>)}
+          </div>
+          <p className="text-xs text-muted mt-3">{feederFormat(year).note}</p>
+          <p className="text-xs text-muted mt-2">A F1 desta carreira é o mesmo campeonato do Team Management (equipes, pilotos e simulação de {year} em diante, até 2021).</p>
+        </Panel>
+      </div>
+      {err && <p className="text-sm text-accent-soft mt-3">{err}</p>}
+      <button className="btn-primary w-full sm:w-auto mt-4 px-8" disabled={!!err} onClick={create}>Criar piloto e escolher equipe →</button>
+    </div>
+  );
+}
