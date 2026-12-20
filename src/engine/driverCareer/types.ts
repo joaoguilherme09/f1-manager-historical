@@ -15,3 +15,43 @@ export interface DCLook {
   helmet2: string;
   design: 'liso' | 'faixa' | 'listras' | 'estrela';
 }
+
+export interface DCPlayer {
+  id: string;
+  first: string;
+  last: string;
+  nat: string;
+  born: number;
+  /** Idade ao criar a carreira. */
+  startAge: number;
+  number: number;
+  look: DCLook;
+  attrs: DCAttrs;
+  /** Atributos no início da temporada (base do resumo e do limite de evolução por temporada). */
+  seasonStart: DCAttrs;
+}
+
+export interface DCStatLine {
+  races: number;
+  wins: number;
+  podiums: number;
+  poles: number;
+  fastestLaps: number;
+  points: number;
+  dnfs: number;
+  bestFinish: number | null;
+  bestChampPos: number | null;
+  seasons: number;
+}
+
+export interface DCContract {
+  category: CategoryId;
+  teamId: string;
+  teamName: string;
+  startYear: number;
+  /** Última temporada coberta. */
+  endYear: number;
+  /** M US$ por temporada. */
+  salary: number;
+  role: 'titular';
+}
