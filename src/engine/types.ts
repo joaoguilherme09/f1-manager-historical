@@ -120,6 +120,8 @@ export interface DriverDef {
   yearAdj?: Record<number, number>;
   /** Piloto criado pelo jogador: evolui de overall até potential. */
   custom?: { startYear: number; overall: number; potential: number };
+  /** Piloto do Driver Career (o criado pelo jogador ou um gerado para as categorias de base): avaliações vêm dos atributos. */
+  dc?: { ratings: DriverRatings; generated?: boolean };
 }
 
 // ---------- Estado dinâmico ----------
@@ -956,4 +958,6 @@ export interface Career {
   /** Paddock e imprensa: notícias, rumores, entrevistas, reputação e rivalidades. Ausente em saves antigos. */
   paddock?: PaddockState;
   stats: { races: number; wins: number; podiums: number; poles: number; titles: number; cTitles: number };
+  /** Universo do Driver Career: ninguém administra a equipe playerTeamId (todas seguem a IA). Ausente no Team Management. */
+  universe?: { mode: 'driver'; driverId: string };
 }
