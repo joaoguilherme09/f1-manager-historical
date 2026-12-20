@@ -87,3 +87,12 @@ export function dcStore(kv: KV) {
 
 /** Backup em JSON (para levar a outro aparelho). */
 export const exportDC = (dc: DriverCareer) => JSON.stringify(dc);
+
+/** Importa um backup num espaço livre, com novo id (nunca substitui outra carreira). */
+export function importDC(json: string, slot: string, newId: string): DriverCareer {
+  const dc = JSON.parse(json) as DriverCareer;
+  dc.slot = slot;
+  dc.id = newId;
+  dc.updatedAt = Date.now();
+  return prepareLoaded(dc);
+}
