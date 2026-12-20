@@ -130,3 +130,5 @@ export function advanceWorld(world: Career, f1Team: string | null) {
 
 /** Salário de referência de um estreante na F1 (escala do jogo). */
 export const f1RookieSalary = (overall: number) => round1(Math.max(0.5, salaryFor(overall) * 0.7));
+
+export const worldDriverName = (id: string) => DRIVERS[id]?.name ?? id;
