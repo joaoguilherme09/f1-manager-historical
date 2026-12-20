@@ -89,3 +89,52 @@ export interface DCSessionLine {
   fl?: boolean;
   field: number;
 }
+
+export interface DCRoundRecord {
+  year: number;
+  category: CategoryId;
+  round: number;
+  gp: string;
+  track: string;
+  teamId: string;
+  qualiPos: number | null;
+  pole: boolean;
+  sessions: DCSessionLine[];
+  points: number;
+  champPos: number;
+}
+
+export interface DCTeammateDuel {
+  name: string;
+  points: number;
+  champPos: number;
+  /** [jogador, companheiro] */
+  quali: [number, number];
+  race: [number, number];
+}
+
+export interface DCSeasonRecord {
+  year: number;
+  category: CategoryId;
+  series: string;
+  teamId: string;
+  teamName: string;
+  color: string;
+  champPos: number;
+  field: number;
+  points: number;
+  wins: number;
+  podiums: number;
+  poles: number;
+  fastestLaps: number;
+  dnfs: number;
+  races: number;
+  bestFinish: number | null;
+  attrsStart: DCAttrs;
+  attrsEnd: DCAttrs;
+  teammate: DCTeammateDuel | null;
+  champion: { name: string; team: string; pts: number };
+  teamChampion: { name: string; pts: number };
+  /** Classificação final (nomes gravados: o save não depende de pilotos gerados antigos). */
+  table: { name: string; team: string; pts: number; me?: boolean }[];
+}
