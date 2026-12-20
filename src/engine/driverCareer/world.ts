@@ -50,3 +50,51 @@ export interface F1Seat {
   pos: number;
   attractiveness: number;
 }
+
+/**
+ * Vagas reais da F1 para a próxima temporada: equipes que seguem no grid com menos de dois pilotos
+ * garantidos (contrato em vigor ou pré-contrato). O piloto substituído é o de pior avaliação
+ * entre os que estão em fim de contrato sem renovação.
+ */
+export function f1Seats(world: Career): F1Seat[] {
+  const Y = world.year + 1;
+  if (!worldHasNext(world)) return [];
+  const next = new Set(gridFor(world, Y).map((t) => t.id));
+  const order = standings(world).constructors.map((c) => c.t);
+  const out: F1Seat[] = [];
+  for (const t of world.teamOrder) {
+    if (!next.has(t)) continue;
+    const cur = teamDrivers(world, t);
+    const staying = cur.filter((d) => world.drivers[d].contractEnd >= Y && !world.drivers[d].nextTeamId);
+    const incoming = Object.values(world.drivers).filter((s) => s.nextTeamId === t && s.id !== PLAYER_ID).map((s) => s.id);
+    const committed = new Set([...staying, ...incoming]);
+    if (committed.size >= 2) continue;
+    const leaving = cur.filter((d) => !committed.has(d) && world.drivers[d].nextTeamId !== t)
+      .sort((a, b) => ratingsOf(world, a).overall - ratingsOf(world, b).overall);
+    const replaces = leaving[0] ?? null;
+    out.push({
+      teamId: t, replaces, replacedRating: replaces ? ratingsOf(world, replaces).overall : 72,
+      pos: order.indexOf(t) + 1 || order.length, attractiveness: teamAttractiveness(world, world.teams[t]),
+    });
+  }
+  return out;
+}
+
+/** Assina o piloto com uma equipe da F1 para a próxima temporada (pré-contrato do motor). */
+export function signF1(world: Career, teamId: string, years: number, salary: number, replaces: string | null) {
+  const st = ensureDriverState(world, PLAYER_ID);
+  st.nextTeamId = teamId;
+  st.nextSalary = salary;
+  st.nextContractEnd = world.year + years;
+  st.nextTerms = noTerms();
+  st.nextReplaces = replaces;
+  if (world.rivalBids) world.rivalBids = world.rivalBids.filter((b) => b.driverId !== PLAYER_ID);
+}
+
+/** Renova o contrato do piloto com a equipe atual da F1. */
+export function renewF1(world: Career, years: number, salary: number) {
+  const st = ensureDriverState(world, PLAYER_ID);
+  st.contractEnd = world.year + years;
+  st.salary = salary;
+  if (world.rivalBids) world.rivalBids = world.rivalBids.filter((b) => b.driverId !== PLAYER_ID);
+}
