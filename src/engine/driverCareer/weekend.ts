@@ -112,3 +112,57 @@ export function scoreFeederRace(rows: RaceEntryResult[], def: FeederRaceDef, fmt
     if (r) r.pts += fmt.pole;
   }
 }
+
+/** Disputa a próxima corrida do fim de semana. Devolve true quando a etapa terminou. */
+export function runFeederRace(dc: DriverCareer): boolean {
+  const s = dc.series!, w = dc.weekend!;
+  if (!w.qualiDone) runFeederQuali(dc);
+  const fmt = feederFormat(s.year);
+  const def = fmt.races[w.races.length];
+  if (!def) return true;
+  const rng = rngOf(s);
+  const ev = s.calendar[s.round];
+  const fc = w.base.forecast[w.base.forecast.length - 1];
+  const race = initRace(s, s.round, {
+    grid: raceGrid(w, def), kind: def.kind, laps: feederLaps(ev.track, def.km), rainChance: fc.rainChance,
+    seed: Math.floor(rng.next() * 1e9), practice: w.base.practice,
+  });
+  runToEnd(s, race);
+  const results = classify(s, race);
+  scoreFeederRace(results, def, fmt, race.fastest, w.grid[0] ?? null);
+  const run: DCRaceRun = {
+    key: def.key, label: def.label, kind: def.kind, results, fastest: race.fastest, sc: race.scCount, vsc: race.vscCount,
+    wet: race.rainPlan ? race.rainPlan.peak * 0.8 : 0,
+  };
+  w.races.push(run);
+  commit(s, rng);
+  return w.races.length >= fmt.races.length;
+}
+
+/** Resultado da etapa no formato do motor (alimenta a classificação via `standings`). */
+export function feederEventResult(s: Career, w: DCFeederWeekend): EventResult {
+  const ev = s.calendar[w.round];
+  const feature = w.races.find((r) => r.key === 'feature') ?? w.races[0];
+  const sprints = w.races.filter((r) => r !== feature).flatMap((r) => r.results);
+  return {
+    round: w.round, track: ev.track, gp: ev.gp, pole: w.grid[0], quali: w.grid, race: feature.results, sprint: sprints.length ? sprints : undefined,
+    fastestLap: feature.fastest ?? undefined, weather: weatherLabel(Math.max(0, ...w.races.map((r) => r.wet))),
+    sc: w.races.reduce((a, r) => a + r.sc, 0), vsc: w.races.reduce((a, r) => a + r.vsc, 0),
+  };
+}
+
+// ---------- F1 (universo compartilhado) ----------
+export function f1Sessions(dc: DriverCareer): SessionInfo[] {
+  const wd = dc.world;
+  const ev = wd.calendar[wd.round];
+  const w = wd.weekend;
+  const st = w?.stage;
+  const order = ['practice', 'quali', 'sprint', 'race', 'done'];
+  const at = st ? order.indexOf(st) : 0;
+  return [
+    { key: 'practice', label: 'Treinos livres', done: at > 0 },
+    { key: 'quali', label: 'Classificação (Q1–Q3)', done: at > 1 },
+    ...(ev?.sprint ? [{ key: 'sprint', label: 'Sprint', done: at > 2 }] : []),
+    { key: 'race', label: 'Grande Prêmio', done: at > 3 },
+  ];
+}
