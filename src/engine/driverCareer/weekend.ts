@@ -86,3 +86,29 @@ export function runFeederQuali(dc: DriverCareer) {
 
 /** Ordem de chegada (classificados e depois abandonos), usada pelos grids invertidos. */
 const finishOrder = (rows: RaceEntryResult[]) => rows.map((r) => r.d);
+
+export function raceGrid(w: DCFeederWeekend, def: FeederRaceDef): string[] {
+  const src = def.grid.from === 'quali' ? w.grid : finishOrder(w.races.find((r) => r.key === def.grid.from)?.results ?? []);
+  const base = src.length ? src : w.grid;
+  const n = Math.min(def.grid.reverse, base.length);
+  return [...base.slice(0, n).reverse(), ...base.slice(n)];
+}
+
+/** Voltas pela distância da corrida da categoria (nunca mais que a corrida da F1). */
+export function feederLaps(trackId: string, km: number) {
+  const t = getTrack(trackId);
+  return clamp(Math.round(km / t.lengthKm), 8, t.laps);
+}
+
+/** Pontuação da categoria: tabela da corrida, volta mais rápida e pole (somada na corrida principal). */
+export function scoreFeederRace(rows: RaceEntryResult[], def: FeederRaceDef, fmt: FeederFormat, fastest: { d: string } | null, poleD: string | null) {
+  for (const r of rows) { r.pts = r.pos && r.pos <= def.points.length ? def.points[r.pos - 1] : 0; r.fl = undefined; }
+  if (fastest) {
+    const r = rows.find((x) => x.d === fastest.d);
+    if (r) { r.fl = true; if (r.pos && (fmt.flTop === null || r.pos <= fmt.flTop)) r.pts += fmt.fl; }
+  }
+  if (def.key === 'feature' && poleD) {
+    const r = rows.find((x) => x.d === poleD);
+    if (r) r.pts += fmt.pole;
+  }
+}
