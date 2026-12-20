@@ -26,3 +26,6 @@ const input = (extra: Partial<DCDriverInput> = {}): DCDriverInput => ({
 const mk = (year = 2017, slot = 'dc1', extra: Partial<DCDriverInput> = {}) =>
   prepareDriverCareer({ name: '', year, difficulty: 'realista', slot, driver: input(extra) });
 const firstFree = (dc: DriverCareer) => teamChoices(dc).find((t) => t.free > 0)!;
+const start = (year = 2017, slot = 'dc1', extra: Partial<DCDriverInput> = {}) => { const dc = mk(year, slot, extra); chooseTeam(dc, firstFree(dc).teamId); return dc; };
+const playSeason = (dc: DriverCareer) => { let g = 0; while (dc.phase === 'season' && g++ < 30) { const e = simulateRound(dc); if (e) { assert(false, e); break; } } };
+const strong = (v: number): DCAttrs => ({ quali: v, race: v, consistency: v, tyres: v, experience: v });
