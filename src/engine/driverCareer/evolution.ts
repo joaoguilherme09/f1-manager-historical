@@ -19,3 +19,30 @@ export const EVOLUTION = {
 export function ageFactor(age: number) {
   return age <= 21 ? 1.1 : age <= 24 ? 1 : age <= 27 ? 0.8 : age <= 30 ? 0.55 : 0.35;
 }
+
+/** Quanto mais perto do teto, menor o ganho. */
+export function headroom(v: number) {
+  return clamp((EVOLUTION.ceiling - v) / 25, 0.1, 1);
+}
+
+/** Desempenho relativo (1 = venceu, 0 = último). */
+const rel = (pos: number | null, field: number) => (pos ? 1 - (pos - 1) / Math.max(1, field - 1) : 0);
+
+/** Ganho bruto de cada atributo numa etapa, antes dos limites. */
+export function roundGains(rec: DCRoundRecord): Partial<DCAttrs> {
+  const races = rec.sessions.filter((s) => s.kind !== 'quali' && s.status !== 'DNQ');
+  const q = rec.sessions.find((s) => s.kind === 'quali');
+  const best = Math.max(0, ...races.map((r) => rel(r.status === 'FIN' ? r.pos : null, r.field)));
+  const wins = races.filter((r) => r.pos === 1).length;
+  const podiums = races.filter((r) => r.pos && r.pos <= 3).length;
+  const dnfs = races.filter((r) => r.status === 'DNF' || r.status === 'DSQ').length;
+  const main = races.find((r) => r.kind === 'race');
+  const gained = main && main.status === 'FIN' && main.pos && main.grid ? clamp((main.grid - main.pos) / 8, 0, 1) : 0;
+  return {
+    experience: 0.22 + races.length * 0.04,
+    quali: q ? 0.05 + 0.14 * rel(q.pos, q.field) + (rec.pole ? 0.08 : 0) : 0,
+    race: 0.05 + 0.13 * best + 0.05 * wins + 0.02 * podiums,
+    consistency: dnfs ? 0 : 0.06 + 0.06 * Math.min(1, races.length / 2),
+    tyres: main && main.status === 'FIN' ? 0.04 + 0.1 * Math.max(gained, rel(main.pos, main.field) * 0.6) : 0.02,
+  };
+}
