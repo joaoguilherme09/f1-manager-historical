@@ -66,3 +66,9 @@ export function ratingsFromAttrs(a: DCAttrs): DriverRatings {
 }
 
 export const cloneAttrs = (a: DCAttrs): DCAttrs => ({ ...a });
+
+export function attrsDiff(from: DCAttrs, to: DCAttrs): DCAttrs {
+  const out = {} as DCAttrs;
+  for (const k of ATTR_IDS) out[k] = round1(to[k] - from[k]);
+  return out;
+}
