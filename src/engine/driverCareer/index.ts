@@ -161,3 +161,37 @@ function completeF1Round(dc: DriverCareer) {
   dcNews(dc, rec.sessions.some((x) => x.pos === 1 && x.kind !== 'quali') ? 'good' : 'race', `${ev.gp}: ${rec.sessions.filter((x) => x.kind !== 'quali').map((x) => `${x.label} ${x.pos ? `${x.pos}º` : x.status}`).join(' · ')} · ${rec.champPos}º no Mundial.`);
   if (w.round >= w.calendar.length) { dc.phase = 'seasonEnd'; dcNews(dc, 'info', `Fim da temporada ${dc.year} da Fórmula 1.`); }
 }
+
+/** Abre o fim de semana sem disputar sessão (para escolher o programa do treino). */
+export function openWeekend(dc: DriverCareer): string | null {
+  if (dc.phase !== 'season') return 'A temporada não está em andamento.';
+  return dc.category === 'F1' ? beginWeekend(dc.world) : beginFeederWeekend(dc);
+}
+
+/** Executa a próxima sessão da etapa. `done` = etapa encerrada. */
+export function runNextSession(dc: DriverCareer): { done: boolean; error?: string } {
+  if (dc.phase !== 'season') return { done: false, error: 'A temporada não está em andamento.' };
+  if (dc.category === 'F1') {
+    const r = runF1Session(dc);
+    if (r.done) completeF1Round(dc);
+    return r;
+  }
+  const err = beginFeederWeekend(dc);
+  if (err) return { done: false, error: err };
+  const w = dc.weekend!;
+  if (!w.base.practice.done) { runFeederPractice(dc); return { done: false }; }
+  if (!w.qualiDone) { runFeederQuali(dc); return { done: false }; }
+  if (runFeederRace(dc)) { completeFeederRound(dc); return { done: true }; }
+  return { done: false };
+}
+
+/** Simula a etapa inteira (todas as sessões restantes). */
+export function simulateRound(dc: DriverCareer): string | null {
+  let guard = 0;
+  while (guard++ < 10) {
+    const r = runNextSession(dc);
+    if (r.error) return r.error;
+    if (r.done) return null;
+  }
+  return 'A etapa não terminou.';
+}
