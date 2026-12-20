@@ -45,3 +45,12 @@ export function makePlayer(i: DCDriverInput, year: number): DCPlayer {
     look: { ...i.look }, attrs: { ...i.attrs }, seasonStart: { ...i.attrs },
   };
 }
+
+export const fullName = (p: DCPlayer) => `${p.first} ${p.last}`;
+export const playerAge = (dc: DriverCareer) => dc.year - dc.player.born;
+
+/** Sigla de três letras a partir do sobrenome (como nas transmissões). */
+export function driverCode(last: string) {
+  const letters = last.normalize('NFD').replace(/[^a-zA-Z]/g, '').toUpperCase();
+  return (letters || 'PIL').slice(0, 3).padEnd(3, 'X');
+}
