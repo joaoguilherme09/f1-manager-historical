@@ -68,3 +68,24 @@ export function prospectsFor(year: number, world: Career, taken: Set<string>): s
     .slice(0, 6)
     .map((d) => d.id);
 }
+
+/** Nível médio dos pilotos gerados por força da equipe (as melhores atraem os melhores). */
+const levelFor = (strength: number, difficulty: Difficulty) => 69 + (strength - 70) * 0.18 + (difficulty === 'facil' ? -1.5 : difficulty === 'dificil' ? 1.5 : 0);
+
+function emptySeries(year: number, difficulty: Difficulty, rng: Rng): Career {
+  return {
+    version: SAVE_VERSION, id: rng.id('f2'), slot: '', name: 'Categoria de base', createdAt: Date.now(), updatedAt: Date.now(),
+    difficulty, simMode: 'rapido', autoPause: false, playerTeamId: '', startYear: year, year, rng: 0,
+    teams: {}, teamOrder: [], drivers: {}, customDrivers: [], staff: {}, calendar: feederCalendar(year), round: 0, results: [], weekend: null,
+    history: [], news: [], phase: 'season', board: { objective: 1, satisfaction: 60, warnings: 0 },
+    stats: { races: 0, wins: 0, podiums: 0, poles: 0, titles: 0, cTitles: 0 },
+  };
+}
+
+/** Coloca um piloto numa equipe da categoria (sem tirar ninguém: a vaga precisa estar livre). */
+export function seatInSeries(series: Career, d: string, teamId: string, endYear: number): boolean {
+  if (teamDrivers(series, teamId).length >= 2) return false;
+  const st = ensureDriverState(series, d);
+  st.teamId = teamId; st.reserveOf = null; st.contractEnd = endYear; st.salary = 0;
+  return true;
+}
