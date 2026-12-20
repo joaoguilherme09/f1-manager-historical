@@ -17,6 +17,12 @@ function customOverall(def: DriverDef, year: number) {
 }
 
 export function driverRatings(def: DriverDef, year: number, form = 0): DriverRatings {
+  if (def.dc) {
+    // Driver Career: atributos próprios (evoluem pelos resultados, não pela idade)
+    const f = (v: number) => round1(clamp(v + form, 40, 99));
+    const r = def.dc.ratings;
+    return { overall: f(r.overall), pace: f(r.pace), racecraft: f(r.racecraft), consistency: f(r.consistency), wet: f(r.wet), tyre: f(r.tyre) };
+  }
   const age = year - def.born;
   let o = def.custom ? customOverall(def, year) : def.peak;
   if (!def.custom) {
