@@ -73,3 +73,21 @@ export function evolveAfterRound(dc: DriverCareer, rec: DCRoundRecord) {
   if (hasGain(deltas)) dc.evolution.push({ year: dc.year, round: rec.round, category: rec.category, reason: `${rec.gp}`, deltas });
   return deltas;
 }
+
+/** Ajuste do fim da temporada: posição no campeonato e duelo com o companheiro. */
+export function evolveSeasonEnd(dc: DriverCareer, champPos: number, field: number, beatMate: boolean) {
+  const r = rel(champPos, field);
+  const raw: Partial<Record<DCAttrId, number>> = {
+    experience: 0.6,
+    quali: 0.2 + 0.5 * r,
+    race: 0.2 + 0.6 * r + (beatMate ? 0.2 : 0),
+    consistency: 0.15 + 0.35 * r,
+    tyres: 0.15 + 0.3 * r,
+  };
+  const deltas = applyGains(dc, raw, 1);
+  if (hasGain(deltas)) dc.evolution.push({ year: dc.year, round: -1, category: dc.category, reason: `Balanço da temporada ${dc.year} (${champPos}º)`, deltas });
+  return deltas;
+}
+
+/** Evolução da temporada inteira (para o resumo). */
+export const seasonEvolution = (dc: DriverCareer): DCAttrs => attrsDiff(dc.player.seasonStart, dc.player.attrs);
