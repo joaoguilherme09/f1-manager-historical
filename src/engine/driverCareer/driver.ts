@@ -54,3 +54,27 @@ export function driverCode(last: string) {
   const letters = last.normalize('NFD').replace(/[^a-zA-Z]/g, '').toUpperCase();
   return (letters || 'PIL').slice(0, 3).padEnd(3, 'X');
 }
+
+/** DriverDef do piloto do jogador: as avaliações vêm direto dos atributos atuais. */
+export function playerDef(dc: DriverCareer): DriverDef {
+  const p = dc.player;
+  return {
+    id: PLAYER_ID, name: fullName(p), code: driverCode(p.last), nat: p.nat, born: p.born, peak: overallOf(p.attrs),
+    avail: [[dc.startYear, 2030]], dc: { ratings: ratingsFromAttrs(p.attrs) },
+  };
+}
+
+/** Atualiza o piloto do jogador na base (depois de qualquer evolução de atributos). */
+export function syncPlayer(dc: DriverCareer) {
+  DRIVERS[PLAYER_ID] = playerDef(dc);
+}
+
+/**
+ * Registra os pilotos desta carreira na base global: limpa os de outra carreira (Team Management
+ * ou outro Driver Career), registra os gerados da categoria de base e o piloto do jogador.
+ */
+export function registerDriverCareer(dc: DriverCareer) {
+  registerCustomDrivers(dc.world.customDrivers);
+  for (const d of [...(dc.series?.customDrivers ?? []), ...(dc.nextSeries?.customDrivers ?? [])]) DRIVERS[d.id] = d;
+  syncPlayer(dc);
+}
