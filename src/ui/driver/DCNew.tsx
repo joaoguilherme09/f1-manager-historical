@@ -117,3 +117,46 @@ function DriverStep() {
     </div>
   );
 }
+
+function TeamStep() {
+  const dc = useDC((s) => s.dc)!;
+  const { mutate, saveNow, setScreen } = useDC();
+  const toast = useGame((s) => s.toast);
+  const teams = teamChoices(dc);
+  const pick = async (teamId: string) => {
+    const err = mutate((c) => chooseTeam(c, teamId));
+    if (err) { toast(err, 'err'); return; }
+    try { await saveNow(); } catch (e) { toast((e as Error).message, 'err'); }
+    toast('Contrato assinado! Boa temporada.', 'ok');
+    setScreen('dashboard');
+  };
+  const back = () => useDC.setState({ dc: null, screen: 'new' });
+  return (
+    <div className="max-w-5xl mx-auto px-4 py-6">
+      <button className="btn-ghost btn-sm mb-3" onClick={back}>← Refazer piloto</button>
+      <h1 className="text-3xl font-black">Escolha sua equipe</h1>
+      <p className="text-muted text-sm mt-1">Passo 2 de 2 · {seriesName(dc.year)} {dc.year}. Só equipes com vaga livre podem contratar: nenhum piloto com contrato perde o lugar.</p>
+      <p className="text-[11px] text-muted mt-1">Grid simulado: equipes da época com força estimada pelo jogo; pilotos da base de dados que ainda não chegaram à F1 e nomes fictícios. Não reproduz o grid oficial.</p>
+      <div className="grid md:grid-cols-2 gap-3 mt-4">
+        {teams.map((t) => (
+          <div key={t.teamId} className={`panel p-4 ${t.free ? '' : 'opacity-60'}`}>
+            <div className="flex items-center gap-2">
+              <span className="w-1.5 h-8 rounded" style={{ background: t.color }} />
+              <div className="min-w-0 flex-1">
+                <div className="font-bold truncate">{t.nat} {t.name}</div>
+                <div className="text-[11px] text-muted">Desempenho estimado: {t.expected}º de {teams.length} · Temporada anterior: {t.lastPos ? `${t.lastPos}º` : 'sem dado cadastrado'}</div>
+              </div>
+              {t.free ? <span className="chip bg-[#30d158]/15 text-[#30d158]">{t.free} vaga</span> : <span className="chip bg-panel2 text-muted">completa</span>}
+            </div>
+            <div className="mt-3"><Meter label="Competitividade do carro" value={t.competitiveness} color={t.color === '#f2f2f2' ? '#9aa0a6' : t.color} /></div>
+            <div className="mt-3 space-y-1.5">
+              {t.drivers.map((x) => <DriverLine key={x.id} id={x.id} rating={x.overall} />)}
+              {Array.from({ length: t.free }, (_, i) => <div key={i} className="rounded-lg px-3 py-2 border border-dashed border-line text-sm text-muted">Vaga livre</div>)}
+            </div>
+            <button className="btn-primary w-full mt-3" disabled={!t.free} onClick={() => pick(t.teamId)}>{t.free ? 'Assinar com esta equipe' : 'Sem vaga'}</button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
