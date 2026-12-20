@@ -26,3 +26,46 @@ interface DCState {
   saveNow: () => Promise<void>;
   quit: () => Promise<void>;
 }
+
+let timer: ReturnType<typeof setTimeout> | null = null;
+
+export const useDC = create<DCState>((setState, getState) => ({
+  open: false,
+  dc: null,
+  rev: 0,
+  screen: 'hub',
+  saving: false,
+  enter: () => setState({ open: true, dc: null, screen: 'hub' }),
+  exit: () => { void getState().saveNow(); setState({ open: false, dc: null, screen: 'hub' }); },
+  setScreen: (screen) => { setState({ screen }); window.scrollTo?.(0, 0); },
+  start: (dc) => {
+    setState({ dc, rev: getState().rev + 1, screen: dc.phase === 'setup' ? 'new' : dc.phase === 'season' ? 'dashboard' : 'offers' });
+  },
+  mutate: (fn) => {
+    const dc = getState().dc;
+    if (!dc) return undefined;
+    const r = fn(dc);
+    dc.updatedAt = Date.now();
+    setState({ rev: getState().rev + 1 });
+    if (dc.phase !== 'setup') {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => void getState().saveNow().catch((e: Error) => useGame.getState().toast(e.message, 'err')), 400);
+    }
+    return r;
+  },
+  saveNow: async () => {
+    const dc = getState().dc;
+    if (!dc || dc.phase === 'setup') return;
+    setState({ saving: true });
+    try { await driverSaves.save(dc); } finally { setState({ saving: false }); }
+  },
+  quit: async () => {
+    await getState().saveNow();
+    setState({ dc: null, screen: 'hub' });
+  },
+}));
+
+if (typeof window !== 'undefined') {
+  const flush = () => { const dc = useDC.getState().dc; if (dc && dc.phase !== 'setup') void driverSaves.save(dc).catch(() => undefined); };
+  window.addEventListener('pagehide', flush);
+}
