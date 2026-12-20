@@ -195,3 +195,102 @@ export function simulateRound(dc: DriverCareer): string | null {
   }
   return 'A etapa não terminou.';
 }
+
+// ---------- Fim de temporada ----------
+/** Encerra a temporada: resumo, evolução final, estatísticas e oportunidades. */
+export function endSeason(dc: DriverCareer): string | null {
+  if (dc.phase !== 'seasonEnd') return 'A temporada ainda não terminou.';
+  if (dc.seasons.some((s) => s.year === dc.year && s.category === dc.category)) return null;
+  const rng = rngOf(dc);
+  const c = dc.category === 'F1' ? dc.world : dc.series!;
+  if (dc.category === 'F1') { if (!dc.world.history.some((h) => h.year === dc.year)) closeSeason(dc.world); }
+  else {
+    finishWorldSeason(dc.world);
+    standings(c).constructors.forEach((x, i) => { if (c.teams[x.t]) c.teams[x.t].lastConstructorPos = i + 1; });
+  }
+  const pre = seasonRecord(dc, c);
+  const beat = !!pre.teammate && pre.points > pre.teammate.points;
+  evolveSeasonEnd(dc, pre.champPos, pre.field, beat);
+  const rec = seasonRecord(dc, c); // com a evolução final
+  dc.seasons.push(rec);
+  closeStatsSeason(dc, dc.category, rec.champPos);
+  dcNews(dc, rec.champPos === 1 ? 'good' : 'info', `${rec.series} ${dc.year}: ${rec.champPos}º lugar com ${rec.points} pontos.${rec.champPos === 1 ? ' CAMPEÃO!' : ''}`);
+
+  dc.offers = [];
+  if (!worldHasNext(dc.world)) {
+    dc.phase = 'finished';
+    dcNews(dc, 'info', 'Fim da Era Histórica 2010–2021: a carreira chega ao último ano disponível no jogo.');
+    commit(dc, rng);
+    return null;
+  }
+  const offers: DCOffer[] = [];
+  if (dc.category === 'F1') {
+    const renew = f1Renewal(dc, rec, rng);
+    if (renew) offers.push(renew);
+    offers.push(...f1Offers(dc, rec, rng));
+    if (!offers.length) {
+      dc.nextSeries = nextSeries(null, dc.year + 1, dc.difficulty, dc.world, rng);
+      offers.push(...feederOffers(dc, rec, dc.nextSeries, rng).map((o) => ({ ...o, note: 'Sem vaga na F1: volta à categoria de base para se reerguer.' })));
+    }
+  } else {
+    dc.nextSeries = nextSeries(dc.series, dc.year + 1, dc.difficulty, dc.world, rng, dc.contract?.teamId ?? null);
+    offers.push(...f1Offers(dc, rec, rng));
+    offers.push(...feederOffers(dc, rec, dc.nextSeries, rng));
+  }
+  dc.offers = offers;
+  for (const o of offers) if (o.kind !== 'renovacao') dcNews(dc, 'contract', `Proposta: ${o.teamName} (${o.category}) — ${o.seat}.`);
+  commit(dc, rng);
+  return null;
+}
+
+/** Aceita uma proposta e vira para a próxima temporada. */
+export function acceptOffer(dc: DriverCareer, offerId: string): string | null {
+  if (dc.phase !== 'seasonEnd') return 'Nenhuma proposta pendente.';
+  if (!dc.seasons.some((s) => s.year === dc.year)) return 'Encerre a temporada antes.';
+  const o = dc.offers.find((x) => x.id === offerId);
+  if (!o) return 'Proposta não encontrada.';
+  const Y = dc.year + 1;
+  const rng = rngOf(dc);
+  if (o.category === 'F1') {
+    if (o.kind === 'renovacao') { if (dc.contract!.endYear < Y) renewF1(dc.world, o.years, o.salary); }
+    else signF1(dc.world, o.teamId, o.years, o.salary, o.replaces ?? null);
+    advanceWorld(dc.world, o.teamId);
+    const endYear = o.kind === 'renovacao' && dc.contract!.endYear >= Y ? dc.contract!.endYear : dc.year + o.years;
+    dc.world.drivers[PLAYER_ID].contractEnd = endYear;
+    dc.contract = { category: 'F1', teamId: o.teamId, teamName: dc.world.teams[o.teamId]?.name ?? o.teamName, startYear: o.kind === 'renovacao' ? dc.contract!.startYear : Y, endYear, salary: o.salary, role: 'titular' };
+    if (dc.category !== 'F1') dcNews(dc, 'good', `${fullName(dc.player)} chega à Fórmula 1 pela ${o.teamName}!`);
+    dc.category = 'F1';
+    dc.series = null;
+    dc.nextSeries = null;
+  } else {
+    advanceWorld(dc.world, null);
+    const s = dc.nextSeries ?? nextSeries(dc.series, Y, dc.difficulty, dc.world, rng);
+    // quem subiu para a F1 na virada do universo deixa a categoria
+    for (const st of Object.values(s.drivers)) if (st.id !== PLAYER_ID && dc.world.drivers[st.id]?.teamId) st.teamId = null;
+    if (!seatInSeries(s, PLAYER_ID, o.teamId, Y)) { commit(dc, rng); return 'A vaga desta equipe não está mais disponível.'; }
+    s.playerTeamId = o.teamId;
+    fillSeries(s, rng);
+    s.teamOrder = expectedSeriesOrder(s);
+    s.customDrivers = (s.customDrivers ?? []).filter((d) => s.drivers[d.id]?.teamId);
+    dc.contract = { category: 'F2', teamId: o.teamId, teamName: s.teams[o.teamId].name, startYear: o.kind === 'renovacao' && dc.category === 'F2' ? dc.contract!.startYear : Y, endYear: Y, salary: 0, role: 'titular' };
+    dc.category = 'F2';
+    dc.series = s;
+    dc.nextSeries = null;
+    registerDriverCareer(dc);
+  }
+  dc.year = Y;
+  dc.phase = 'season';
+  dc.rounds = [];
+  dc.offers = [];
+  dc.weekend = null;
+  dc.player.seasonStart = cloneAttrs(dc.player.attrs);
+  syncPlayer(dc);
+  dcNews(dc, 'contract', `Temporada ${Y}: ${dc.contract.teamName} (${dc.category === 'F1' ? 'Fórmula 1' : seriesName(Y)}).`);
+  commit(dc, rng);
+  return null;
+}
+
+// ---------- Leitura ----------
+export function championshipPosition(dc: DriverCareer) {
+  return playerStanding(dc.category === 'F1' ? dc.world : dc.series!);
+}
