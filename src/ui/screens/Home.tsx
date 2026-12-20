@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useGame } from '../../store/game';
+import { useDC } from '../../store/driverCareer';
 import type { Career } from '../../engine/types';
 import { SLOTS, cloudDelete, cloudList, cloudLoad, deleteLocal, listLocal, loadLocal, setCloudCode, validCode, type SlotMeta } from '../../store/persist';
 import CarSvg from '../components/CarSvg';
@@ -90,6 +91,10 @@ export default function Home() {
               {rows[0] && <button className="btn-ghost text-base" disabled={busy} onClick={() => open(rows[0])}>Continuar: {rows[0].team} {rows[0].year}</button>}
             </div>
             {full && <p className="text-xs text-muted mt-2">Os {SLOTS.length} espaços de carreira estão ocupados — apague uma para começar outra.</p>}
+            <button className="mt-4 w-full max-w-md text-left panel p-3 hover:border-accent transition flex items-center gap-3" onClick={() => useDC.getState().enter()}>
+              <span className="text-2xl">🪖</span>
+              <span className="min-w-0"><span className="block font-bold">Modo Carreira de Piloto <span className="chip bg-accent text-white ml-1">NOVO</span></span><span className="block text-xs text-muted">Crie um piloto, comece na F2 e tente chegar à F1 (saves próprios).</span></span>
+            </button>
           </div>
           <CarSvg year={2021} color="#e10600" color2="#ffffff" className="w-full drop-shadow-2xl" />
         </div>
