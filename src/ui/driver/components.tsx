@@ -152,3 +152,5 @@ export function DriverLine({ id, rating, me }: { id: string; rating: number; me?
     </div>
   );
 }
+
+export const fmtDate = (d: Date) => d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', timeZone: 'UTC' });
