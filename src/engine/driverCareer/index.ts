@@ -294,3 +294,9 @@ export function acceptOffer(dc: DriverCareer, offerId: string): string | null {
 export function championshipPosition(dc: DriverCareer) {
   return playerStanding(dc.category === 'F1' ? dc.world : dc.series!);
 }
+
+export const playerOverall = (dc: DriverCareer) => overallOf(dc.player.attrs);
+
+export const yearsAvailable = () => Object.keys(SEASONS).map(Number).filter((y) => y < 2021).sort((a, b) => a - b);
+
+export type { DriverCareer } from './types';
