@@ -165,3 +165,49 @@ export interface DCRaceRun {
   vsc: number;
   wet: number;
 }
+
+/** Fim de semana da categoria de base: treino → classificação → corridas do formato da temporada. */
+export interface DCFeederWeekend {
+  round: number;
+  base: WeekendState;
+  qualiDone: boolean;
+  quali: { d: string; time: number; tyre: string }[];
+  grid: string[];
+  races: DCRaceRun[];
+}
+
+export type DCPhase = 'setup' | 'season' | 'seasonEnd' | 'finished';
+
+export interface DriverCareer {
+  version: number;
+  mode: 'driver';
+  id: string;
+  slot: string;
+  name: string;
+  createdAt: number;
+  updatedAt: number;
+  difficulty: Difficulty;
+  startYear: number;
+  year: number;
+  category: CategoryId;
+  phase: DCPhase;
+  player: DCPlayer;
+  contract: DCContract | null;
+  /** Campeonato de base da temporada (null quando o piloto está na F1). */
+  series: Career | null;
+  /** Temporada seguinte da categoria, montada no fim da temporada (define as vagas das propostas). */
+  nextSeries?: Career | null;
+  /** Universo compartilhado da F1 (mesmo motor e mesmos dados do Team Management). */
+  world: Career;
+  weekend: DCFeederWeekend | null;
+  /** Etapas da temporada atual. */
+  rounds: DCRoundRecord[];
+  seasons: DCSeasonRecord[];
+  stats: { total: DCStatLine; byCategory: Partial<Record<CategoryId, DCStatLine>> };
+  evolution: DCEvolutionEntry[];
+  offers: DCOffer[];
+  news: DCNews[];
+  rng: number;
+  /** Espaço para as fases futuras (treinos, mercado, paddock, F3, legado) gravarem dados sem mudar a estrutura. */
+  ext?: Record<string, unknown>;
+}
