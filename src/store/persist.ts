@@ -29,15 +29,15 @@ export function metaOf(c: Career): SlotMeta {
 }
 
 // --- armazenamento local (IndexedDB, com fallback para localStorage) ---
-async function kvSet(key: string, value: unknown) {
+export async function kvSet(key: string, value: unknown) {
   try { await set(key, value); } catch { localStorage.setItem(key, JSON.stringify(value)); }
 }
-async function kvGet<T>(key: string): Promise<T | undefined> {
+export async function kvGet<T>(key: string): Promise<T | undefined> {
   try { const v = await get<T>(key); if (v !== undefined) return v; } catch { /* ignore */ }
   const raw = localStorage.getItem(key);
   return raw ? (JSON.parse(raw) as T) : undefined;
 }
-async function kvDel(key: string) {
+export async function kvDel(key: string) {
   try { await del(key); } catch { /* ignore */ }
   localStorage.removeItem(key);
 }
