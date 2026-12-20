@@ -116,3 +116,35 @@ const SUPPORT_TRACKS = new Set([
   'bahrain', 'sepang', 'catalunya', 'monaco', 'istanbul', 'valencia', 'silverstone', 'hockenheim', 'nurburgring', 'hungaroring',
   'spa', 'monza', 'marina_bay', 'yas_marina', 'red_bull_ring', 'sochi', 'baku', 'paul_ricard', 'jeddah', 'zandvoort', 'imola',
 ]);
+const MAX_ROUNDS = 12, MIN_ROUNDS = 8;
+
+/** Etapa da categoria de base: sempre junto de um GP da F1 da mesma temporada. */
+export interface FeederCalendarEntry extends CalendarEntry {
+  /** Índice do GP de F1 que a etapa acompanha (define a data). */
+  f1Round: number;
+}
+
+/** Calendário de apoio montado a partir do calendário da F1 da temporada (seleção do jogo, não o oficial). */
+export function feederCalendar(year: number): FeederCalendarEntry[] {
+  const f1 = SEASONS[year]?.calendar ?? [];
+  const used = new Set<string>();
+  const take = (pred: (e: CalendarEntry) => boolean) => {
+    const r: { e: CalendarEntry; i: number }[] = [];
+    f1.forEach((e, i) => { if (pred(e) && !used.has(e.track)) { used.add(e.track); r.push({ e, i }); } });
+    return r;
+  };
+  let out = take((e) => SUPPORT_TRACKS.has(e.track));
+  if (out.length < MIN_ROUNDS) out = [...out, ...take(() => true).slice(0, MIN_ROUNDS - out.length)].sort((a, b) => a.i - b.i);
+  if (out.length > MAX_ROUNDS) {
+    const step = out.length / MAX_ROUNDS;
+    out = Array.from({ length: MAX_ROUNDS }, (_, k) => out[Math.floor(k * step)]);
+  }
+  return out.map(({ e, i }) => ({ track: e.track, gp: e.gp, f1Round: i }));
+}
+
+/** Data estimada da etapa (mesma regra de datas usada pelo paddock: GPs a partir de março, a cada ~2 semanas). */
+export function feederDate(year: number, f1Round: number) {
+  const total = SEASONS[year]?.calendar.length ?? 20;
+  const span = Math.min(14, Math.floor(250 / Math.max(1, total)));
+  return new Date(Date.UTC(year, 0, 70 + f1Round * span));
+}
