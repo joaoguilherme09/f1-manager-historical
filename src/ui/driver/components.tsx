@@ -50,3 +50,43 @@ export function AttrBar({ label, value, delta, max = 100 }: { label: string; val
     </div>
   );
 }
+
+export function AttrList({ attrs, base }: { attrs: DCAttrs; base?: DCAttrs }) {
+  return (
+    <div className="space-y-3">
+      {ATTR_IDS.map((k) => <AttrBar key={k} label={ATTR_LABEL[k]} value={attrs[k]} delta={base ? Math.round((attrs[k] - base[k]) * 10) / 10 : undefined} />)}
+    </div>
+  );
+}
+
+/** Posição com destaque para pódio. */
+export function Pos({ pos, status }: { pos: number | null; status?: string }) {
+  if (!pos) return <span className="text-muted num">{status === 'DNQ' ? 'DNQ' : status === 'DSQ' ? 'DSQ' : 'AB'}</span>;
+  const c = pos === 1 ? '#ffd60a' : pos === 2 ? '#d1d5db' : pos === 3 ? '#d97706' : undefined;
+  return <span className="num font-bold" style={{ color: c }}>{pos}º</span>;
+}
+
+/** Tabela de resultado de uma corrida (destaca o piloto do jogador). */
+export function ResultRows({ c, rows, limit }: { c: Career; rows: RaceEntryResult[]; limit?: number }) {
+  const list = limit ? rows.slice(0, limit) : rows;
+  return (
+    <Scroll>
+      <table className="tbl">
+        <thead><tr><th>Pos</th><th>Piloto</th><th>Equipe</th><th>Largada</th><th>Paradas</th><th>Tempo</th><th className="text-right">Pts</th></tr></thead>
+        <tbody>
+          {list.map((r) => (
+            <tr key={r.d} className={r.d === PLAYER_ID ? 'bg-accent/15' : ''}>
+              <td><Pos pos={r.pos} status={r.status} /></td>
+              <td className="font-semibold">{DRIVERS[r.d]?.nat} {nameOf(r.d)}{r.fl ? <span className="chip bg-[#bf5af2]/20 text-[#d4a5ff] ml-1">VMR</span> : null}</td>
+              <td><span className="inline-flex items-center gap-1.5"><TeamDot color={c.teams[r.t]?.color ?? '#888'} color2={c.teams[r.t]?.color2} />{c.teams[r.t]?.short ?? r.t}</span></td>
+              <td className="num">{r.grid || '—'}</td>
+              <td className="num">{r.stops}</td>
+              <td className="num text-xs">{r.status === 'FIN' ? r.gap : r.reason ?? r.gap}</td>
+              <td className="num text-right font-bold">{r.pts || ''}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Scroll>
+  );
+}
