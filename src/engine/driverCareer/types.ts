@@ -55,3 +55,37 @@ export interface DCContract {
   salary: number;
   role: 'titular';
 }
+
+export type DCOfferKind = 'renovacao' | 'equipe-f2' | 'f1' | 'vaga-f2';
+
+/** Oportunidade de carreira apresentada no fim da temporada. */
+export interface DCOffer {
+  id: string;
+  kind: DCOfferKind;
+  category: CategoryId;
+  teamId: string;
+  teamName: string;
+  color: string;
+  /** Vaga oferecida (ex.: "titular no lugar de X"). */
+  seat: string;
+  /** Situação esportiva da equipe. */
+  status: string;
+  salary: number;
+  years: number;
+  startYear: number;
+  /** Piloto que perde a vaga (F1). */
+  replaces?: string | null;
+  note: string;
+}
+
+/** Resultado do jogador numa sessão. */
+export interface DCSessionLine {
+  label: string;
+  kind: 'quali' | 'race' | 'sprint';
+  pos: number | null;
+  grid: number | null;
+  status: RaceEntryResult['status'] | 'Q';
+  pts: number;
+  fl?: boolean;
+  field: number;
+}
