@@ -138,3 +138,30 @@ export interface DCSeasonRecord {
   /** Classificação final (nomes gravados: o save não depende de pilotos gerados antigos). */
   table: { name: string; team: string; pts: number; me?: boolean }[];
 }
+
+export interface DCEvolutionEntry {
+  year: number;
+  round: number;
+  category: CategoryId;
+  reason: string;
+  deltas: Partial<DCAttrs>;
+}
+
+export interface DCNews {
+  year: number;
+  round: number;
+  kind: 'info' | 'good' | 'bad' | 'race' | 'contract';
+  text: string;
+}
+
+/** Corrida já disputada no fim de semana da categoria de base. */
+export interface DCRaceRun {
+  key: string;
+  label: string;
+  kind: 'race' | 'sprint';
+  results: RaceEntryResult[];
+  fastest: { d: string; time: number } | null;
+  sc: number;
+  vsc: number;
+  wet: number;
+}
