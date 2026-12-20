@@ -108,3 +108,28 @@ export function chooseTeam(dc: DriverCareer, teamId: string): string | null {
   dcNews(dc, 'contract', `${fullName(dc.player)} assina com a ${s.teams[teamId].name} para a temporada ${dc.year} da ${seriesName(dc.year)}.`);
   return null;
 }
+
+// ---------- Temporada ----------
+export interface NextEvent { round: number; total: number; gp: string; track: string; trackName: string; flag: string; date: Date; category: string }
+
+/** Próxima etapa (null quando a temporada acabou). */
+export function nextEvent(dc: DriverCareer): NextEvent | null {
+  if (dc.category === 'F1') {
+    const w = dc.world, ev = w.calendar[w.round];
+    if (!ev || w.phase !== 'season') return null;
+    const t = getTrack(ev.track);
+    return { round: w.round, total: w.calendar.length, gp: ev.gp, track: ev.track, trackName: t.name, flag: t.flag, date: feederDate(w.year, w.round), category: 'Fórmula 1' };
+  }
+  const s = dc.series;
+  const ev = s?.calendar[s.round] as FeederCalendarEntry | undefined;
+  if (!s || !ev) return null;
+  const t = getTrack(ev.track);
+  return { round: s.round, total: s.calendar.length, gp: ev.gp, track: ev.track, trackName: t.name, flag: t.flag, date: feederDate(s.year, ev.f1Round), category: seriesName(s.year) };
+}
+
+/** Data estimada de qualquer etapa do calendário atual. */
+export function eventDate(dc: DriverCareer, round: number) {
+  if (dc.category === 'F1') return feederDate(dc.world.year, round);
+  const ev = dc.series?.calendar[round] as FeederCalendarEntry | undefined;
+  return feederDate(dc.year, ev?.f1Round ?? round);
+}
