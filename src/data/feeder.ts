@@ -50,3 +50,20 @@ export const FEEDER_TEAMS: FeederTeamDef[] = [
 ];
 
 export const feederTeams = (year: number) => FEEDER_TEAMS.filter((t) => year >= t.years[0] && year <= t.years[1]);
+export const feederTeam = (id: string) => FEEDER_TEAMS.find((t) => t.id === id);
+
+/** Nome da categoria na temporada (a GP2 virou FIA Fórmula 2 em 2017). */
+export const seriesName = (year: number) => (year >= 2017 ? 'FIA Fórmula 2' : 'GP2 Series');
+
+// ---------- Formato do fim de semana ----------
+export interface FeederRaceDef {
+  key: 'feature' | 'sprint' | 'sprint1' | 'sprint2';
+  label: string;
+  /** 'race' tem parada obrigatória (dois compostos); 'sprint' não tem parada. */
+  kind: 'race' | 'sprint';
+  /** Distância aproximada (km). */
+  km: number;
+  /** Origem do grid e quantos dos primeiros têm a ordem invertida. */
+  grid: { from: 'quali' | 'feature' | 'sprint1'; reverse: number };
+  points: number[];
+}
