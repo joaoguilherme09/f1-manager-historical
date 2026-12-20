@@ -47,3 +47,105 @@ const memKV = (): KV => { const m = new Map<string, unknown>(); return { get: as
   assert(r.pace === exp.pace && r.racecraft === exp.racecraft && r.tyre === exp.tyre, '1. atributos viram as avaliações usadas pela simulação');
   assert(DRIVERS[PLAYER_ID]?.name === 'Ayrton Teste', '1. piloto registrado na base de pilotos');
 }
+
+// ---------- 2. escolher uma equipe da F2 ----------
+{
+  const dc = mk();
+  const s = dc.series!;
+  const teams = teamChoices(dc);
+  assert(teams.length === feederTeams(2017).length, `2. todas as equipes da temporada aparecem (${teams.length})`);
+  assert(teams.every((t) => t.name && t.competitiveness >= 0 && t.expected >= 1 && t.drivers.length === 2 - t.free), '2. cada equipe mostra nome, pilotos, desempenho e competitividade');
+  const free = teams.filter((t) => t.free > 0);
+  assert(free.length >= 3, `2. há vagas livres em equipes diferentes (${free.length})`);
+  const full = teams.find((t) => t.free === 0)!;
+  const before = Object.values(s.drivers).filter((d) => d.teamId).map((d) => `${d.id}|${d.teamId}`);
+  assert(chooseTeam(dc, full.teamId) !== null && dc.phase === 'setup', '2. equipe sem vaga é recusada');
+  assert(chooseTeam(dc, free[0].teamId) === null, '2. equipe com vaga aceita o piloto');
+  assert(s.drivers[PLAYER_ID].teamId === free[0].teamId && dc.contract?.teamId === free[0].teamId, '2. piloto ocupa a vaga e recebe contrato');
+  assert(before.every((k) => { const [d, t] = k.split('|'); return s.drivers[d].teamId === t; }), '2. nenhum piloto com contrato perdeu a vaga');
+  assert(s.teamOrder.every((t) => teamDrivers(s, t).length === 2), '2. grid completo, dois pilotos por equipe');
+}
+
+// ---------- 3–10. temporada, classificação, corrida, resultados, campeonato, atributos, fim e virada de temporada ----------
+{
+  const dc = start();
+  const s = dc.series!;
+  assert(dc.phase === 'season' && s.round === 0 && dc.world.year === 2017, '3. temporada iniciada no mesmo ano do universo da F1');
+  const ev = nextEvent(dc);
+  assert(ev && ev.round === 0 && ev.total >= 8 && ev.total <= 12 && ev.date instanceof Date, `3. próxima etapa com data (${ev?.total} etapas)`);
+  runNextSession(dc); // treino
+  assert(dc.weekend?.base.practice.done, '4. treino livre disputado');
+  runNextSession(dc); // classificação
+  const w = dc.weekend!;
+  assert(w.qualiDone && w.grid.length === s.teamOrder.length * 2 && w.grid.includes(PLAYER_ID), '4. classificação com todos os pilotos, inclusive o jogador');
+  assert(w.quali.every((q, i) => i === 0 || q.time >= w.quali[i - 1].time), '4. grid ordenado pelos tempos');
+  const attrsBefore = { ...dc.player.attrs };
+  let g = 0, done = false;
+  while (!done && g++ < 5) done = runNextSession(dc).done;
+  assert(done && !dc.weekend && s.round === 1, '5. corridas do fim de semana disputadas');
+  const res = s.results[0];
+  const fmt = feederFormat(2017);
+  assert(res.race.some((r) => r.d === PLAYER_ID) && (res.sprint?.length ?? 0) === res.race.length * (fmt.races.length - 1), '5. corrida principal e sprint com o jogador');
+  assert(res.race.filter((r) => r.status === 'FIN').every((r) => r.stops >= 1), '5. corrida principal com parada obrigatória');
+  const sprintGrid = res.sprint!.slice().sort((a, b) => a.grid - b.grid).map((r) => r.d);
+  const featureOrder = res.race.map((r) => r.d);
+  assert(sprintGrid.slice(0, 8).join() === featureOrder.slice(0, 8).reverse().join(), '5. sprint larga com os 8 primeiros invertidos');
+  const rec = dc.rounds[0];
+  assert(rec && rec.sessions.length === 1 + fmt.races.length && rec.qualiPos === w.grid.indexOf(PLAYER_ID) + 1, '6. etapa registrada com classificação e corridas');
+  assert(dc.stats.total.races === 2 && dc.stats.byCategory.F2?.races === 2, '6. corridas disputadas contadas');
+  const st = standings(s);
+  const me = st.drivers.find((d) => d.d === PLAYER_ID)!;
+  assert(me.pts === dc.stats.total.points && me.pts === rec.points, `6. pontos do jogador batem (${me.pts} / ${dc.stats.total.points})`);
+  const pole = res.race.find((r) => r.d === res.pole)!;
+  const tbl = fmt.races[0].points;
+  assert(pole.pts >= fmt.pole + (pole.pos && pole.pos <= tbl.length ? tbl[pole.pos - 1] : 0) - 0.001, '6. pole soma os pontos da categoria');
+  assert(st.drivers.every((d, i) => i === 0 || d.pts <= st.drivers[i - 1].pts), '7. classificação de pilotos ordenada');
+  assert(rec.champPos === st.drivers.findIndex((d) => d.d === PLAYER_ID) + 1, '7. posição no campeonato atualizada');
+  assert(st.constructors.length === s.teamOrder.length, '7. classificação de equipes');
+  const gained = Object.keys(attrsBefore).map((k) => dc.player.attrs[k as keyof DCAttrs] - attrsBefore[k as keyof DCAttrs]);
+  assert(gained.every((d) => d >= 0 && d <= EVOLUTION.perRound + 0.001) && gained.some((d) => d > 0), `8. atributos evoluem pouco por etapa (${gained.join(', ')})`);
+  assert(ratingsOf(s, PLAYER_ID).pace === ratingsFromAttrs(dc.player.attrs).pace, '8. evolução vale na simulação');
+  assert(dc.world.round > 0, '3. o universo da F1 avança junto');
+
+  // ---------- 9. encerrar a temporada ----------
+  playSeason(dc);
+  assert(dc.phase === 'seasonEnd' && s.round === s.calendar.length, '9. todas as etapas disputadas');
+  assert(endSeason(dc) === null && dc.seasons.length === 1, '9. temporada encerrada com resumo');
+  const sum = dc.seasons[0];
+  assert(sum.champPos >= 1 && sum.table.length === s.teamOrder.length * 2 && sum.teammate, '9. resumo com posição, classificação e companheiro');
+  assert(Object.keys(sum.attrsEnd).every((k) => sum.attrsEnd[k as keyof DCAttrs] - sum.attrsStart[k as keyof DCAttrs] <= EVOLUTION.perSeason + 0.001), '9. evolução da temporada dentro do limite');
+  assert(dc.world.history.some((h) => h.year === 2017), '9. a F1 do universo também fechou a temporada');
+  assert(dc.offers.length >= 1, `9. há pelo menos uma oportunidade (${dc.offers.length})`);
+  assert(dc.stats.total.seasons === 1 && dc.stats.byCategory.F2?.bestChampPos === sum.champPos, '9. temporadas e melhor posição registradas');
+
+  // ---------- 10. avançar para a temporada seguinte ----------
+  const f2 = dc.offers.find((o) => o.category === 'F2')!;
+  assert(f2, '10. sempre existe um caminho na categoria');
+  const attrs = { ...dc.player.attrs };
+  assert(acceptOffer(dc, f2.id) === null, '10. proposta aceita');
+  assert(dc.year === 2018 && dc.world.year === 2018 && dc.series?.year === 2018 && dc.phase === 'season' && dc.series.round === 0, '10. nova temporada no mesmo ano do universo');
+  assert(dc.series!.drivers[PLAYER_ID].teamId === f2.teamId && dc.contract?.startYear !== undefined, '10. piloto na equipe escolhida');
+  assert(dc.series!.teamOrder.every((t) => teamDrivers(dc.series!, t).length === 2), '10. grid completo na nova temporada');
+  assert(JSON.stringify(dc.player.attrs) === JSON.stringify(attrs) && JSON.stringify(dc.player.seasonStart) === JSON.stringify(attrs), '10. atributos preservados entre temporadas');
+  assert(Object.values(dc.series!.drivers).every((d) => !d.teamId || d.id === PLAYER_ID || !dc.world.drivers[d.id]?.teamId), '10. ninguém corre nas duas categorias');
+  simulateRound(dc);
+  assert(dc.rounds.length === 1 && dc.rounds[0].year === 2018, '10. a nova temporada roda normalmente');
+}
+
+// ---------- 11. proposta de outra equipe ----------
+{
+  // o mercado depende das vagas reais: tenta algumas temporadas até haver vaga em outra equipe
+  let dc = start(2016), next: Career = dc.series!, offers: ReturnType<typeof feederOffers> = [];
+  for (let i = 0; i < 3 && !offers.some((o) => o.kind === 'equipe-f2'); i++) {
+    dc = start(2016);
+    playSeason(dc);
+    endSeason(dc);
+    boost(dc, 78);
+    const rec = { ...seasonRecord(dc, dc.series!), champPos: 2 };
+    next = nextSeries(dc.series, 2017, 'realista', dc.world, new Rng(5 + i), dc.contract!.teamId);
+    offers = feederOffers(dc, rec, next, new Rng(9));
+  }
+  assert(offers.some((o) => o.kind === 'equipe-f2' && o.teamId !== dc.contract!.teamId), `11. bom desempenho atrai outra equipe da F2 (${offers.map((o) => o.kind).join(',')})`);
+  assert(offers.every((o) => next.teams[o.teamId] && 2 - teamDrivers(next, o.teamId).length > 0), '11. só equipes com vaga real fazem proposta');
+  assert(offers.every((o) => o.teamName && o.seat && o.status && o.startYear === 2017), '11. proposta com equipe, vaga, situação e temporada');
+}
