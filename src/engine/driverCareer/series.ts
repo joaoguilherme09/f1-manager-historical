@@ -110,3 +110,51 @@ export function fillSeries(series: Career, rng: Rng) {
     }
   }
 }
+
+/** Ordem esperada: força da equipe + média dos pilotos. */
+export function expectedSeriesOrder(series: Career): string[] {
+  const score = (t: string) => {
+    const ds = teamDrivers(series, t);
+    const drv = ds.length ? ds.reduce((a, d) => a + ratingsOf(series, d).overall, 0) / ds.length : 65;
+    return overallScore(computeAttrs(series.teams[t], series.year)) * 2 + drv;
+  };
+  return [...series.teamOrder].sort((a, b) => score(b) - score(a));
+}
+
+/** Competitividade do carro (0–100) relativa às outras equipes da categoria. */
+export function carCompetitiveness(series: Career, teamId: string) {
+  const s = (t: string) => overallScore(computeAttrs(series.teams[t], series.year));
+  const all = series.teamOrder.map(s);
+  const max = Math.max(...all), min = Math.min(...all);
+  return max === min ? 50 : Math.round(25 + ((s(teamId) - min) / (max - min)) * 75);
+}
+
+/**
+ * Cria a temporada da categoria: equipes do ano, prospectos e pilotos gerados. `vacancies` equipes
+ * (espalhadas entre fortes, médias e fracas) ficam com uma vaga livre para o jogador escolher.
+ */
+export function createSeries(year: number, difficulty: Difficulty, world: Career, rng: Rng, vacancies = 4): Career {
+  const series = emptySeries(year, difficulty, rng);
+  const defs = feederTeams(year);
+  for (const def of defs) series.teams[def.id] = feederTeamState(def, rng);
+  series.teamOrder = [...defs].sort((a, b) => b.strength - a.strength).map((d) => d.id);
+  const n = series.teamOrder.length;
+  const k = clamp(vacancies, 1, n);
+  const open = new Set(Array.from({ length: k }, (_, i) => series.teamOrder[Math.round((i * (n - 1)) / Math.max(1, k - 1))]));
+  // prospectos da base de dados vão para as equipes mais fortes que não estão reservadas
+  const pros = prospectsFor(year, world, new Set());
+  let pi = 0;
+  for (const t of series.teamOrder) {
+    if (pi < pros.length && !open.has(t)) seatInSeries(series, pros[pi++], t, year + 1);
+  }
+  for (const t of series.teamOrder) {
+    const target = open.has(t) ? 1 : 2;
+    while (teamDrivers(series, t).length < target) {
+      const def = generateDriver(rng, year, levelFor(series.teams[t].prestige, difficulty));
+      addGenerated(series, def);
+      seatInSeries(series, def.id, t, year + rng.int(0, 1));
+    }
+  }
+  series.teamOrder = expectedSeriesOrder(series);
+  return series;
+}
