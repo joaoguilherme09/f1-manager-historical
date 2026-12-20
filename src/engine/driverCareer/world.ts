@@ -30,3 +30,23 @@ export function syncWorld(world: Career, fraction: number) {
     if (simulateWeekend(world)) break;
   }
 }
+
+/** Termina a temporada da F1 (GPs restantes + encerramento). */
+export function finishWorldSeason(world: Career) {
+  syncWorld(world, 1);
+  if (world.phase === 'season' || world.round >= world.calendar.length) {
+    if (!world.history.some((h) => h.year === world.year)) closeSeason(world);
+  }
+}
+
+export const worldHasNext = (world: Career) => world.year < LAST_YEAR && !!SEASONS[world.year + 1];
+
+export interface F1Seat {
+  teamId: string;
+  /** Piloto em fim de contrato que perde a vaga (null = vaga aberta). */
+  replaces: string | null;
+  replacedRating: number;
+  /** Posição no Mundial de Construtores da temporada que terminou. */
+  pos: number;
+  attractiveness: number;
+}
