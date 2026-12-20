@@ -37,3 +37,33 @@ export function roundRecord(dc: DriverCareer, ev: EventResult, races: { label: s
     points: sessions.reduce((a, s) => a + s.pts, 0), champPos: st.pos,
   };
 }
+
+/** Soma uma etapa nas estatísticas (total e por categoria). */
+export function addRound(dc: DriverCareer, rec: DCRoundRecord) {
+  const lines = [dc.stats.total, (dc.stats.byCategory[rec.category] ??= emptyStats())];
+  for (const s of lines) {
+    if (rec.pole) s.poles++;
+    for (const r of rec.sessions) {
+      if (r.kind === 'quali') continue;
+      if (r.status === 'DNQ') continue;
+      s.races++;
+      s.points += r.pts;
+      if (r.pos === 1) s.wins++;
+      if (r.pos && r.pos <= 3) s.podiums++;
+      if (r.fl) s.fastestLaps++;
+      if (r.status === 'DNF' || r.status === 'DSQ') s.dnfs++;
+      if (r.pos && r.status === 'FIN') s.bestFinish = better(s.bestFinish, r.pos);
+    }
+  }
+  dc.rounds.push(rec);
+}
+
+/** Fecha a temporada nas estatísticas: temporadas disputadas e melhor posição no campeonato. */
+export function closeStatsSeason(dc: DriverCareer, category: CategoryId, champPos: number) {
+  for (const s of [dc.stats.total, (dc.stats.byCategory[category] ??= emptyStats())]) {
+    s.seasons++;
+    s.bestChampPos = better(s.bestChampPos, champPos);
+  }
+}
+
+export const driverName = (id: string) => DRIVERS[id]?.name ?? id;
