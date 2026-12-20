@@ -16,3 +16,32 @@ export interface DCDriverInput {
   look: DCLook;
   attrs: DCAttrs;
 }
+
+export const NATIONS: { flag: string; name: string }[] = [
+  { flag: '🇧🇷', name: 'Brasil' }, { flag: '🇵🇹', name: 'Portugal' }, { flag: '🇦🇷', name: 'Argentina' }, { flag: '🇲🇽', name: 'México' },
+  { flag: '🇺🇸', name: 'Estados Unidos' }, { flag: '🇨🇦', name: 'Canadá' }, { flag: '🇬🇧', name: 'Reino Unido' }, { flag: '🇮🇪', name: 'Irlanda' },
+  { flag: '🇫🇷', name: 'França' }, { flag: '🇩🇪', name: 'Alemanha' }, { flag: '🇮🇹', name: 'Itália' }, { flag: '🇪🇸', name: 'Espanha' },
+  { flag: '🇳🇱', name: 'Países Baixos' }, { flag: '🇧🇪', name: 'Bélgica' }, { flag: '🇨🇭', name: 'Suíça' }, { flag: '🇦🇹', name: 'Áustria' },
+  { flag: '🇩🇰', name: 'Dinamarca' }, { flag: '🇸🇪', name: 'Suécia' }, { flag: '🇫🇮', name: 'Finlândia' }, { flag: '🇳🇴', name: 'Noruega' },
+  { flag: '🇵🇱', name: 'Polônia' }, { flag: '🇷🇺', name: 'Rússia' }, { flag: '🇯🇵', name: 'Japão' }, { flag: '🇨🇳', name: 'China' },
+  { flag: '🇮🇳', name: 'Índia' }, { flag: '🇦🇺', name: 'Austrália' }, { flag: '🇳🇿', name: 'Nova Zelândia' }, { flag: '🇹🇭', name: 'Tailândia' },
+  { flag: '🇨🇴', name: 'Colômbia' }, { flag: '🇻🇪', name: 'Venezuela' }, { flag: '🇺🇾', name: 'Uruguai' }, { flag: '🇿🇦', name: 'África do Sul' },
+];
+
+export function validateDriverInput(i: DCDriverInput): string | null {
+  if (!i.first.trim()) return 'Informe o nome do piloto.';
+  if (!i.last.trim()) return 'Informe o sobrenome do piloto.';
+  if (`${i.first} ${i.last}`.trim().length > 32) return 'Nome muito longo (máximo de 32 letras).';
+  if (!i.nat) return 'Escolha a nacionalidade.';
+  if (!Number.isInteger(i.age) || i.age < CREATION.minAge || i.age > CREATION.maxAge) return `A idade deve ficar entre ${CREATION.minAge} e ${CREATION.maxAge} anos.`;
+  if (!Number.isInteger(i.number) || i.number < CREATION.minNumber || i.number > CREATION.maxNumber) return `O número do carro deve ficar entre ${CREATION.minNumber} e ${CREATION.maxNumber}.`;
+  return validateAttrs(i.attrs, i.age);
+}
+
+export function makePlayer(i: DCDriverInput, year: number): DCPlayer {
+  const clean = (s: string) => s.trim().replace(/\s+/g, ' ');
+  return {
+    id: PLAYER_ID, first: clean(i.first), last: clean(i.last), nat: i.nat, born: year - i.age, startAge: i.age, number: i.number,
+    look: { ...i.look }, attrs: { ...i.attrs }, seasonStart: { ...i.attrs },
+  };
+}
