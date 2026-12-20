@@ -90,6 +90,7 @@ tests/sim.test.ts      Teste de integração do motor
 - **IA rival:** desenvolve conforme fraquezas e orçamento, reage ao jogador, investe em instalações, escolhe estratégias e reage a SC/chuva, renova funcionários, preenche vagas de pilotos.
 - **Campeonatos** de pilotos e construtores com desempate por resultados, gráfico de pontos, calendário com resultados completos.
 - **Progressão:** virada de temporada fiel à história (equipes que mudam de nome/saem, duplas históricas, chassis e motores do novo ano) com aproveitamento parcial do desenvolvimento; diretoria com objetivo e risco de demissão; mercado de trabalho quando é demitido ou a equipe fecha; histórico de temporadas e resumo final da era.
+- **Driver Career (Modo Carreira de Piloto):** menu inicial → *Modo Carreira de Piloto*. Crie um piloto (nome, sobrenome, nacionalidade, idade, número, capacete e cinco atributos com orçamento de pontos), escolha uma equipe da F2/GP2 com vaga livre e dispute a temporada (treino livre, classificação em sessão única, corrida principal e sprint com grid invertido, ou o formato de três corridas de 2021). Os atributos evoluem aos poucos (limite por etapa e por temporada); estatísticas, histórico, evolução e resumo de temporada com duelo contra o companheiro. No fim do ano chegam propostas: renovar, outra equipe da F2 ou a **F1**, que só aparece com vaga real e desempenho suficiente. A F1 do modo é o mesmo motor e os mesmos dados do Team Management (`createCareer` num universo sem chefe de equipe) e anda junto com a F2. Saves próprios (espaços `dc1`–`dc5` no aparelho, backup em JSON), nunca misturados aos do Team Management. Código em `src/engine/driverCareer/` e `src/ui/driver/`; testes em `tests/driverCareer.test.ts`.
 
 ## 8. Pendências / limitações conhecidas
 - Traçados dos circuitos são **esquemáticos** (gerados), não os desenhos oficiais.
@@ -98,5 +99,6 @@ tests/sim.test.ts      Teste de integração do motor
 - Não há Pit Lane/undercut visual detalhado por setor, nem acerto manual de asa/suspensão (o acerto vem do programa de treinos).
 - Sem login por e-mail: a sincronização usa o Código da Nuvem.
 - Formato de classificação "eliminatória" do início de 2016 e regra dos 107% não implementados.
+- Driver Career: a base histórica da F2/GP2 é parcial — equipes da época com força estimada pelo jogo, grids simulados (prospectos da base de dados + pilotos fictícios), calendário de apoio escolhido entre os GPs da F1 e datas estimadas. Saves de piloto ficam só no aparelho (sem nuvem). A carreira termina em 2021, último ano do jogo.
 
 Jogo de fã, sem afiliação com Formula 1, FIA ou equipes.
