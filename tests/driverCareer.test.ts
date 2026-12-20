@@ -19,3 +19,10 @@ import type { Career } from '../src/engine/types';
 
 let failures = 0;
 const assert = (cond: unknown, msg: string) => { if (!cond) { failures++; console.error('FALHA:', msg); } };
+
+const input = (extra: Partial<DCDriverInput> = {}): DCDriverInput => ({
+  first: 'Ayrton', last: 'Teste', nat: '🇧🇷', age: 19, number: 7, look: { helmet: '#ffd400', helmet2: '#00a650', design: 'faixa' }, attrs: defaultAttrs(), ...extra,
+});
+const mk = (year = 2017, slot = 'dc1', extra: Partial<DCDriverInput> = {}) =>
+  prepareDriverCareer({ name: '', year, difficulty: 'realista', slot, driver: input(extra) });
+const firstFree = (dc: DriverCareer) => teamChoices(dc).find((t) => t.free > 0)!;
