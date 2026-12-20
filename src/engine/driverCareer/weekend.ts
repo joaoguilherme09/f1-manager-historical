@@ -54,3 +54,35 @@ export function setPracticeProgram(dc: DriverCareer, prog: PracticeProgram) {
   const w = dc.weekend;
   if (w && !w.base.practice.done) w.base.practice.programs[PLAYER_ID] = prog;
 }
+
+export function runFeederPractice(dc: DriverCareer) {
+  const s = dc.series!, w = dc.weekend!;
+  if (w.base.practice.done) return;
+  const rng = rngOf(s);
+  runPractice(s, w.base, rng);
+  commit(s, rng);
+}
+
+/** Classificação em sessão única: cada piloto faz três tentativas com a pista evoluindo. */
+export function runFeederQuali(dc: DriverCareer) {
+  const s = dc.series!, w = dc.weekend!;
+  if (w.qualiDone) return;
+  if (!w.base.practice.done) runFeederPractice(dc);
+  const rng = rngOf(s);
+  const regs = eventRegs(s.year, s.round);
+  const wet = qualiWetness(w.base);
+  const tyre: Compound = wet >= 0.7 ? 'W' : wet >= 0.16 ? 'I' : regs.dryCompounds[0];
+  const p = w.base.practice;
+  w.quali = activeDrivers(s).map((d) => {
+    const opts = { tyre, wet, evo: 0, setup: p.setup[d] ?? 0.5, prep: p.qualiPrep[d] ?? 0.4, risk: 'normal' as const };
+    const time = Math.min(...[0, 0.12, 0.25].map((evo) => singleLap(s, d, { ...opts, evo }, rng)));
+    return { d, time, tyre };
+  }).sort((a, b) => a.time - b.time);
+  w.grid = w.quali.map((q) => q.d);
+  w.qualiDone = true;
+  w.base.stage = 'race';
+  commit(s, rng);
+}
+
+/** Ordem de chegada (classificados e depois abandonos), usada pelos grids invertidos. */
+const finishOrder = (rows: RaceEntryResult[]) => rows.map((r) => r.d);
