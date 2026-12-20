@@ -90,3 +90,65 @@ export function ResultRows({ c, rows, limit }: { c: Career; rows: RaceEntryResul
     </Scroll>
   );
 }
+
+/** Classificação de pilotos do campeonato atual. */
+export function DriverTable({ c, limit }: { c: Career; limit?: number }) {
+  const st = standings(c).drivers;
+  const me = st.findIndex((d) => d.d === PLAYER_ID);
+  const rows = limit ? st.filter((_, i) => i < limit || i === me) : st;
+  return (
+    <Scroll>
+      <table className="tbl">
+        <thead><tr><th>#</th><th>Piloto</th><th>Equipe</th><th className="text-right">Vit.</th><th className="text-right">Pód.</th><th className="text-right">Pts</th></tr></thead>
+        <tbody>
+          {rows.map((d) => {
+            const i = st.indexOf(d);
+            return (
+              <tr key={d.d} className={d.d === PLAYER_ID ? 'bg-accent/15' : ''}>
+                <td className="num">{i + 1}</td>
+                <td className="font-semibold">{DRIVERS[d.d]?.nat} {nameOf(d.d)}</td>
+                <td><span className="inline-flex items-center gap-1.5"><TeamDot color={c.teams[d.t]?.color ?? '#888'} color2={c.teams[d.t]?.color2} />{c.teams[d.t]?.short ?? d.t}</span></td>
+                <td className="num text-right">{d.wins}</td>
+                <td className="num text-right">{d.podiums}</td>
+                <td className="num text-right font-bold">{d.pts}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </Scroll>
+  );
+}
+
+/** Classificação de equipes do campeonato atual. */
+export function TeamTable({ c, mine, limit }: { c: Career; mine?: string; limit?: number }) {
+  const st = standings(c).constructors;
+  const rows = limit ? st.slice(0, limit) : st;
+  return (
+    <Scroll>
+      <table className="tbl">
+        <thead><tr><th>#</th><th>Equipe</th><th className="text-right">Vit.</th><th className="text-right">Pts</th></tr></thead>
+        <tbody>
+          {rows.map((t, i) => (
+            <tr key={t.t} className={t.t === mine ? 'bg-accent/15' : ''}>
+              <td className="num">{i + 1}</td>
+              <td className="font-semibold"><span className="inline-flex items-center gap-1.5"><TeamDot color={c.teams[t.t]?.color ?? '#888'} color2={c.teams[t.t]?.color2} />{c.teams[t.t]?.name ?? t.t}</span></td>
+              <td className="num text-right">{t.wins}</td>
+              <td className="num text-right font-bold">{t.pts}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Scroll>
+  );
+}
+
+/** Linha de piloto com avaliação (para listas de equipe). */
+export function DriverLine({ id, rating, me }: { id: string; rating: number; me?: boolean }) {
+  return (
+    <div className={`flex items-center justify-between gap-2 rounded-lg px-3 py-2 ${me ? 'bg-accent/15 border border-accent/40' : 'bg-panel2'}`}>
+      <span className="truncate font-semibold">{DRIVERS[id]?.nat} {nameOf(id)}{DRIVERS[id]?.dc?.generated ? <span className="text-[10px] text-muted ml-1">(fictício)</span> : null}</span>
+      <Rating v={rating} />
+    </div>
+  );
+}
