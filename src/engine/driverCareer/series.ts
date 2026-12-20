@@ -158,3 +158,36 @@ export function createSeries(year: number, difficulty: Difficulty, world: Career
   series.teamOrder = expectedSeriesOrder(series);
   return series;
 }
+
+/**
+ * Próxima temporada da categoria: mantém quem tem contrato (e equipe), libera quem foi para a F1
+ * no universo, aposenta veteranos da categoria e completa o grid com prospectos e novatos gerados.
+ * O jogador não é colocado aqui (a vaga dele vem da proposta aceita); a equipe `reserve` (a atual do
+ * jogador) não recebe prospectos, para que a renovação continue possível.
+ */
+export function nextSeries(prev: Career | null, year: number, difficulty: Difficulty, world: Career, rng: Rng, reserve: string | null = null): Career {
+  const series = emptySeries(year, difficulty, rng);
+  const defs = feederTeams(year);
+  for (const def of defs) series.teams[def.id] = feederTeamState(def, rng, prev?.teams[def.id]);
+  series.teamOrder = [...defs].sort((a, b) => b.strength - a.strength).map((d) => d.id);
+  if (prev) {
+    for (const st of Object.values(prev.drivers)) {
+      if (st.id === PLAYER_ID || !st.teamId || !series.teams[st.teamId]) continue;
+      const def = DRIVERS[st.id];
+      if (!def) continue;
+      if (world.drivers[st.id]?.teamId) continue; // subiu para a F1 do universo
+      // rotatividade alta, como na categoria real: quase todos em fim de contrato saem, e alguns rescindem
+      if (rng.chance(st.contractEnd < year ? 0.8 : 0.15)) continue;
+      if (def.dc?.generated) { ageGenerated(def, year, rng); series.customDrivers!.push(def); }
+      seatInSeries(series, st.id, st.teamId, Math.max(st.contractEnd, year));
+    }
+  }
+  const taken = new Set(Object.keys(series.drivers));
+  const pros = prospectsFor(year, world, taken);
+  let pi = 0;
+  for (const t of series.teamOrder) {
+    if (t === reserve) continue;
+    if (pi < pros.length && teamDrivers(series, t).length < 2 && rng.chance(0.5)) seatInSeries(series, pros[pi++], t, year + 1);
+  }
+  return series;
+}
