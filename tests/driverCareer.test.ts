@@ -149,3 +149,74 @@ const memKV = (): KV => { const m = new Map<string, unknown>(); return { get: as
   assert(offers.every((o) => next.teams[o.teamId] && 2 - teamDrivers(next, o.teamId).length > 0), '11. só equipes com vaga real fazem proposta');
   assert(offers.every((o) => o.teamName && o.seat && o.status && o.startYear === 2017), '11. proposta com equipe, vaga, situação e temporada');
 }
+
+// ---------- 12. ingresso na F1 ----------
+{
+  const weak = start(2016);
+  playSeason(weak);
+  endSeason(weak);
+  boost(weak, 60);
+  const champWeak = { ...seasonRecord(weak, weak.series!), champPos: 1 };
+  assert(f1Offers(weak, champWeak, new Rng(3)).length === 0, '12. título sozinho não garante vaga na F1');
+
+  let dc: DriverCareer | null = null;
+  let offer = null as DriverCareer['offers'][number] | null;
+  for (let i = 0; i < 4 && !offer; i++) {
+    dc = start(2016, 'dc1');
+    boost(dc, 92);
+    playSeason(dc);
+    endSeason(dc);
+    offer = dc.offers.find((o) => o.category === 'F1') ?? null;
+  }
+  assert(offer, '12. piloto dominante recebe proposta da F1 quando há vaga');
+  if (dc && offer) {
+    assert(offer.teamName && offer.seat && offer.status && offer.salary > 0 && offer.years >= 1 && offer.startYear === 2017, '12. proposta da F1 completa (equipe, vaga, situação, contrato, início)');
+    assert(acceptOffer(dc, offer.id) === null && dc.category === 'F1' && dc.series === null, '12. piloto chega à F1');
+    const w = dc.world;
+    assert(w.year === 2017 && w.drivers[PLAYER_ID].teamId === offer.teamId && w.playerTeamId === offer.teamId, '12. contratado pela equipe no universo compartilhado');
+    assert(w.teamOrder.every((t) => teamDrivers(w, t).length === 2), '12. grid da F1 com dois pilotos por equipe');
+    assert(!offer.replaces || w.drivers[offer.replaces].teamId !== offer.teamId, '12. o piloto substituído deixou a vaga');
+    assert(w.universe?.mode === 'driver', '12. a F1 do modo carreira é o universo observado (sem chefe de equipe)');
+    simulateRound(dc);
+    assert(w.results.length === 1 && w.results[0].race.some((r) => r.d === PLAYER_ID) && dc.stats.byCategory.F1?.races, '12. disputa o GP na F1 com a simulação existente');
+  }
+}
+
+// ---------- 13–15. salvar e carregar, duas carreiras independentes e Team Management intacto ----------
+{
+  const store = dcStore(memKV());
+  const a = start(2015, 'dc1');
+  simulateRound(a);
+  void (async () => {
+    await store.save(a);
+    const b = start(2019, 'dc2', { first: 'Bruna', last: 'Outra', number: 22 });
+    await store.save(b);
+    const la = await store.load('dc1');
+    assert(la.id === a.id && la.player.first === 'Ayrton' && la.rounds.length === 1 && la.series!.round === 1, '13. carreira carregada com resultados');
+    assert(JSON.stringify(la.player.attrs) === JSON.stringify(a.player.attrs) && la.stats.total.races === a.stats.total.races, '13. atributos e estatísticas preservados');
+    assert(DRIVERS[PLAYER_ID].name === 'Ayrton Teste', '13. carregar registra o piloto da carreira');
+    assert(simulateRound(la) === null && la.rounds.length === 2, '13. a carreira carregada continua');
+    const lb = await store.load('dc2');
+    assert(lb.year === 2019 && lb.player.first === 'Bruna' && DRIVERS[PLAYER_ID].name === 'Bruna Outra', '14. segunda carreira independente');
+    let blocked = false;
+    try { await store.save({ ...lb, slot: 'dc1' }); } catch { blocked = true; }
+    assert(blocked, '14. uma carreira não sobrescreve o espaço de outra');
+    const metas = await store.list();
+    assert(metas.length === 2 && metas.some((m) => m.slot === 'dc1' && m.driver === 'Ayrton Teste') && metas.some((m) => m.slot === 'dc2' && m.driver === 'Bruna Outra'), '14. os dois saves aparecem separados');
+    assert((await store.freeSlot()) === 'dc3', '14. nova carreira vai para um espaço livre');
+    const again = await store.load('dc1');
+    assert(again.rounds.length === 1, '14. a outra carreira não foi alterada');
+
+    // ---------- 15. Team Management continua funcionando ----------
+    const tm: Career = createCareer({ name: 'TM', year: 2012, teamId: 'williams', difficulty: 'realista', simMode: 'rapido', slot: 'slot1' });
+    assert(!tm.universe && !DRIVERS[PLAYER_ID] && Object.values(DRIVERS).every((d) => !d.dc), '15. criar um save do Team Management limpa os pilotos do Driver Career');
+    assert(!Object.keys(tm.drivers).some((d) => d === PLAYER_ID || d.startsWith('f2_')), '15. o Team Management não recebe pilotos da categoria de base');
+    let g = 0;
+    while (tm.phase === 'season' && g++ < 30) { const e = simulateWeekend(tm); if (e) { assert(false, e); break; } }
+    assert(tm.phase === 'seasonEnd' && tm.results.length === tm.calendar.length, '15. temporada do Team Management completa');
+    assert(tm.stats.races === tm.calendar.length, '15. estatísticas do Team Management normais');
+
+    console.log(failures ? `\n${failures} falha(s) nos testes do Driver Career.` : '\nDriver Career: todos os testes passaram.');
+    if (failures) process.exit(1);
+  })();
+}
