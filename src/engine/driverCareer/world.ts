@@ -98,3 +98,35 @@ export function renewF1(world: Career, years: number, salary: number) {
   st.salary = salary;
   if (world.rivalBids) world.rivalBids = world.rivalBids.filter((b) => b.driverId !== PLAYER_ID);
 }
+
+/** Garante a vaga do piloto depois da virada de temporada (a IA nunca o tira da equipe que o contratou). */
+export function ensurePlayerSeat(world: Career, teamId: string) {
+  const st = ensureDriverState(world, PLAYER_ID);
+  st.teamId = teamId; st.reserveOf = null;
+  const others = teamDrivers(world, teamId).filter((d) => d !== PLAYER_ID);
+  if (others.length >= 2) {
+    const out = others.sort((a, b) => ratingsOf(world, a).overall - ratingsOf(world, b).overall)[0];
+    world.drivers[out].teamId = null;
+  }
+}
+
+/**
+ * Vira a temporada do universo. `f1Team` = equipe do piloto na F1 na nova temporada (ou null):
+ * vira a equipe observada, para que o fim de semana acompanhe o carro dele.
+ */
+export function advanceWorld(world: Career, f1Team: string | null) {
+  if (!worldHasNext(world)) return;
+  const Y = world.year + 1;
+  const next = gridFor(world, Y).map((t) => t.id);
+  const observer = f1Team && next.includes(f1Team) ? f1Team : next.includes(world.playerTeamId) ? world.playerTeamId : next[next.length - 1];
+  if (!f1Team) {
+    const st = world.drivers[PLAYER_ID];
+    if (st) { st.nextTeamId = undefined; st.nextReplaces = undefined; if (st.contractEnd < Y) st.teamId = null; }
+  }
+  startNextSeason(world, observer !== world.playerTeamId ? observer : undefined);
+  if (f1Team) ensurePlayerSeat(world, f1Team);
+  world.news = world.news.slice(0, 30);
+}
+
+/** Salário de referência de um estreante na F1 (escala do jogo). */
+export const f1RookieSalary = (overall: number) => round1(Math.max(0.5, salaryFor(overall) * 0.7));
