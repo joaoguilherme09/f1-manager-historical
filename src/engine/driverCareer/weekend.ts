@@ -166,3 +166,20 @@ export function f1Sessions(dc: DriverCareer): SessionInfo[] {
     { key: 'race', label: 'Grande Prêmio', done: at > 3 },
   ];
 }
+
+/** Executa a próxima sessão da F1. Devolve true quando o GP terminou (finishEvent já rodou). */
+export function runF1Session(dc: DriverCareer): { done: boolean; error?: string } {
+  const wd = dc.world;
+  const err = beginWeekend(wd);
+  if (err) return { done: false, error: err };
+  const w = wd.weekend!;
+  if (w.stage === 'practice') { doPractice(wd); return { done: false }; }
+  if (w.stage === 'quali') { while (wd.weekend && wd.weekend.quali.session < 3) doQualiSession(wd); return { done: false }; }
+  if (w.stage === 'sprint' || w.stage === 'race') {
+    const wasRace = w.stage === 'race';
+    if (!w.race) startRaceSession(wd);
+    completeRaceSession(wd);
+    return { done: wasRace };
+  }
+  return { done: false };
+}
