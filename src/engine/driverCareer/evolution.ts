@@ -46,3 +46,30 @@ export function roundGains(rec: DCRoundRecord): Partial<DCAttrs> {
     tyres: main && main.status === 'FIN' ? 0.04 + 0.1 * Math.max(gained, rel(main.pos, main.field) * 0.6) : 0.02,
   };
 }
+
+/** Aplica ganhos respeitando idade, teto, limite por etapa e limite da temporada. Devolve os ganhos reais. */
+export function applyGains(dc: DriverCareer, raw: Partial<DCAttrs>, perCap = EVOLUTION.perRound): Partial<DCAttrs> {
+  const p = dc.player;
+  const af = ageFactor(playerAge(dc));
+  const out: Partial<DCAttrs> = {};
+  for (const k of ATTR_IDS) {
+    const g = raw[k];
+    if (!g) continue;
+    const room = Math.max(0, p.seasonStart[k] + EVOLUTION.perSeason - p.attrs[k]);
+    const v = Math.min(perCap, g * af * headroom(p.attrs[k]), room);
+    if (v <= 0) continue;
+    p.attrs[k] = round1(Math.min(99, p.attrs[k] + v));
+    out[k] = round1(v);
+  }
+  syncPlayer(dc);
+  return out;
+}
+
+const hasGain = (d: Partial<DCAttrs>) => Object.values(d).some((v) => (v ?? 0) > 0);
+
+/** Evolução depois de uma etapa disputada. */
+export function evolveAfterRound(dc: DriverCareer, rec: DCRoundRecord) {
+  const deltas = applyGains(dc, roundGains(rec));
+  if (hasGain(deltas)) dc.evolution.push({ year: dc.year, round: rec.round, category: rec.category, reason: `${rec.gp}`, deltas });
+  return deltas;
+}
