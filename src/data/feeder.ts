@@ -67,3 +67,52 @@ export interface FeederRaceDef {
   grid: { from: 'quali' | 'feature' | 'sprint1'; reverse: number };
   points: number[];
 }
+
+export interface FeederFormat {
+  races: FeederRaceDef[];
+  /** Pontos da pole (somados na corrida principal). */
+  pole: number;
+  /** Pontos da volta mais rápida em cada corrida e posição mínima exigida (null = qualquer). */
+  fl: number;
+  flTop: number | null;
+  note: string;
+}
+
+const FEATURE_25 = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
+
+/** Formato de referência da categoria em cada era (2010–11, 2012–20, 2021). */
+export function feederFormat(year: number): FeederFormat {
+  if (year <= 2011) {
+    return {
+      races: [
+        { key: 'feature', label: 'Corrida principal', kind: 'race', km: 180, grid: { from: 'quali', reverse: 0 }, points: [10, 8, 6, 5, 4, 3, 2, 1] },
+        { key: 'sprint', label: 'Corrida sprint', kind: 'sprint', km: 120, grid: { from: 'feature', reverse: 8 }, points: [6, 5, 4, 3, 2, 1] },
+      ],
+      pole: 2, fl: 1, flTop: null, note: 'Sábado: corrida principal com parada obrigatória. Domingo: sprint com os 8 primeiros invertidos.',
+    };
+  }
+  if (year >= 2021) {
+    return {
+      races: [
+        { key: 'sprint1', label: 'Sprint 1', kind: 'sprint', km: 120, grid: { from: 'quali', reverse: 10 }, points: [15, 12, 10, 8, 6, 5, 4, 3, 2, 1] },
+        { key: 'sprint2', label: 'Sprint 2', kind: 'sprint', km: 120, grid: { from: 'sprint1', reverse: 10 }, points: [15, 12, 10, 8, 6, 5, 4, 3, 2, 1] },
+        { key: 'feature', label: 'Corrida principal', kind: 'race', km: 170, grid: { from: 'quali', reverse: 0 }, points: FEATURE_25 },
+      ],
+      pole: 4, fl: 2, flTop: 10, note: 'Duas sprints (10 primeiros invertidos) e a corrida principal no domingo, largando pela classificação.',
+    };
+  }
+  return {
+    races: [
+      { key: 'feature', label: 'Corrida principal', kind: 'race', km: 170, grid: { from: 'quali', reverse: 0 }, points: FEATURE_25 },
+      { key: 'sprint', label: 'Corrida sprint', kind: 'sprint', km: 120, grid: { from: 'feature', reverse: 8 }, points: [15, 12, 10, 8, 6, 4, 2, 1] },
+    ],
+    pole: 4, fl: 2, flTop: 10, note: 'Sábado: corrida principal com parada obrigatória. Domingo: sprint com os 8 primeiros invertidos.',
+  };
+}
+
+// ---------- Calendário ----------
+/** Circuitos em que a categoria costuma correr como preliminar da F1. */
+const SUPPORT_TRACKS = new Set([
+  'bahrain', 'sepang', 'catalunya', 'monaco', 'istanbul', 'valencia', 'silverstone', 'hockenheim', 'nurburgring', 'hungaroring',
+  'spa', 'monza', 'marina_bay', 'yas_marina', 'red_bull_ring', 'sochi', 'baku', 'paul_ricard', 'jeddah', 'zandvoort', 'imola',
+]);
