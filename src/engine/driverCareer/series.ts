@@ -89,3 +89,24 @@ export function seatInSeries(series: Career, d: string, teamId: string, endYear:
   st.teamId = teamId; st.reserveOf = null; st.contractEnd = endYear; st.salary = 0;
   return true;
 }
+
+export function addGenerated(series: Career, def: DriverDef) {
+  series.customDrivers = [...(series.customDrivers ?? []), def];
+  DRIVERS[def.id] = def;
+}
+
+/** Vagas livres por equipe. */
+export function openSeats(series: Career): { teamId: string; free: number }[] {
+  return series.teamOrder.map((t) => ({ teamId: t, free: 2 - teamDrivers(series, t).length })).filter((s) => s.free > 0);
+}
+
+/** Preenche as vagas restantes com pilotos gerados. */
+export function fillSeries(series: Career, rng: Rng) {
+  for (const t of series.teamOrder) {
+    while (teamDrivers(series, t).length < 2) {
+      const def = generateDriver(rng, series.year, levelFor(series.teams[t].prestige, series.difficulty));
+      addGenerated(series, def);
+      seatInSeries(series, def.id, t, series.year + rng.int(0, 1));
+    }
+  }
+}
