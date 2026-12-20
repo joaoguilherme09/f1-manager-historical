@@ -60,3 +60,51 @@ export function prepareDriverCareer(o: NewDriverCareerOpts): DriverCareer {
   commit(dc, rng);
   return dc;
 }
+
+export interface TeamChoice {
+  teamId: string;
+  name: string;
+  short: string;
+  nat: string;
+  color: string;
+  color2: string;
+  drivers: { id: string; name: string; overall: number }[];
+  free: number;
+  competitiveness: number;
+  /** Posição esperada entre as equipes (desempenho estimado). */
+  expected: number;
+  /** Posição na temporada anterior (null quando não há dado). */
+  lastPos: number | null;
+}
+
+/** Equipes da categoria com o que o jogador precisa para escolher. */
+export function teamChoices(dc: DriverCareer): TeamChoice[] {
+  const s = dc.series!;
+  const order = expectedSeriesOrder(s);
+  return s.teamOrder.map((t) => {
+    const team = s.teams[t];
+    const ds = teamDrivers(s, t);
+    return {
+      teamId: t, name: team.name, short: team.short, nat: feederTeam(t)?.nat ?? '', color: team.color, color2: team.color2,
+      drivers: ds.map((d) => ({ id: d, name: d === PLAYER_ID ? fullName(dc.player) : DRIVERS[d]?.name ?? d, overall: ratingsOf(s, d).overall })),
+      free: 2 - ds.length, competitiveness: carCompetitiveness(s, t), expected: order.indexOf(t) + 1, lastPos: team.lastConstructorPos || null,
+    };
+  });
+}
+
+/** Ocupa a vaga livre escolhida (nunca tira um piloto com contrato) e começa a temporada. */
+export function chooseTeam(dc: DriverCareer, teamId: string): string | null {
+  const s = dc.series;
+  if (!s || dc.phase !== 'setup') return 'A escolha de equipe não está disponível agora.';
+  if (!s.teams[teamId]) return 'Equipe inexistente nesta temporada.';
+  if (!seatInSeries(s, PLAYER_ID, teamId, dc.year)) return 'Esta equipe não tem vaga livre.';
+  s.playerTeamId = teamId;
+  const rng = rngOf(dc);
+  fillSeries(s, rng);
+  s.teamOrder = expectedSeriesOrder(s);
+  commit(dc, rng);
+  dc.contract = { category: 'F2', teamId, teamName: s.teams[teamId].name, startYear: dc.year, endYear: dc.year, salary: 0, role: 'titular' };
+  dc.phase = 'season';
+  dcNews(dc, 'contract', `${fullName(dc.player)} assina com a ${s.teams[teamId].name} para a temporada ${dc.year} da ${seriesName(dc.year)}.`);
+  return null;
+}
