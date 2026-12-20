@@ -24,3 +24,29 @@ export interface FeederTeamDef {
   /** Estimativa do jogo (0–100) da força da equipe. */
   strength: number;
 }
+
+const F = (id: string, name: string, short: string, nat: string, color: string, color2: string, years: [number, number], strength: number): FeederTeamDef =>
+  ({ id, name, short, nat, color, color2, years, strength });
+
+export const FEEDER_TEAMS: FeederTeamDef[] = [
+  F('art', 'ART Grand Prix', 'ART', '🇫🇷', '#1a1a1a', '#ffd400', [2010, 2021], 82),
+  F('dams', 'DAMS', 'DAM', '🇫🇷', '#0b2a5b', '#38b6ff', [2010, 2021], 80),
+  F('prema', 'Prema Racing', 'PRE', '🇮🇹', '#d40000', '#f2f2f2', [2016, 2021], 83),
+  F('racingeng', 'Racing Engineering', 'RE', '🇪🇸', '#0a1f44', '#e2c044', [2010, 2017], 76),
+  F('addax', 'Barwa Addax', 'ADX', '🇪🇸', '#7a0019', '#f2f2f2', [2010, 2011], 78),
+  F('carlin', 'Carlin', 'CAR', '🇬🇧', '#0d2c6c', '#f2f2f2', [2011, 2021], 76),
+  F('russiantime', 'Russian Time', 'RT', '🇷🇺', '#c8102e', '#1f4fa3', [2013, 2018], 74),
+  F('virtuosi', 'UNI-Virtuosi', 'UNI', '🇬🇧', '#5b2a86', '#f2c94c', [2019, 2021], 76),
+  F('hitech', 'Hitech Grand Prix', 'HIT', '🇬🇧', '#f2f2f2', '#c8102e', [2020, 2021], 74),
+  F('rapax', 'Rapax', 'RAP', '🇮🇹', '#f2f2f2', '#0057b8', [2010, 2017], 72),
+  F('isport', 'iSport International', 'ISP', '🇬🇧', '#111111', '#e10600', [2010, 2011], 70),
+  F('mp', 'MP Motorsport', 'MP', '🇳🇱', '#ff6a00', '#111111', [2015, 2021], 68),
+  F('arden', 'Arden International', 'ARD', '🇬🇧', '#e10600', '#111111', [2010, 2019], 68),
+  F('supernova', 'Super Nova Racing', 'SNR', '🇬🇧', '#1c1c1c', '#9aa0a6', [2010, 2011], 68),
+  F('campos', 'Campos Racing', 'CAM', '🇪🇸', '#f2f2f2', '#d4001a', [2014, 2021], 66),
+  F('trident', 'Trident', 'TRI', '🇮🇹', '#0b1b3d', '#c0c0c0', [2010, 2021], 66),
+  F('hwa', 'HWA Racelab', 'HWA', '🇩🇪', '#1f1f1f', '#00a19c', [2020, 2021], 64),
+  F('charouz', 'Charouz Racing System', 'CHA', '🇨🇿', '#101010', '#d9a400', [2018, 2021], 64),
+];
+
+export const feederTeams = (year: number) => FEEDER_TEAMS.filter((t) => year >= t.years[0] && year <= t.years[1]);
