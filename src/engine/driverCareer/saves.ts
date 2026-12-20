@@ -24,3 +24,24 @@ export interface DCSlotMeta {
   phase: string;
   updatedAt: number;
 }
+
+export function dcMeta(dc: DriverCareer): DCSlotMeta {
+  const c = dc.category === 'F1' ? dc.world : dc.series;
+  const tid = dc.contract?.teamId ?? '';
+  return {
+    slot: dc.slot, id: dc.id, name: dc.name, driver: fullName(dc.player), nat: dc.player.nat, number: dc.player.number, look: { ...dc.player.look },
+    category: dc.category === 'F1' ? 'Fórmula 1' : seriesName(dc.year), team: dc.contract?.teamName ?? 'Sem equipe',
+    teamColor: c?.teams[tid]?.color ?? feederTeam(tid)?.color ?? '#e10600', year: dc.year, round: c?.round ?? 0, totalRounds: c?.calendar.length ?? 0,
+    phase: dc.phase, updatedAt: dc.updatedAt,
+  };
+}
+
+/** Armazenamento chave-valor (IndexedDB no navegador, memória nos testes). */
+export interface KV {
+  get<T>(key: string): Promise<T | undefined>;
+  set(key: string, value: unknown): Promise<void>;
+  del(key: string): Promise<void>;
+}
+
+const CAREER = (slot: string) => `f1m:dc:career:${slot}`;
+const META = (slot: string) => `f1m:dc:meta:${slot}`;
