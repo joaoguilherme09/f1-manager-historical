@@ -92,3 +92,28 @@ function Shell({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
+
+/** Raiz do Driver Career: menu de saves, criação e as telas da carreira. */
+export default function DriverApp() {
+  const dc = useDC((s) => s.dc);
+  const screen = useDC((s) => s.screen);
+  useDC((s) => s.rev);
+  if (!dc) return screen === 'new' ? <DCNew /> : <DCHub />;
+  if (dc.phase === 'setup') return <DCNew />;
+  const view = (() => {
+    switch (screen) {
+      case 'driver': return <DCDriver />;
+      case 'team': return <DCTeam />;
+      case 'calendar': return <DCCalendar />;
+      case 'race': return <DCRace />;
+      case 'standings': return <DCStandings />;
+      case 'stats': return <DCStats />;
+      case 'history': return <DCHistory />;
+      case 'evolution': return <DCEvolution />;
+      case 'offers': return <DCOffers />;
+      case 'settings': return <DCSettings />;
+      default: return <DCDashboard />;
+    }
+  })();
+  return <Shell>{view}</Shell>;
+}
