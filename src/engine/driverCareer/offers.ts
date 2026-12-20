@@ -106,3 +106,65 @@ export function feederOffers(dc: DriverCareer, rec: DCSeasonRecord, next: Career
   }
   return out;
 }
+
+/**
+ * Propostas da F1: só há proposta quando existe vaga real e o piloto cumpre as exigências da equipe
+ * (avaliação perto ou acima do piloto que sai; equipes grandes exigem mais). Da categoria de base,
+ * entra no radar quem termina no top 3, no top 6 depois de duas temporadas ou já foi top 3 antes.
+ */
+export function f1Offers(dc: DriverCareer, rec: DCSeasonRecord, rng: Rng): DCOffer[] {
+  const w = dc.world;
+  const inF1 = dc.category === 'F1';
+  const f2 = dc.stats.byCategory.F2;
+  const radar = inF1 || rec.champPos <= 3 || (rec.champPos <= 6 && (f2?.seasons ?? 0) >= 2) || (f2?.bestChampPos ?? 99) <= 3;
+  if (!radar) return [];
+  // na F1, uma temporada zerada enquanto o companheiro pontua afasta as outras equipes
+  if (inF1 && rec.points === 0 && (rec.teammate?.points ?? 0) > 0) return [];
+  const ovr = overallOf(dc.player.attrs);
+  const bonus = inF1 ? 0 : champBonus(rec.champPos);
+  const cur = inF1 ? dc.contract?.teamId : null;
+  const out: DCOffer[] = [];
+  const seats = f1Seats(w).filter((s) => s.teamId !== cur).sort(() => rng.next() - 0.5);
+  for (const s of seats) {
+    if (out.length >= 2) break;
+    const demand = s.replacedRating - 1 + (s.attractiveness - 50) * 0.12;
+    if (ovr + bonus < demand) continue;
+    if (!rng.chance(0.45 + 0.1 * bonus + (inF1 ? 0.1 : 0))) continue;
+    const team = w.teams[s.teamId];
+    const years = rng.chance(0.5) ? 2 : 1;
+    out.push({
+      id: offerId(rng), kind: 'f1', category: 'F1', teamId: s.teamId, teamName: team.name, color: team.color,
+      seat: s.replaces ? `Titular no lugar de ${driverName(s.replaces)}` : 'Titular (vaga aberta)',
+      status: `${ordinal(s.pos)} no Mundial de Construtores de ${w.year}`, salary: f1RookieSalary(ovr), years, startYear: w.year + 1,
+      replaces: s.replaces, note: inF1 ? 'Proposta de outra equipe da F1.' : 'Oportunidade de estrear na Fórmula 1.',
+    });
+  }
+  return out;
+}
+
+/** Renovação na F1: contrato em vigor ou a equipe satisfeita com o desempenho. */
+export function f1Renewal(dc: DriverCareer, rec: DCSeasonRecord, rng: Rng): DCOffer | null {
+  const w = dc.world, c = dc.contract;
+  if (!c || c.category !== 'F1' || !w.teams[c.teamId]) return null;
+  if (!gridFor(w, w.year + 1).some((t) => t.id === c.teamId)) return null; // a equipe não segue no campeonato
+  const running = c.endYear >= w.year + 1;
+  const mate = rec.teammate;
+  const happy = running || (mate ? rec.points >= mate.points * 0.7 : rec.points > 0) || rng.chance(0.35);
+  if (!happy) return null;
+  const pos = standings(w).constructors.findIndex((x) => x.t === c.teamId) + 1;
+  return {
+    id: offerId(rng), kind: 'renovacao', category: 'F1', teamId: c.teamId, teamName: w.teams[c.teamId].name, color: w.teams[c.teamId].color,
+    seat: 'Titular (sua vaga atual)', status: `${ordinal(pos)} no Mundial de Construtores de ${w.year}`,
+    salary: running ? c.salary : round1(Math.max(c.salary, f1RookieSalary(overallOf(dc.player.attrs)))), years: running ? c.endYear - w.year : 2,
+    startYear: w.year + 1, replaces: null, note: running ? 'Contrato em vigor.' : 'A equipe quer renovar.',
+  };
+}
+
+/** Avaliação geral do piloto frente ao grid da F1 do universo (para a tela de propostas). */
+export function f1Benchmark(dc: DriverCareer) {
+  const w = dc.world;
+  const all = w.teamOrder.flatMap((t) => teamDrivers(w, t)).filter((d) => d !== PLAYER_ID).map((d) => ratingsOf(w, d).overall).sort((a, b) => a - b);
+  const ovr = overallOf(dc.player.attrs);
+  const below = all.filter((v) => v < ovr).length;
+  return { overall: ovr, weakest: all[0] ?? 0, median: all[Math.floor(all.length / 2)] ?? 0, pct: all.length ? Math.round((below / all.length) * 100) : 0 };
+}
