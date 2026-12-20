@@ -133,3 +133,31 @@ export function eventDate(dc: DriverCareer, round: number) {
   const ev = dc.series?.calendar[round] as FeederCalendarEntry | undefined;
   return feederDate(dc.year, ev?.f1Round ?? round);
 }
+
+export const sessions = (dc: DriverCareer): SessionInfo[] => (dc.category === 'F1' ? f1Sessions(dc) : feederSessions(dc));
+
+function completeFeederRound(dc: DriverCareer) {
+  const s = dc.series!, w = dc.weekend!;
+  const ev = feederEventResult(s, w);
+  s.results.push(ev);
+  s.round += 1;
+  s.teamOrder = standings(s).constructors.map((c) => c.t);
+  const rec = roundRecord(dc, ev, w.races.map((r) => ({ label: r.label, kind: r.kind, rows: r.results })), s);
+  addRound(dc, rec);
+  evolveAfterRound(dc, rec);
+  dc.weekend = null;
+  syncWorld(dc.world, s.round / s.calendar.length); // a F1 do universo anda junto
+  const best = rec.sessions.filter((x) => x.kind !== 'quali' && x.pos).sort((a, b) => a.pos! - b.pos!)[0];
+  dcNews(dc, best?.pos === 1 ? 'good' : 'race', `${ev.gp}: ${best ? `melhor resultado ${best.pos}º (${best.label.toLowerCase()})` : 'sem resultado'} · ${rec.points} pts · ${rec.champPos}º no campeonato.`);
+  if (s.round >= s.calendar.length) { dc.phase = 'seasonEnd'; dcNews(dc, 'info', `Fim da temporada ${dc.year}. Confira o resumo e as propostas.`); }
+}
+
+function completeF1Round(dc: DriverCareer) {
+  const w = dc.world;
+  const ev = w.results[w.results.length - 1];
+  const rec = roundRecord(dc, ev, [...(ev.sprint ? [{ label: 'Sprint', kind: 'sprint' as const, rows: ev.sprint }] : []), { label: 'Grande Prêmio', kind: 'race', rows: ev.race }], w);
+  addRound(dc, rec);
+  evolveAfterRound(dc, rec);
+  dcNews(dc, rec.sessions.some((x) => x.pos === 1 && x.kind !== 'quali') ? 'good' : 'race', `${ev.gp}: ${rec.sessions.filter((x) => x.kind !== 'quali').map((x) => `${x.label} ${x.pos ? `${x.pos}º` : x.status}`).join(' · ')} · ${rec.champPos}º no Mundial.`);
+  if (w.round >= w.calendar.length) { dc.phase = 'seasonEnd'; dcNews(dc, 'info', `Fim da temporada ${dc.year} da Fórmula 1.`); }
+}
