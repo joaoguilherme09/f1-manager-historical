@@ -265,7 +265,7 @@ export function finishEvent(career: Career, w: WeekendState, race: RaceEntryResu
     if (team.id === pt) team.ledger.push({ round: career.round, income: f.income, expense: f.expense, balance: team.balance });
     const msgs = progressProjects(career, team, rng);
     const fac = progressFacility(team);
-    if (team.id === pt) {
+    if (team.id === pt && !career.universe) {
       msgs.forEach((m) => news(career, m.includes('sem ganho') ? 'bad' : 'good', m));
       if (fac) news(career, 'good', fac);
     } else {
@@ -361,7 +361,8 @@ export function closeSeason(career: Career) {
   gridSeasonEnd(career); // crises financeiras, vendas e saídas de equipes
   const next = { teams: gridFor(career, career.year + 1) };
   const pos = sum.playerPos;
-  const fired = career.difficulty !== 'facil' && pos > career.board.objective + 1 && career.board.satisfaction < (career.difficulty === 'dificil' ? 40 : 28);
+  // universo do Driver Career: ninguém é demitido (a equipe observada segue a IA)
+  const fired = !career.universe && career.difficulty !== 'facil' && pos > career.board.objective + 1 && career.board.satisfaction < (career.difficulty === 'dificil' ? 40 : 28);
   const sold = gridState(career).entrants.some((e) => e.predecessor === career.playerTeamId && e.debut === career.year + 1); // nova dona mantém o chefe
   const folds = !sold && !next.teams.some((t) => t.id === career.playerTeamId);
   if (fired || folds) {

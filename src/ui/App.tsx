@@ -21,6 +21,8 @@ import Lineups from './screens/Lineups';
 import Engines from './screens/Engines';
 import GridScreen from './screens/Grid';
 import Paddock from './screens/Paddock';
+import DriverApp from './driver/DriverApp';
+import { useDC } from '../store/driverCareer';
 
 export function useCareer() {
   useGame((s) => s.rev);
@@ -150,7 +152,9 @@ function Shell({ children }: { children: React.ReactNode }) {
 export default function App() {
   const career = useGame((s) => s.career);
   const screen = useGame((s) => s.screen);
+  const driverMode = useDC((s) => s.open);
   useGame((s) => s.rev);
+  if (driverMode && !career) return <><Toasts /><ConfirmDialog /><DriverApp /></>; // Driver Career: saves e telas próprios
   if (!career) {
     return <><Toasts /><ConfirmDialog />{screen === 'new' ? <NewCareer /> : <Home />}</>;
   }

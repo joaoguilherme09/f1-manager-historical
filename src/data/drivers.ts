@@ -84,7 +84,8 @@ export const DRIVERS: Record<string, DriverDef> = Object.fromEntries([
 
 /** Troca os pilotos criados em DRIVERS pelos da carreira atual (a base histórica não muda). */
 export function registerCustomDrivers(list: DriverDef[] = []) {
-  for (const id of Object.keys(DRIVERS)) if (DRIVERS[id].custom) delete DRIVERS[id];
+  // remove os criados de outra carreira (Team Management ou Driver Career) antes de registrar os desta
+  for (const id of Object.keys(DRIVERS)) if (DRIVERS[id].custom || DRIVERS[id].dc) delete DRIVERS[id];
   for (const d of list) DRIVERS[d.id] = d;
 }
 
