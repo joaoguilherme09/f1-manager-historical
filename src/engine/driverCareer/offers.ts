@@ -60,3 +60,49 @@ export function seasonRecord(dc: DriverCareer, c: Career): DCSeasonRecord {
     table: st.drivers.map((d) => ({ name: driverName(d.d), team: c.teams[d.t]?.short ?? '', pts: d.pts, me: d.d === PLAYER_ID || undefined })),
   };
 }
+
+const offerId = (rng: Rng) => rng.id('of');
+const ordinal = (n: number) => `${n}º`;
+
+/** Bônus de reputação esportiva pela posição no campeonato. */
+export const champBonus = (pos: number) => (pos === 1 ? 3 : pos <= 3 ? 2 : pos <= 5 ? 1 : 0);
+
+/** Equipes da categoria de base (próxima temporada) que querem o piloto. */
+export function feederOffers(dc: DriverCareer, rec: DCSeasonRecord, next: Career, rng: Rng): DCOffer[] {
+  const out: DCOffer[] = [];
+  const cur = dc.category === 'F2' ? dc.contract?.teamId ?? null : null;
+  const Y = dc.year + 1;
+  // interesse: avaliação + campanha (posição relativa no campeonato e bônus de pódio no campeonato)
+  const relPos = 1 - (rec.champPos - 1) / Math.max(1, rec.field - 1);
+  const ovr = overallOf(dc.player.attrs) + champBonus(rec.champPos) + (relPos - 0.5) * 6;
+  const free = new Map(openSeats(next).map((s) => [s.teamId, s.free]));
+  const status = (t: string) => {
+    const pos = dc.series?.teams[t]?.lastConstructorPos;
+    return `${pos ? `${ordinal(pos)} entre as equipes em ${dc.year}` : 'estreia no seu radar'} · carro ${carCompetitiveness(next, t)}/100`;
+  };
+  const mk = (kind: DCOffer['kind'], t: string, note: string, years = 1): DCOffer => {
+    const team = next.teams[t];
+    return {
+      id: offerId(rng), kind, category: 'F2', teamId: t, teamName: team.name, color: team.color, seat: 'Titular (vaga livre)', status: status(t),
+      salary: 0, years, startYear: Y, replaces: null, note,
+    };
+  };
+  if (cur && free.get(cur)) {
+    const running = (dc.contract?.endYear ?? 0) >= Y;
+    const happy = running || rec.champPos <= Math.ceil(rec.field * 0.7) || (rec.teammate && rec.teammate.points <= rec.points) || rng.chance(0.4);
+    if (happy) out.push(mk('renovacao', cur, running ? 'Contrato em vigor: a vaga é sua.' : 'A equipe quer renovar por mais uma temporada.'));
+  }
+  const candidates = [...free.keys()].filter((t) => t !== cur)
+    .sort((a, b) => (feederTeam(b)?.strength ?? 0) - (feederTeam(a)?.strength ?? 0));
+  for (const t of candidates) {
+    if (out.filter((o) => o.kind === 'equipe-f2').length >= 3) break;
+    const need = 70 + ((feederTeam(t)?.strength ?? 70) - 70) * 0.5;
+    if (ovr + rng.range(-1.5, 1.5) < need) continue;
+    out.push(mk('equipe-f2', t, 'Proposta para a próxima temporada.'));
+  }
+  if (!out.length && candidates.length) {
+    const weakest = candidates[candidates.length - 1];
+    out.push(mk('vaga-f2', weakest, 'Vaga disponível para seguir na categoria e buscar resultados melhores.'));
+  }
+  return out;
+}
