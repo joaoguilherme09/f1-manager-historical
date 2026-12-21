@@ -39,7 +39,7 @@ function initFacilities(prestige: number, rng: Rng): Record<FacilityId, number> 
   return { windTunnel: f(), cfd: f(), simulator: f(), factory: f(), marketing: f() };
 }
 
-function buildTeam(def: SeasonTeamDef, year: number, rng: Rng, prev?: TeamState, devDelta = 0): TeamState {
+export function buildTeam(def: SeasonTeamDef, year: number, rng: Rng, prev?: TeamState, devDelta = 0): TeamState {
   const regs = getRegs(year);
   const parts = initialParts(def, year, rng);
   if (prev) {
