@@ -19,3 +19,13 @@ export const COMPONENTS: { id: ComponentId; name: string; essential: boolean }[]
   { id: 'gearbox', name: 'Câmbio', essential: true },
   { id: 'cooling', name: 'Refrigeração', essential: false },
 ];
+export const COMPONENT_NAME = Object.fromEntries(COMPONENTS.map((c) => [c.id, c.name])) as Record<ComponentId, string>;
+
+export interface ComponentState {
+  /** Desgaste natural acumulado (pontos percentuais). */
+  wear: number;
+  /** Danos de acidente acumulados (pontos percentuais). */
+  damage: number;
+  /** Falha mecânica já ocorrida (peça inutilizada até ser trocada). */
+  failed?: boolean;
+}
