@@ -83,3 +83,12 @@ export interface CarSpec {
   halo: boolean;
   wide: boolean;
 }
+
+/** Massa mínima (kg) por temporada — regulamento técnico, com piloto. */
+const MIN_MASS: Record<number, number> = {
+  2010: 620, 2011: 640, 2012: 640, 2013: 642, 2014: 691, 2015: 702, 2016: 702, 2017: 728, 2018: 734, 2019: 743, 2020: 746, 2021: 752,
+};
+/** Potência aproximada do motor a combustão (kW) por temporada. */
+const ICE_KW: Record<number, number> = {
+  2010: 560, 2011: 560, 2012: 560, 2013: 565, 2014: 450, 2015: 470, 2016: 500, 2017: 520, 2018: 540, 2019: 550, 2020: 560, 2021: 555,
+};
