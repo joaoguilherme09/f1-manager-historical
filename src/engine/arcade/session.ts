@@ -398,3 +398,32 @@ export function setPaused(S: ArcadeSession, paused: boolean) {
   if (S.phase === 'finished') return;
   S.paused = paused;
 }
+
+/** Reinicia a volta atual a partir do estado guardado na linha de chegada (sem a linha, volta à garagem). */
+export function restartLap(S: ArcadeSession) {
+  if (S.phase === 'finished' || S.retired && !S.snapshot) return false;
+  if (!S.snapshot || S.pit.phase !== 'none') {
+    // ainda na volta de saída: volta para a garagem
+    alignInBox(S.circuit, S.car, S.pit.boxS);
+    S.pit.phase = 'hold'; S.pit.auto = false;
+    S.timing.running = false;
+    if (S.phase === 'retired') return false;
+    post(S.feed, S.clock, 'info', 'Carro de volta à garagem.', 'garage', 1);
+    return true;
+  }
+  const snap = clone(S.snapshot);
+  S.car = snap.car; S.damage = snap.damage; S.compound = snap.compound;
+  S.fx = effects(S.damage, S.pullSide);
+  const t = S.timing;
+  t.lapStart = S.clock; t.sectorStart = S.clock; t.sector = 0; t.current = []; t.valid = true; t.reason = undefined; t.out = snap.out; t.inLap = false; t.topKmh = 0;
+  S.lastOff = false; S.mustPit = null; S.retired = null; S.flag = 'green';
+  if (S.phase === 'retired') S.phase = S.clock >= S.duration ? 'chequered' : 'running';
+  post(S.feed, S.clock, 'info', 'Volta reiniciada.', 'restartlap', 1);
+  return true;
+}
+
+export function finish(S: ArcadeSession) {
+  if (S.phase === 'finished') return;
+  S.phase = 'finished'; S.paused = false;
+  if (S.flag !== 'blackOrange') S.flag = 'chequered';
+}
