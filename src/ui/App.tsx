@@ -23,6 +23,8 @@ import GridScreen from './screens/Grid';
 import Paddock from './screens/Paddock';
 import DriverApp from './driver/DriverApp';
 import { useDC } from '../store/driverCareer';
+import ArcadeApp from './arcade/ArcadeApp';
+import { useArcade } from '../store/arcade';
 
 export function useCareer() {
   useGame((s) => s.rev);
@@ -153,7 +155,9 @@ export default function App() {
   const career = useGame((s) => s.career);
   const screen = useGame((s) => s.screen);
   const driverMode = useDC((s) => s.open);
+  const arcade = useArcade((s) => s.open);
   useGame((s) => s.rev);
+  if (arcade) return <><Toasts /><ConfirmDialog /><ArcadeApp /></>; // pilotagem arcade: tela cheia, sem tocar nos saves
   if (driverMode && !career) return <><Toasts /><ConfirmDialog /><DriverApp /></>; // Driver Career: saves e telas próprios
   if (!career) {
     return <><Toasts /><ConfirmDialog />{screen === 'new' ? <NewCareer /> : <Home />}</>;
