@@ -9,3 +9,10 @@ export interface Message {
   text: string;
   key: string;
 }
+
+export interface Feed {
+  list: Message[];
+  last: Record<string, number>;
+}
+
+export const newFeed = (): Feed => ({ list: [], last: {} });
