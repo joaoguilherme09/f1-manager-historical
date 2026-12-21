@@ -106,3 +106,26 @@ function Hybrid({ S }: { S: ArcadeSession }) {
     </div>
   );
 }
+
+function Drs({ S, allowed }: { S: ArcadeSession; allowed: boolean }) {
+  const open = S.car.drsOpen;
+  return <div className={`${box} text-center font-black tracking-widest ${open ? 'bg-[#30d158]/80 text-black' : allowed ? 'text-[#30d158]' : 'text-white/30'}`}>DRS{S.spec.drsFree ? <span className="block text-[9px] font-semibold tracking-normal opacity-70">livre no treino</span> : null}</div>;
+}
+
+function Components({ S }: { S: ArcadeSession }) {
+  const rows = damageSummary(S.damage);
+  return (
+    <div className={`${box} w-52`}>
+      <div className="text-[10px] text-white/60 uppercase mb-1">Integridade</div>
+      <div className="space-y-0.5">
+        {rows.map((r) => (
+          <div key={r.id} className="flex items-center gap-1.5 text-[11px]" title={`Desgaste ${r.wear}% · danos ${r.damage}%`}>
+            <span className="flex-1 truncate">{r.name}</span>
+            <span className="w-14 h-1.5 rounded bg-white/10 overflow-hidden"><span className="block h-full" style={{ width: `${r.integrity}%`, background: SEV_COLOR[r.severity] }} /></span>
+            <span className="num w-8 text-right" style={{ color: SEV_COLOR[r.severity] }}>{r.failed ? 'X' : `${r.integrity}%`}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
