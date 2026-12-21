@@ -88,3 +88,18 @@ export const isDrivable = (trackId: string) => trackId in TRACK_LAYOUTS && !!get
 /** Índice de amostra (com volta) e posição contínua. */
 export const idx = (c: Circuit, i: number) => ((i % c.n) + c.n) % c.n;
 export const sampleAt = (c: Circuit, s: number) => idx(c, Math.floor(wrapS(c, s) / c.ds));
+export function wrapS(c: Circuit, s: number) {
+  const r = s % c.length;
+  return r < 0 ? r + c.length : r;
+}
+
+/** Ponto do mundo a `s` metros da largada e `d` metros para o lado da normal. */
+export function pointAt(c: Circuit, s: number, d = 0) {
+  const ss = wrapS(c, s);
+  const i = Math.floor(ss / c.ds) % c.n, j = (i + 1) % c.n;
+  const f = ss / c.ds - Math.floor(ss / c.ds);
+  const x = c.x[i] + (c.x[j] - c.x[i]) * f, y = c.y[i] + (c.y[j] - c.y[i]) * f;
+  const nx = c.nx[i] + (c.nx[j] - c.nx[i]) * f, ny = c.ny[i] + (c.ny[j] - c.ny[i]) * f;
+  const nl = Math.hypot(nx, ny) || 1;
+  return { x: x + (nx / nl) * d, y: y + (ny / nl) * d };
+}
