@@ -57,3 +57,39 @@ function runs(c: Circuit, width: Float32Array, sign: 1 | -1, hw: number) {
   }
   return p;
 }
+
+function across(p: Path2D, c: Circuit, s: number, d0: number, d1: number) {
+  const a = pointAt(c, s, d0), b = pointAt(c, s, d1);
+  p.moveTo(a.x, a.y); p.lineTo(b.x, b.y);
+}
+
+export function buildTrackPaths(c: Circuit, drsZones = true): TrackPaths {
+  const ring = new Path2D();
+  ring.addPath(offsetLoop(c, (i) => c.edgePos[i]));
+  ring.addPath(offsetLoop(c, (i) => -c.edgeNeg[i]));
+  const asphalt = offsetLoop(c, () => 0);
+  const lines = new Path2D();
+  lines.addPath(offsetLoop(c, () => c.hw - 0.15));
+  lines.addPath(offsetLoop(c, () => -(c.hw - 0.15)));
+  const barriers = new Path2D();
+  barriers.addPath(offsetLoop(c, (i) => c.edgePos[i]));
+  barriers.addPath(offsetLoop(c, (i) => -c.edgeNeg[i]));
+  const gravel = new Path2D();
+  gravel.addPath(bands(c, (i) => !!c.gravelPos[i], (i) => c.hw + c.kerbPos[i] + 2, (i) => c.edgePos[i] - 0.5));
+  gravel.addPath(bands(c, (i) => !!c.gravelNeg[i], (i) => -(c.hw + c.kerbNeg[i] + 2), (i) => -(c.edgeNeg[i] - 0.5)));
+  const kerbs = new Path2D();
+  kerbs.addPath(runs(c, c.kerbPos, 1, c.hw));
+  kerbs.addPath(runs(c, c.kerbNeg, -1, c.hw));
+  const p = c.pit, side = p.side;
+  const sOf = (i: number) => i * c.ds;
+  const pitLane = bands(c, (i) => inPitRange(c, sOf(i)) && pitTaper(c, sOf(i)) > 0, () => side * (c.hw - 0.2), (i) => side * (c.hw + (2.6 + p.laneWidth) * pitTaper(c, sOf(i))));
+  const pitWall = bands(c, (i) => inPitRange(c, sOf(i)) && pitTaper(c, sOf(i)) >= 1, () => side * (c.hw + 0.5), () => side * (c.hw + 2.0));
+  const limiter = new Path2D();
+  across(limiter, c, p.limitStart, side * (c.hw + 2.1), side * (c.hw + 2.6 + p.laneWidth));
+  across(limiter, c, p.limitEnd, side * (c.hw + 2.1), side * (c.hw + 2.6 + p.laneWidth));
+  const sectors = new Path2D();
+  for (const s of c.sectors) across(sectors, c, s, -(c.hw + 1.5), -(c.hw + 0.4));
+  const drs = new Path2D();
+  if (drsZones) for (const z of c.drs) { across(drs, c, z.start, c.hw + 0.4, c.hw + 2.5); across(drs, c, z.start, -(c.hw + 0.4), -(c.hw + 2.5)); }
+  return { runoff: ring, gravel, pitLane, pitWall, asphalt, lines, barriers, kerbs, limiter, sectors, drs };
+}
