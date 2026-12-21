@@ -22,3 +22,10 @@ export const HUD_WIDGETS: { id: HudWidget; name: string; critical?: boolean }[] 
   { id: 'minimap', name: 'Mapa do circuito' },
   { id: 'messages', name: 'Mensagens da equipe' },
 ];
+
+export interface HudConfig {
+  order: HudWidget[];
+  hidden: HudWidget[];
+}
+
+export const defaultHud = (): HudConfig => ({ order: HUD_WIDGETS.map((w) => w.id), hidden: [] });
