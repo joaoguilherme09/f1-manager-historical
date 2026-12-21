@@ -320,3 +320,62 @@ function memKV(): KV & { data: Map<string, unknown> } {
   }
   assert(fined, 'excesso de velocidade na entrada dos boxes gera multa');
 }
+
+// ---------- 13. registros e preferências (sem tocar nos saves das carreiras) ----------
+{
+  const kv = memKV();
+  const S = createSession(setupFor(2012, 'monza'));
+  releaseCar(S);
+  run(S, 400, (s) => timedLaps(s).length >= 2);
+  finish(S);
+  const sum = summarize(S);
+  assert(sum.status === 'encerrada' && sum.best !== null, 'resumo da sessão');
+  const r1 = await saveSession(kv, sum);
+  assert(r1.newRecord, 'primeira sessão vira recorde');
+  const rec = (await loadRecords(kv))[recordKey(2012, 'monza', sum.teamId)];
+  assert(rec && rec.time === sum.best, 'recorde guardado com a melhor volta');
+  const worse = { ...sum, id: 'x2', best: sum.best! + 2, laps: sum.laps.map((l) => ({ ...l, time: l.time + 2 })) };
+  const r2 = await saveSession(kv, worse);
+  assert(!r2.newRecord && (await loadLog(kv)).length === 2, 'sessão mais lenta entra no histórico sem apagar a anterior');
+  for (const k of kv.data.keys()) assert(k.startsWith('f1m:arcade:'), `chave própria da pilotagem: ${k}`);
+  assert(!Object.values(ARCADE_KEYS).some((k) => k.startsWith('f1m:career') || k.startsWith('f1m:dc')), 'nunca usa chaves de carreira');
+  const st = await loadSettings(kv);
+  st.gearMode = 'manual'; st.hud = toggleWidget(st.hud, 'minimap');
+  await saveSettings(kv, st);
+  const st2 = await loadSettings(kv);
+  assert(st2.gearMode === 'manual' && st2.hud.hidden.includes('minimap'), 'preferências salvas');
+  // HUD: indicadores críticos nunca somem; recursos só quando existem no regulamento
+  let hud = defaultHud();
+  hud = toggleWidget(hud, 'flags');
+  const sp2010 = buildSpec({ year: 2010, trackId: 'monza', team: seasonTeam(2010, 'mclaren'), driverId: 'hamilton' });
+  const sp2012 = buildSpec({ year: 2012, trackId: 'monza', team: seasonTeam(2012, 'mclaren'), driverId: 'hamilton' });
+  const sp2015 = buildSpec({ year: 2015, trackId: 'monza', team: seasonTeam(2015, 'mclaren'), driverId: 'button' });
+  assert(widgetMode(hud, sp2012, 'flags') === 'compact', 'bandeiras desligadas ficam compactas');
+  assert(widgetMode(hud, sp2010, 'drs') === 'off' && widgetMode(hud, sp2010, 'hybrid') === 'off', '2010: sem DRS e sem KERS no HUD');
+  assert(sp2012.hybrid === 'kers' && sp2012.drs && sp2012.drsFree, '2012: KERS e DRS livre nos treinos');
+  assert(sp2015.hybrid === 'ers' && !sp2015.drsFree && sp2015.gears === 8, '2015: ERS, DRS em zonas e 8 marchas');
+  assert(sanitizeHud({ order: ['speed', 'bogus' as never], hidden: ['bogus' as never] }).order.length === defaultHud().order.length, 'HUD salvo é corrigido');
+}
+
+// ---------- 12/14. carreira: abrir a pilotagem não altera o save e a simulação tradicional segue igual ----------
+{
+  const career = createCareer({ name: 'T', year: 2012, teamId: 'williams', difficulty: 'realista', simMode: 'rapido', slot: 'slot1' });
+  const before = JSON.stringify(career);
+  const pt = career.playerTeamId;
+  const ds = teamDrivers(career, pt);
+  const S = createSession(
+    { year: career.year, trackId: career.calendar[career.round].track, teamId: pt, driverId: ds[0], compound: 'S', fuel: 30, gearMode: 'auto', pitAssist: true, minutes: 30, seed: 9, source: { kind: 'career', careerId: career.id, round: career.round } },
+    { team: JSON.parse(JSON.stringify(career.teams[pt])), ratingsBy: Object.fromEntries(ds.map((d) => [d, ratingsOf(career, d)])), teamIndex: career.teamOrder.indexOf(pt) },
+  );
+  releaseCar(S);
+  run(S, 200, (s) => timedLaps(s).length >= 1);
+  assert(timedLaps(S).length >= 1, 'pilotou com o carro da carreira');
+  assert(JSON.stringify(career) === before, 'a sessão pilotada não alterou a carreira');
+  let g = 0;
+  while (career.phase === 'season' && g++ < 3) { const e = simulateWeekend(career); assert(!e, `simulação tradicional: ${e}`); }
+  assert(career.results.length === 3, 'simulação tradicional: três GPs simulados normalmente');
+}
+
+console.log(`arcade: ${checks - failures}/${checks} verificações`);
+if (failures) { console.error(`${failures} falha(s) nos testes da pilotagem arcade`); process.exit(1); }
+console.log('✓ pilotagem arcade 2D ok');
