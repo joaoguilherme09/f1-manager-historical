@@ -103,3 +103,16 @@ export function pointAt(c: Circuit, s: number, d = 0) {
   const nl = Math.hypot(nx, ny) || 1;
   return { x: x + (nx / nl) * d, y: y + (ny / nl) * d };
 }
+
+/** Direção da pista (ângulo) em `s`. */
+export function headingAt(c: Circuit, s: number) {
+  const i = sampleAt(c, s);
+  return Math.atan2(c.ty[i], c.tx[i]);
+}
+
+/** Curvatura máxima (em módulo) num trecho à frente — usada para zebras, brita e velocidade-alvo. */
+export function maxCurvAhead(c: Circuit, i: number, ahead: number, behind = 0) {
+  let m = 0;
+  for (let k = -behind; k <= ahead; k++) m = Math.max(m, Math.abs(c.curv[idx(c, i + k)]));
+  return m;
+}
