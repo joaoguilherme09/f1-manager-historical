@@ -84,3 +84,12 @@ export interface StepOut {
 }
 
 const SURFACE_GRIP: Record<Surface, number> = { asphalt: 1, kerb: 0.92, pit: 1, runoff: 0.93, grass: 0.45, gravel: 0.38, barrier: 0.6, pitwall: 0.6 };
+/**
+ * Resistência extra ao rolamento: a0 (some com o carro parado, para ele conseguir sair devagar),
+ * a1·u e a2·u² (m/s²). Grama freia; brita freia muito.
+ */
+const SURFACE_DRAG: Record<Surface, [number, number, number]> = {
+  asphalt: [0, 0, 0], kerb: [0.2, 0, 0], pit: [0, 0, 0], runoff: [0.1, 0, 0], grass: [0.8, 0.03, 0.0026],
+  gravel: [2, 0.12, 0.02], barrier: [2, 0, 0], pitwall: [2, 0, 0],
+};
+const surfDrag = (sf: Surface, u: number) => { const [a0, a1, a2] = SURFACE_DRAG[sf]; return a0 * Math.min(1, u / 3) + a1 * u + a2 * u * u; };
