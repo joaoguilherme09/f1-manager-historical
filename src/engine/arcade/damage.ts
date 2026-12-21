@@ -67,3 +67,41 @@ export function worstSeverity(dm: DamageState): Severity {
 
 /** Fração 0..1 da integridade de um componente. */
 export const frac = (dm: DamageState, id: ComponentId) => integrity(dm[id]) / 100;
+
+/** Efeitos dos danos e do desgaste no desempenho (multiplicadores aplicados na física). */
+export interface Effects {
+  frontGrip: number;
+  rearGrip: number;
+  downforce: number;
+  drag: number;
+  power: number;
+  brake: number;
+  /** Puxão na direção (−1..1, positivo = lado da normal) e vibração. */
+  pull: number;
+  shake: number;
+  /** Tempo extra de troca de marcha e marchas perdidas no topo. */
+  shiftExtra: number;
+  lostGears: number;
+  /** Aquecimento do motor (0 = normal, 1 = superaquecido). */
+  heat: number;
+}
+
+export function effects(dm: DamageState, pullSide: number): Effects {
+  const fw = frac(dm, 'frontWing'), rw = frac(dm, 'rearWing'), su = frac(dm, 'suspension'), wh = frac(dm, 'wheels');
+  const br = frac(dm, 'brakes'), bo = frac(dm, 'bodywork'), fl = frac(dm, 'floor'), en = frac(dm, 'engine');
+  const gb = frac(dm, 'gearbox'), co = frac(dm, 'cooling');
+  const loss = (f: number, k: number, p = 1) => 1 - k * Math.pow(1 - f, p);
+  return {
+    frontGrip: loss(fw, 0.3) * loss(su, 0.18) * loss(wh, 0.25, 1.5),
+    rearGrip: loss(rw, 0.3) * loss(su, 0.18) * loss(wh, 0.25, 1.5),
+    downforce: loss(fl, 0.35) * loss(fw, 0.12) * loss(rw, 0.12),
+    drag: 1 + 0.18 * (1 - bo) + 0.06 * (1 - fw),
+    power: en <= 0 ? 0 : loss(en, 0.45, 1.3) * (co < 0.2 ? 0.85 : 1),
+    brake: br <= 0 ? 0.25 : loss(br, 0.55, 1.2),
+    pull: pullSide * (0.09 * (1 - su) + 0.12 * Math.pow(1 - wh, 1.5)),
+    shake: Math.max(1 - wh, (1 - su) * 0.6),
+    shiftExtra: (1 - gb) * 0.25,
+    lostGears: gb < 0.25 ? 2 : gb < 0.45 ? 1 : 0,
+    heat: clamp((0.75 - co) / 0.6, 0, 1),
+  };
+}
