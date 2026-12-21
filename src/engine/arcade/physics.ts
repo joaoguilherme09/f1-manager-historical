@@ -107,3 +107,13 @@ export function initCar(spec: CarSpec, c: Circuit, s: number, d: number, fuel: n
 
 /** Ângulo máximo das rodas (rad): esterço sensível à velocidade, como num jogo de teclado. */
 export const maxSteerAt = (u: number) => 0.45 / (1 + Math.abs(u) / 28);
+
+/** Velocidade em km/h. */
+export const kmh = (car: CarState) => Math.hypot(car.u, car.v) * 3.6;
+
+/** DRS pode abrir aqui? (regulamento da temporada + zona ou uso livre nos treinos de 2011–2012). */
+export function drsAllowed(spec: CarSpec, c: Circuit, s: number) {
+  if (!spec.drs) return false;
+  if (spec.drsFree) return true;
+  return c.drs.some((z) => (z.end >= z.start ? s >= z.start && s <= z.end : s >= z.start || s <= z.end));
+}
