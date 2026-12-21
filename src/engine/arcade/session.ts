@@ -143,3 +143,14 @@ export function releaseCar(S: ArcadeSession) {
   post(S.feed, S.clock, 'good', 'Liberado! Siga pela linha dos boxes.', 'release', 2);
   return true;
 }
+
+/** Pedido de box (tecla P). Cancela se pedir de novo antes da entrada. */
+export function requestPit(S: ArcadeSession) {
+  if (S.pit.phase !== 'none') return;
+  S.pit.requested = !S.pit.requested;
+  post(S.feed, S.clock, 'info', S.pit.requested ? 'Box, box! Entre nos boxes nesta volta.' : 'Box cancelado.', 'pitreq', 1);
+}
+
+export function setService(S: ArcadeSession, sv: Partial<PitState['service']>) {
+  Object.assign(S.pit.service, sv);
+}
