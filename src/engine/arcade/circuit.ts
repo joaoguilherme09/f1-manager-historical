@@ -15,3 +15,28 @@ const WALLED = new Set(['monaco', 'marina_bay', 'valencia', 'baku', 'jeddah']);
 const SEMI = new Set(['albert_park', 'montreal', 'sochi']);
 /** Limite de velocidade nos boxes (km/h). Os circuitos mais apertados usam 60 km/h. */
 const PIT_LIMIT_60 = new Set(['monaco', 'marina_bay']);
+
+export interface PitLane {
+  /** Lado da pista em que fica o pit lane (+1 / −1, no sentido da normal). */
+  side: 1 | -1;
+  /** Posição (m) onde a entrada se separa da pista e onde a saída volta a ela. */
+  entry: number;
+  exit: number;
+  /** Comprimento total, da entrada à saída (no sentido da corrida). */
+  length: number;
+  /** Trecho com limitador obrigatório (linhas de controle de velocidade). */
+  limitStart: number;
+  limitEnd: number;
+  limitKmh: number;
+  /** Comprimento das rampas de entrada e saída (sem muro). */
+  ramp: number;
+  /** Distância lateral do centro do pit lane até a linha central da pista. */
+  laneOffset: number;
+  laneWidth: number;
+  /** Posição dos boxes (m), na ordem das equipes. */
+  boxes: number[];
+  /** Linha de liberação: depois dela o piloto reassume o controle. */
+  release: number;
+}
+
+export interface DrsZone { start: number; end: number }
