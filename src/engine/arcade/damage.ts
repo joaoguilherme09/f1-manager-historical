@@ -142,3 +142,35 @@ export function applyWear(dm: DamageState, w: WearInput, heat: number) {
 }
 
 export type ImpactZone = 'front' | 'side' | 'rear';
+
+export interface ImpactResult {
+  zone: ImpactZone;
+  /** Velocidade de impacto (km/h, componente contra a barreira). */
+  kmh: number;
+  hits: { id: ComponentId; amount: number }[];
+  puncture: boolean;
+}
+
+/**
+ * Batida numa barreira. `vn` é a velocidade (m/s) na direção da barreira e `zone` a parte do
+ * carro que bateu. Impactos abaixo de ~10 km/h só arranham. A distribuição usa o rng da sessão
+ * (determinístico): nada é sorteado sem uma batida que o justifique.
+ */
+export function applyImpact(dm: DamageState, vn: number, zone: ImpactZone, rng: Rng): ImpactResult {
+  const kmh = vn * 3.6;
+  const e = Math.max(0, kmh - 10);
+  const k = Math.pow(e, 1.35) * 0.32;
+  const hits: { id: ComponentId; amount: number }[] = [];
+  const hit = (id: ComponentId, share: number) => {
+    const amount = k * share * rng.range(0.7, 1.3);
+    if (amount < 0.05) return;
+    dm[id].damage = Math.min(100, dm[id].damage + amount);
+    hits.push({ id, amount });
+  };
+  if (zone === 'front') { hit('frontWing', 1.6); hit('suspension', 0.7); hit('wheels', 0.45); hit('bodywork', 0.4); hit('cooling', 0.35); hit('floor', 0.2); }
+  else if (zone === 'side') { hit('wheels', 1.0); hit('suspension', 1.0); hit('bodywork', 0.8); hit('cooling', 0.4); hit('floor', 0.3); hit('frontWing', 0.25); }
+  else { hit('rearWing', 1.6); hit('gearbox', 0.7); hit('suspension', 0.5); hit('floor', 0.45); hit('engine', 0.2); }
+  const puncture = kmh > 25 && rng.chance(Math.min(0.85, (kmh - 25) / 70));
+  if (puncture) dm.tyres.damage = Math.min(100, dm.tyres.damage + 70);
+  return { zone, kmh, hits, puncture };
+}
