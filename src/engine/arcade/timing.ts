@@ -51,3 +51,15 @@ export function startOutLap(t: Timing, clock: number) {
   t.running = true; t.out = true; t.inLap = false; t.valid = false; t.reason = 'Volta de saída';
   t.lapStart = clock; t.sectorStart = clock; t.sector = 0; t.current = []; t.topKmh = 0;
 }
+
+/** Invalida a volta em andamento (o motivo aparece no HUD e no registro). */
+export function invalidate(t: Timing, reason: string) {
+  if (!t.valid || t.out) return false;
+  t.valid = false; t.reason = reason;
+  return true;
+}
+
+export interface TimingEvents {
+  sector?: { idx: number; time: number; best: boolean };
+  lap?: LapRecord;
+}
