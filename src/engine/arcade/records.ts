@@ -72,3 +72,31 @@ export async function loadLog(kv: KV): Promise<SessionSummary[]> {
 export async function loadRecords(kv: KV): Promise<Records> {
   return (await kv.get<Records>(ARCADE_KEYS.records)) ?? {};
 }
+
+/** Melhor volta válida de uma sessão. */
+export function bestLapOf(sum: SessionSummary) {
+  const valid = sum.laps.filter((l) => l.valid);
+  return valid.length ? valid.reduce((a, b) => (b.time < a.time ? b : a)) : null;
+}
+
+/**
+ * Salva a sessão encerrada: entra no histórico (sem apagar as anteriores) e, se tiver
+ * a melhor volta válida para a temporada/circuito/equipe, vira o novo recorde.
+ */
+export async function saveSession(kv: KV, sum: SessionSummary): Promise<{ newRecord: boolean; previous: BestLap | null }> {
+  const log = await loadLog(kv);
+  const next = [sum, ...log.filter((s) => s.id !== sum.id)].slice(0, LOG_LIMIT);
+  await kv.set(ARCADE_KEYS.log, next);
+  const lap = bestLapOf(sum);
+  if (!lap) return { newRecord: false, previous: null };
+  const recs = await loadRecords(kv);
+  const key = recordKey(sum.year, sum.trackId, sum.teamId);
+  const prev = recs[key] ?? null;
+  if (prev && prev.time <= lap.time) return { newRecord: false, previous: prev };
+  recs[key] = {
+    year: sum.year, trackId: sum.trackId, teamId: sum.teamId, teamName: sum.teamName, driverId: sum.driverId, driverName: sum.driverName,
+    time: lap.time, sectors: lap.sectors, compound: lap.compound, date: sum.date, sessionId: sum.id,
+  };
+  await kv.set(ARCADE_KEYS.records, recs);
+  return { newRecord: true, previous: prev };
+}
