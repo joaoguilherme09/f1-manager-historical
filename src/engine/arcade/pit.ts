@@ -51,3 +51,11 @@ export function serviceTime(sv: PitService, fuelNow: number, crew: number) {
   if (sv.fuelTo !== null && sv.fuelTo > fuelNow) t += (sv.fuelTo - fuelNow) / 5 + 1;
   return Math.max(t, 1.2); // conferência mínima antes de soltar o carro
 }
+
+/** O carro está na faixa dos boxes (entre a entrada e a saída, do lado do pit lane)? */
+export function inPitLane(c: Circuit, car: CarState) {
+  return car.surface === 'pit' && inPitRange(c, car.s);
+}
+
+/** Distância (m) até a vaga, no sentido da corrida (negativa se já passou). */
+export const gapToBox = (c: Circuit, car: CarState, boxS: number) => signedGap(car.s, boxS, c.length);
