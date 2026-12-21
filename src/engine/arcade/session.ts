@@ -44,3 +44,6 @@ export interface SessionOverrides {
   ratingsBy?: Record<string, DriverRatings>;
   teamIndex?: number;
 }
+
+export type SessionPhase = 'garage' | 'running' | 'chequered' | 'finished' | 'retired';
+export type Flag = 'green' | 'yellow' | 'red' | 'chequered' | 'blackOrange';
