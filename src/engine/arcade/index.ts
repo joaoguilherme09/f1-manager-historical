@@ -40,3 +40,11 @@ export function missingTracks(year: number) {
   const ids = new Set((SEASONS[year]?.calendar ?? []).map((e) => e.track).filter((t) => !isDrivable(t)));
   return [...ids].map((id) => getTrack(id)?.name ?? id);
 }
+
+/** Compostos do GP no circuito (seleção histórica da etapa) — o primeiro é o mais macio. */
+export const arcadeCompounds = (year: number, trackId: string) => tyreContext(year, trackId).compounds;
+
+/** Duração padrão dos treinos livres da época (min). */
+export const practiceMinutes = (year: number) => (year >= 2021 ? 60 : 90);
+
+export { roundOf };
