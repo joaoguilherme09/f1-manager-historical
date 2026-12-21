@@ -12,3 +12,5 @@ import PitPanel from './PitPanel';
 import { buildTrackPaths, cameraFor, drawWorld } from './render';
 
 const DT = 1 / 120;
+
+interface Confirm { text: string; run: () => void }
