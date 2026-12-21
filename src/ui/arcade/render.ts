@@ -93,3 +93,14 @@ export function buildTrackPaths(c: Circuit, drsZones = true): TrackPaths {
   if (drsZones) for (const z of c.drs) { across(drs, c, z.start, c.hw + 0.4, c.hw + 2.5); across(drs, c, z.start, -(c.hw + 0.4), -(c.hw + 2.5)); }
   return { runoff: ring, gravel, pitLane, pitWall, asphalt, lines, barriers, kerbs, limiter, sectors, drs };
 }
+
+export interface Cam { x: number; y: number; rot: number; scale: number }
+
+/** Câmera atrás do carro (o carro aponta para cima) ou fixa com o norte para cima; afasta com a velocidade. */
+export function cameraFor(S: ArcadeSession, mode: 'chase' | 'north', zoom: number, w: number, h: number): Cam {
+  const car = S.car, speed = Math.hypot(car.u, car.v);
+  const base = Math.min(w, h) / 70;
+  const scale = base * zoom * (1.25 - Math.min(0.45, speed / 220));
+  const ahead = Math.min(30, speed * 0.35);
+  return { x: car.x + Math.cos(car.h) * ahead, y: car.y + Math.sin(car.h) * ahead, rot: mode === 'chase' ? -car.h - Math.PI / 2 : 0, scale };
+}
