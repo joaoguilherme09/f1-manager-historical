@@ -116,3 +116,35 @@ export function maxCurvAhead(c: Circuit, i: number, ahead: number, behind = 0) {
   for (let k = -behind; k <= ahead; k++) m = Math.max(m, Math.abs(c.curv[idx(c, i + k)]));
   return m;
 }
+
+function buildArrays(pts: [number, number][]) {
+  const n = pts.length;
+  const x = new Float64Array(n), y = new Float64Array(n), tx = new Float64Array(n), ty = new Float64Array(n);
+  const nx = new Float64Array(n), ny = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    x[i] = pts[i][0]; y[i] = pts[i][1];
+  }
+  for (let i = 0; i < n; i++) {
+    const a = pts[(i - 1 + n) % n], b = pts[(i + 1) % n];
+    const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+    tx[i] = dx / l; ty[i] = dy / l; nx[i] = -ty[i]; ny[i] = tx[i];
+  }
+  return { x, y, tx, ty, nx, ny };
+}
+
+function curvature(tx: Float64Array, ty: Float64Array, ds: number, smooth: number) {
+  const n = tx.length;
+  let k = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const cr = tx[i] * ty[j] - ty[i] * tx[j], dt = tx[i] * tx[j] + ty[i] * ty[j];
+    // a normal é (−ty, tx): girar a tangente no sentido da normal dá produto vetorial positivo
+    k[i] = Math.atan2(cr, dt) / ds;
+  }
+  for (let p = 0; p < smooth; p++) {
+    const o = new Float64Array(n);
+    for (let i = 0; i < n; i++) o[i] = (k[(i - 2 + n) % n] + 2 * k[(i - 1 + n) % n] + 3 * k[i] + 2 * k[(i + 1) % n] + k[(i + 2) % n]) / 9;
+    k = o;
+  }
+  return k;
+}
