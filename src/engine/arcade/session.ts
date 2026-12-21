@@ -427,3 +427,47 @@ export function finish(S: ArcadeSession) {
   S.phase = 'finished'; S.paused = false;
   if (S.flag !== 'blackOrange') S.flag = 'chequered';
 }
+
+export type SessionStatus = 'concluida' | 'abandono' | 'encerrada' | 'reiniciada';
+
+export interface SessionSummary {
+  id: string;
+  date: number;
+  status: SessionStatus;
+  year: number;
+  trackId: string;
+  trackName: string;
+  teamId: string;
+  teamName: string;
+  driverId: string;
+  driverName: string;
+  minutes: number;
+  gearMode: GearMode;
+  laps: LapRecord[];
+  best: number | null;
+  bestSectors: [number | null, number | null, number | null];
+  ideal: number | null;
+  topKmh: number;
+  distanceKm: number;
+  impacts: number;
+  trackLimits: number;
+  damage: ReturnType<typeof damageSummary>;
+  worst: Severity;
+  penalties: Penalty[];
+  retired: string | null;
+  stops: number;
+  source?: SessionSetup['source'];
+}
+
+export function summarize(S: ArcadeSession, status?: SessionStatus): SessionSummary {
+  return {
+    id: S.id, date: Date.now(), status: status ?? (S.retired ? 'abandono' : S.clock >= S.duration ? 'concluida' : 'encerrada'),
+    year: S.setup.year, trackId: S.setup.trackId, trackName: S.circuit.name, teamId: S.spec.teamId, teamName: S.spec.teamName,
+    driverId: S.spec.driverId, driverName: S.spec.driverName, minutes: S.setup.minutes, gearMode: S.setup.gearMode,
+    laps: clone(S.timing.laps), best: S.timing.best, bestSectors: [...S.timing.bestSectors] as SessionSummary['bestSectors'], ideal: idealLap(S.timing),
+    topKmh: Math.round(S.stats.topKmh), distanceKm: Math.round(S.stats.distance / 100) / 10, impacts: S.stats.impacts, trackLimits: S.timing.warnings,
+    damage: damageSummary(S.damage), worst: worstSeverity(S.damage), penalties: clone(S.penalties), retired: S.retired, stops: S.pit.stops,
+    source: S.setup.source,
+  };
+}
+
