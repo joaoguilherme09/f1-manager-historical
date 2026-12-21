@@ -173,3 +173,47 @@ function Minimap({ S }: { S: ArcadeSession }) {
   });
   return <div className={box}><canvas ref={ref} width={190} height={130} className="block" aria-label="Mapa do circuito" /><div className="flex gap-2 text-[9px] text-white/60 mt-1"><span className="text-[#ff453a]">■ S1</span><span className="text-[#0a84ff]">■ S2</span><span className="text-[#ffd60a]">■ S3</span><span>— boxes</span></div></div>;
 }
+
+const MSG_COLOR = { info: 'border-l-[#0a84ff]', warn: 'border-l-[#ffd60a]', crit: 'border-l-[#ff453a]', good: 'border-l-[#30d158]' };
+
+export function Messages({ S }: { S: ArcadeSession }) {
+  const list = recent(S.feed, S.clock, 7).slice(-4);
+  return (
+    <div className="space-y-1">
+      {list.map((m, i) => <div key={`${m.key}${m.t}${i}`} className={`${box} border-l-4 ${MSG_COLOR[m.kind]} text-xs py-1.5`}>📻 {m.text}</div>)}
+    </div>
+  );
+}
+
+/** HUD: indicadores na ordem configurada; os críticos ficam compactos quando desligados. */
+export default function Hud({ S, cfg, drsAllowed }: { S: ArcadeSession; cfg: HudConfig; drsAllowed: boolean }) {
+  const render = (id: HudWidget) => {
+    const mode = widgetMode(cfg, S.spec, id);
+    if (mode === 'off') return null;
+    const compact = mode === 'compact';
+    switch (id) {
+      case 'speed': return <Speed S={S} />;
+      case 'timing': return <Timing S={S} />;
+      case 'lap': return <Lap S={S} />;
+      case 'tyres': return <Tyres S={S} />;
+      case 'fuel': return <Fuel S={S} />;
+      case 'hybrid': return <Hybrid S={S} />;
+      case 'drs': return <Drs S={S} allowed={drsAllowed} />;
+      case 'components': return <Components S={S} />;
+      case 'damage': return <Damage S={S} compact={compact} />;
+      case 'penalties': return <Penalties S={S} compact={compact} />;
+      case 'flags': return <Flags S={S} compact={compact} />;
+      case 'minimap': return <Minimap S={S} />;
+      case 'messages': return null; // ficam no topo, centralizadas
+    }
+  };
+  const showMsgs = widgetMode(cfg, S.spec, 'messages') !== 'off';
+  return (
+    <>
+      <div className="absolute left-2 top-14 bottom-24 sm:bottom-2 flex flex-col flex-wrap content-start gap-1.5 pointer-events-none overflow-hidden max-w-[calc(100%-1rem)]">
+        {cfg.order.map((id) => { const el = render(id); return el ? <div key={id}>{el}</div> : null; })}
+      </div>
+      {showMsgs && <div className="absolute top-14 left-1/2 -translate-x-1/2 w-[min(92vw,420px)] pointer-events-none"><Messages S={S} /></div>}
+    </>
+  );
+}
