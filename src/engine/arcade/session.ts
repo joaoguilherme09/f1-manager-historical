@@ -154,3 +154,34 @@ export function requestPit(S: ArcadeSession) {
 export function setService(S: ArcadeSession, sv: Partial<PitState['service']>) {
   Object.assign(S.pit.service, sv);
 }
+
+/**
+ * Planeja pneus/combustível com o carro parado: na garagem (parado, aguardando) a troca é imediata;
+ * durante o serviço, o plano é refeito e o tempo restante recalculado.
+ */
+export function planService(S: ArcadeSession, sv: Partial<PitState['service']>) {
+  if (S.pit.phase === 'hold') { setService(S, sv); applyService(S, false); return true; }
+  if (S.pit.phase === 'service') {
+    setService(S, sv);
+    const done = S.pit.serviceTotal - S.pit.serviceLeft;
+    S.pit.serviceTotal = serviceTime(S.pit.service, S.car.fuel, 0.8);
+    S.pit.serviceLeft = Math.max(0.3, S.pit.serviceTotal - done);
+    return true;
+  }
+  return false;
+}
+
+/** Aplica o serviço do box: rodas e pneus novos e combustível (reparos chegam na Etapa 4). */
+function applyService(S: ArcadeSession, isStop = true) {
+  const sv = S.pit.service;
+  if (sv.compound) {
+    S.compound = sv.compound;
+    S.damage.tyres = { wear: 0, damage: 0 };
+    S.damage.wheels = { wear: 0, damage: 0 }; // o conjunto roda + pneu é trocado inteiro
+    if (S.mustPit && /Pneu|Roda/.test(S.mustPit)) S.mustPit = null;
+  }
+  if (sv.fuelTo !== null && sv.fuelTo > S.car.fuel) S.car.fuel = Math.min(110, sv.fuelTo);
+  if (isStop) S.pit.stops++;
+  S.pit.service = { compound: null, fuelTo: null };
+  S.fx = effects(S.damage, S.pullSide);
+}
