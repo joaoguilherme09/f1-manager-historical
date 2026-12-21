@@ -198,3 +198,73 @@ function startService(S: ArcadeSession) {
 function pitDone(S: ArcadeSession) {
   return !inPitRange(S.circuit, S.car.s) || (S.car.surface !== 'pit' && Math.abs(S.car.d) < S.circuit.hw);
 }
+
+/** Comandos efetivos do passo, conforme a fase dos boxes (assistência, vaga, liberação). */
+function pitControls(S: ArcadeSession, input: Controls): Controls {
+  const c = S.circuit, car = S.car, p = S.pit;
+  const limit = c.pit.limitKmh;
+  const playerInput = input.throttle > 0 || input.brake > 0 || Math.abs(input.steer) > 0;
+  switch (p.phase) {
+    case 'hold':
+      if (input.throttle > 0) { p.wait = false; releaseCar(S); }
+      if (p.phase === 'hold') return { throttle: 0, brake: 1, steer: 0 };
+      return pitControls(S, input);
+    case 'service':
+      return { throttle: 0, brake: 1, steer: 0 };
+    case 'exit': {
+      const past = gapToBox(c, car, p.boxS) < -15;
+      if (p.auto && playerInput && past) { p.auto = false; post(S.feed, S.clock, 'info', 'Controle devolvido ao piloto.', 'takeover', 5); }
+      if (!p.auto) return input;
+      return drive(S.spec, c, car, S.profile, { offset: (s) => pitPathOffset(c, s), limitKmh: inLimiterZone(c, car.s) ? limit : null, pace: 0.85 });
+    }
+    case 'entry':
+    case 'lane': {
+      if (!p.auto) return input;
+      const stop = p.requested || !!S.mustPit;
+      return drive(S.spec, c, car, S.profile, { offset: (s) => pitPathOffset(c, s, stop ? p.boxS : undefined), limitKmh: limit, limitFrom: inLimiterZone(c, car.s) ? null : c.pit.limitStart, stopAt: stop ? p.boxS : null, pace: 0.9 });
+    }
+    default: {
+      // na pista: com assistência e box pedido, assume perto da entrada
+      const wants = p.requested || !!S.mustPit;
+      if (wants && S.setup.pitAssist && forwardGap(car.s, c.pit.entry, c.length) < 140 && Math.abs(car.d) < c.hw + 1) {
+        p.phase = 'entry'; p.auto = true;
+        post(S.feed, S.clock, 'info', 'Entrada assistida dos boxes.', 'assist', 10);
+        return pitControls(S, input);
+      }
+      return input;
+    }
+  }
+}
+
+/** Atualiza a máquina de estados dos boxes depois da física. */
+function updatePit(S: ArcadeSession, dt: number) {
+  const c = S.circuit, car = S.car, p = S.pit;
+  const inLane = inPitLane(c, car);
+  if (p.phase === 'none' && inLane) { p.phase = 'entry'; p.entrySpeed = null; }
+  if ((p.phase === 'entry' || p.phase === 'lane') && inLimiterZone(c, car.s) && inLane && p.entrySpeed === null) {
+    p.entrySpeed = kmh(car); p.phase = 'lane';
+    const over = p.entrySpeed - c.pit.limitKmh;
+    if (over > 1) {
+      const amount = Math.min(1000, Math.ceil(over) * 100);
+      S.penalties.push({ t: S.clock, kind: 'multa', text: `Excesso de velocidade nos boxes: ${Math.round(p.entrySpeed)} km/h (limite ${c.pit.limitKmh})`, amount });
+      post(S.feed, S.clock, 'crit', `Excesso de velocidade no pit lane (+${Math.ceil(over)} km/h). Multa de €${amount}.`, 'speeding', 5);
+    } else post(S.feed, S.clock, 'info', `Limitador ativado (${c.pit.limitKmh} km/h).`, 'limiter', 15);
+  }
+  if ((p.phase === 'entry' || p.phase === 'lane') && atBox(c, car, p.boxS) && (p.requested || !!S.mustPit || !p.auto)) startService(S);
+  if ((p.phase === 'entry' || p.phase === 'lane') && gapToBox(c, car, p.boxS) < -12 && inLane && !p.auto) p.phase = 'exit';
+  if (p.phase === 'service') {
+    p.serviceLeft -= dt;
+    if (p.serviceLeft <= 0) {
+      applyService(S);
+      p.phase = 'hold';
+      if (!p.wait && !S.retired) {
+        if (!releaseCar(S)) p.phase = 'hold';
+      } else post(S.feed, S.clock, 'info', 'Serviço concluído. Aguardando sua liberação.', 'waiting', 5);
+    }
+  }
+  if (p.phase === 'exit' && pitDone(S)) {
+    p.phase = 'none'; p.auto = false; p.entrySpeed = null;
+    post(S.feed, S.clock, 'good', 'Pista livre. Bom trabalho!', 'trackclear', 10);
+  }
+  if (p.phase === 'entry' && !inLane && !inPitRange(c, car.s)) { p.phase = 'none'; p.auto = false; }
+}
