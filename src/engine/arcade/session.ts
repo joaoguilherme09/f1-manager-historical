@@ -47,3 +47,13 @@ export interface SessionOverrides {
 
 export type SessionPhase = 'garage' | 'running' | 'chequered' | 'finished' | 'retired';
 export type Flag = 'green' | 'yellow' | 'red' | 'chequered' | 'blackOrange';
+
+export interface Penalty {
+  t: number;
+  kind: 'aviso' | 'volta-anulada' | 'multa';
+  text: string;
+  /** Multa (€) — no treino livre, excesso de velocidade nos boxes é punido com multa. */
+  amount?: number;
+}
+
+interface Snapshot { car: CarState; damage: DamageState; compound: Compound; out: boolean }
