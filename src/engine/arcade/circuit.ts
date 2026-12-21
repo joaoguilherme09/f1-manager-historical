@@ -84,3 +84,7 @@ const cache = new Map<string, Circuit>();
 /** Circuitos que podem ser pilotados (os que têm traçado real cadastrado). */
 export const drivableTracks = () => Object.keys(TRACK_LAYOUTS).filter((id) => !!getTrack(id));
 export const isDrivable = (trackId: string) => trackId in TRACK_LAYOUTS && !!getTrack(trackId);
+
+/** Índice de amostra (com volta) e posição contínua. */
+export const idx = (c: Circuit, i: number) => ((i % c.n) + c.n) % c.n;
+export const sampleAt = (c: Circuit, s: number) => idx(c, Math.floor(wrapS(c, s) / c.ds));
