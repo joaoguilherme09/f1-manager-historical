@@ -148,3 +148,43 @@ function curvature(tx: Float64Array, ty: Float64Array, ds: number, smooth: numbe
   }
   return k;
 }
+
+/** Espaço livre lateral até outro trecho da pista (paralelos, grampos e o cruzamento de Suzuka). */
+function clearances(c: { n: number; ds: number; x: Float64Array; y: Float64Array; tx: Float64Array; ty: Float64Array; nx: Float64Array; ny: Float64Array }) {
+  const pos = new Float32Array(c.n).fill(1e9), neg = new Float32Array(c.n).fill(1e9);
+  const L = c.n * c.ds;
+  for (let i = 0; i < c.n; i++) {
+    for (let j = 0; j < c.n; j++) {
+      if (i === j) continue;
+      const rx = c.x[j] - c.x[i], ry = c.y[j] - c.y[i];
+      const eu = Math.hypot(rx, ry);
+      if (eu > 160) continue;
+      const path = Math.min(Math.abs(i - j), c.n - Math.abs(i - j)) * c.ds;
+      if (path < eu * 2.2 + 12 || path > L) continue; // mesmo trecho da pista
+      const along = rx * c.tx[i] + ry * c.ty[i];
+      if (Math.abs(along) > 14) continue;
+      const lat = rx * c.nx[i] + ry * c.ny[i];
+      if (lat > 0) pos[i] = Math.min(pos[i], lat); else neg[i] = Math.min(neg[i], -lat);
+    }
+  }
+  return { pos, neg };
+}
+
+/** Trechos retos longos (candidatos a zona de DRS), do maior para o menor. */
+function straights(c: { n: number; ds: number; curv: Float64Array }, minLen: number) {
+  const n = c.n, flat = (i: number) => Math.abs(c.curv[(i + n) % n]) < 1 / 700;
+  let start = 0;
+  while (flat(start) && start < n) start++; // começa num ponto curvo para não partir uma reta ao meio
+  const out: { from: number; len: number }[] = [];
+  let run = -1;
+  for (let k = 1; k <= n; k++) {
+    const i = (start + k) % n;
+    if (flat(i)) { if (run < 0) run = i; }
+    else if (run >= 0) {
+      const len = (((i - run + n) % n) || n) * c.ds;
+      if (len >= minLen) out.push({ from: run * c.ds, len });
+      run = -1;
+    }
+  }
+  return out.sort((a, b) => b.len - a.len);
+}
