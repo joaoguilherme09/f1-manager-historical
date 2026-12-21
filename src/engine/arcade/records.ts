@@ -36,3 +36,15 @@ export type Records = Record<string, BestLap>;
 
 /** Recorde por temporada, circuito e equipe (o carro de cada ano é diferente). */
 export const recordKey = (year: number, trackId: string, teamId: string) => `${year}:${trackId}:${teamId}`;
+
+export interface ArcadeSettings {
+  gearMode: GearMode;
+  pitAssist: boolean;
+  camera: 'chase' | 'north';
+  zoom: number;
+  minutes: number;
+  hud: HudConfig;
+  last?: Partial<SessionSetup>;
+}
+
+export const defaultSettings = (): ArcadeSettings => ({ gearMode: 'auto', pitAssist: true, camera: 'chase', zoom: 1, minutes: 30, hud: defaultHud() });
