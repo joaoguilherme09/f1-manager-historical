@@ -57,3 +57,39 @@ export interface Penalty {
 }
 
 interface Snapshot { car: CarState; damage: DamageState; compound: Compound; out: boolean }
+
+export interface ArcadeSession {
+  id: string;
+  setup: SessionSetup;
+  spec: CarSpec;
+  circuit: Circuit;
+  tyres: TyreContext;
+  profile: Float64Array;
+  car: CarState;
+  damage: DamageState;
+  fx: Effects;
+  compound: Compound;
+  timing: Timing;
+  pit: PitState;
+  clock: number;
+  duration: number;
+  phase: SessionPhase;
+  paused: boolean;
+  flag: Flag;
+  rng: Rng;
+  feed: Feed;
+  penalties: Penalty[];
+  mustPit: string | null;
+  /** Distância percorrida quando a parada obrigatória foi determinada. */
+  mustPitAt: number;
+  retired: string | null;
+  pullSide: number;
+  /** Desgaste mecânico reduzido no treino livre. */
+  wearMul: number;
+  snapshot: Snapshot | null;
+  stats: { distance: number; topKmh: number; impacts: number; offs: number; stopped: number };
+  lastSeverity: Severity;
+  lastOff: boolean;
+}
+
+const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
