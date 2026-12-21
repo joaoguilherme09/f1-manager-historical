@@ -29,3 +29,14 @@ export interface HudConfig {
 }
 
 export const defaultHud = (): HudConfig => ({ order: HUD_WIDGETS.map((w) => w.id), hidden: [] });
+
+export const isCritical = (id: HudWidget) => !!HUD_WIDGETS.find((w) => w.id === id)?.critical;
+
+/** Corrige uma configuração salva (versões antigas, itens desconhecidos ou faltando). */
+export function sanitizeHud(cfg?: Partial<HudConfig> | null): HudConfig {
+  const known = new Set(HUD_WIDGETS.map((w) => w.id));
+  const order = (cfg?.order ?? []).filter((id): id is HudWidget => known.has(id as HudWidget));
+  for (const w of HUD_WIDGETS) if (!order.includes(w.id)) order.push(w.id);
+  const hidden = [...new Set((cfg?.hidden ?? []).filter((id): id is HudWidget => known.has(id as HudWidget)))];
+  return { order: [...new Set(order)], hidden };
+}
