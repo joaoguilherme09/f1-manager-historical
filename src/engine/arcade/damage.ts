@@ -123,3 +123,22 @@ export interface WearInput {
   sessionMul: number;
   carMul: number;
 }
+
+/** Aplica o desgaste natural de um passo de simulação. */
+export function applyWear(dm: DamageState, w: WearInput, heat: number) {
+  const km = w.meters / 1000;
+  const m = w.sessionMul * w.carMul;
+  const add = (id: Exclude<ComponentId, 'tyres'>, k: number) => { if (!dm[id].failed) dm[id].wear = Math.min(100, dm[id].wear + WEAR_PER_KM[id] * km * k * m); };
+  add('engine', (0.5 + w.rpm * 0.8) * (1 + heat * 4));
+  add('gearbox', 1 + w.shifts * 25);
+  add('brakes', 0.2 + w.braking * 3.5);
+  add('suspension', w.surface === 'kerb' ? 6 : w.surface === 'gravel' ? 8 : 1);
+  add('floor', w.surface === 'kerb' ? 5 : w.surface === 'gravel' ? 10 : 1);
+  add('cooling', w.surface === 'grass' || w.surface === 'gravel' ? 12 : 1); // radiadores entupidos de grama e brita
+  add('wheels', w.surface === 'kerb' ? 3 : 1);
+  add('frontWing', 1);
+  add('rearWing', 1);
+  add('bodywork', w.surface === 'gravel' ? 6 : 1);
+}
+
+export type ImpactZone = 'front' | 'side' | 'rear';
