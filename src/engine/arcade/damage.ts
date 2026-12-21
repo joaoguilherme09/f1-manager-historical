@@ -33,3 +33,8 @@ export interface ComponentState {
 export type DamageState = Record<ComponentId, ComponentState>;
 
 export type Severity = 'ok' | 'leve' | 'moderada' | 'grave' | 'critica';
+export const SEVERITY_NAME: Record<Severity, string> = { ok: 'Sem danos', leve: 'Leve', moderada: 'Moderada', grave: 'Grave', critica: 'Crítica' };
+
+export function freshDamage(): DamageState {
+  return Object.fromEntries(COMPONENTS.map((c) => [c.id, { wear: 0, damage: 0 }])) as DamageState;
+}
