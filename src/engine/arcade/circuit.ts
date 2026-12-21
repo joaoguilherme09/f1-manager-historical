@@ -40,3 +40,43 @@ export interface PitLane {
 }
 
 export interface DrsZone { start: number; end: number }
+
+export interface Circuit {
+  id: string;
+  name: string;
+  /** Comprimento real (m) e passo entre amostras. */
+  length: number;
+  ds: number;
+  n: number;
+  x: Float64Array;
+  y: Float64Array;
+  tx: Float64Array;
+  ty: Float64Array;
+  /** Normal (−ty, tx). d > 0 é o lado da normal. */
+  nx: Float64Array;
+  ny: Float64Array;
+  /** Curvatura assinada suavizada (1/m); positiva = curva para o lado da normal. */
+  curv: Float64Array;
+  /** Meia largura da pista (até a linha branca). */
+  hw: number;
+  /** Largura das zebras em cada lado (0 = sem zebra). */
+  kerbPos: Float32Array;
+  kerbNeg: Float32Array;
+  /** Distância da linha central até a barreira em cada lado. */
+  edgePos: Float32Array;
+  edgeNeg: Float32Array;
+  /** 1 = área de escape em brita; 0 = grama (ou asfalto, nos circuitos de rua). */
+  gravelPos: Uint8Array;
+  gravelNeg: Uint8Array;
+  /** Tipo da área de escape comum. */
+  runoff: 'grass' | 'runoff';
+  street: boolean;
+  /** Fim dos setores 1 e 2 (m). A linha de chegada é s = 0. */
+  sectors: [number, number];
+  pit: PitLane;
+  drs: DrsZone[];
+  clockwise: boolean;
+  bounds: { minX: number; minY: number; maxX: number; maxY: number };
+}
+
+const cache = new Map<string, Circuit>();
