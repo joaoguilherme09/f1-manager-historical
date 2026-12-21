@@ -63,3 +63,60 @@ export interface TimingEvents {
   sector?: { idx: number; time: number; best: boolean };
   lap?: LapRecord;
 }
+
+/**
+ * Atualiza a cronometragem com o deslocamento do passo (de `prevS` a `s`). Os setores precisam
+ * ser fechados em ordem; um salto grande demais num passo é um atalho e anula a volta.
+ */
+export function updateTiming(t: Timing, c: Circuit, prevS: number, s: number, clock: number, compound: Compound, kmh: number, inPit: boolean): TimingEvents {
+  const ev: TimingEvents = {};
+  if (!t.running) return ev;
+  t.topKmh = Math.max(t.topKmh, kmh);
+  const step = forwardGap(prevS, s, c.length);
+  if (step > c.length / 2) return ev; // andou para trás
+  if (step > 45) invalidate(t, 'Atalho');
+  if (inPit && !t.out) t.inLap = true;
+  // setores 1 e 2
+  if (t.sector < 2) {
+    const mark = c.sectors[t.sector];
+    if (forwardGap(prevS, mark, c.length) <= step && step > 0) {
+      const time = clock - t.sectorStart;
+      t.current.push(time);
+      const best = !t.out && t.valid && (t.bestSectors[t.sector] === null || time < t.bestSectors[t.sector]!);
+      if (best) t.bestSectors[t.sector] = time;
+      ev.sector = { idx: t.sector, time, best };
+      t.sector++; t.sectorStart = clock;
+    }
+  }
+  // linha de chegada
+  const crossed = prevS > s && prevS - s > c.length / 2;
+  if (crossed && t.out && inPit) {
+    // a linha de chegada passa pelo pit lane: a volta de saída só termina na pista
+    t.sector = 0; t.current = []; t.sectorStart = clock;
+    return ev;
+  }
+  if (crossed) {
+    if (t.sector === 2 || t.out) {
+      const time = clock - t.lapStart;
+      const s3 = clock - t.sectorStart;
+      const rec: LapRecord = {
+        n: t.laps.length + 1, time, sectors: [t.current[0] ?? 0, t.current[1] ?? 0, s3], valid: t.valid && !t.out,
+        reason: t.valid && !t.out ? undefined : t.reason, compound, out: t.out, inLap: t.inLap, topKmh: Math.round(t.topKmh),
+      };
+      if (t.sector === 2 && rec.valid && (t.bestSectors[2] === null || s3 < t.bestSectors[2]!)) t.bestSectors[2] = s3;
+      if (rec.valid && (t.best === null || time < t.best)) t.best = time;
+      t.laps.push(rec);
+      ev.lap = rec;
+    }
+    t.lap++; t.lapStart = clock; t.sectorStart = clock; t.sector = 0; t.current = [];
+    // passar pela linha dentro do pit lane (sem parar) faz da próxima uma volta de saída
+    t.out = inPit; t.valid = !inPit; t.reason = inPit ? 'Volta de saída' : undefined; t.inLap = false; t.topKmh = 0;
+  }
+  return ev;
+}
+
+/** Volta ideal (soma dos melhores setores). */
+export function idealLap(t: Timing) {
+  const [a, b, c] = t.bestSectors;
+  return a !== null && b !== null && c !== null ? a + b + c : null;
+}
