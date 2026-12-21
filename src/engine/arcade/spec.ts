@@ -92,3 +92,25 @@ const MIN_MASS: Record<number, number> = {
 const ICE_KW: Record<number, number> = {
   2010: 560, 2011: 560, 2012: 560, 2013: 565, 2014: 450, 2015: 470, 2016: 500, 2017: 520, 2018: 540, 2019: 550, 2020: 560, 2021: 555,
 };
+
+/** Temporadas F1 da carreira do piloto antes do ano escolhido. */
+export function experienceOf(driverId: string, year: number) {
+  const def = DRIVERS[driverId];
+  if (!def) return 0;
+  let n = 0;
+  for (const [a, b] of def.avail) for (let y = a; y <= b && y < year; y++) n++;
+  return n;
+}
+
+export function driverMods(r: DriverRatings, experience: number): DriverMods {
+  const e = Math.min(experience, 10);
+  return {
+    grip: 1 + (r.pace - 85) * 0.0012,
+    degradation: clamp(1 - (r.racecraft - 85) * 0.008, 0.75, 1.3),
+    stability: clamp((r.consistency - 60) / 40, 0, 1),
+    brakeSkill: 1 + e * 0.006,
+    mechanical: clamp(1 - e * 0.02, 0.8, 1),
+    tyreWear: clamp(1 - (r.tyre - 85) * 0.012, 0.7, 1.4),
+    experience,
+  };
+}
