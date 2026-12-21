@@ -80,3 +80,7 @@ export interface Circuit {
 }
 
 const cache = new Map<string, Circuit>();
+
+/** Circuitos que podem ser pilotados (os que têm traçado real cadastrado). */
+export const drivableTracks = () => Object.keys(TRACK_LAYOUTS).filter((id) => !!getTrack(id));
+export const isDrivable = (trackId: string) => trackId in TRACK_LAYOUTS && !!getTrack(trackId);
