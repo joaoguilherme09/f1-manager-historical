@@ -38,3 +38,16 @@ export interface Timing {
   /** A cronometragem só começa quando o carro deixa os boxes. */
   running: boolean;
 }
+
+export function newTiming(): Timing {
+  return {
+    lap: 0, lapStart: 0, sectorStart: 0, sector: 0, current: [], valid: true, out: true, inLap: false, topKmh: 0,
+    laps: [], best: null, bestSectors: [null, null, null], warnings: 0, running: false,
+  };
+}
+
+/** Começa a volta de saída (o carro deixou a vaga do box). */
+export function startOutLap(t: Timing, clock: number) {
+  t.running = true; t.out = true; t.inLap = false; t.valid = false; t.reason = 'Volta de saída';
+  t.lapStart = clock; t.sectorStart = clock; t.sector = 0; t.current = []; t.topKmh = 0;
+}
