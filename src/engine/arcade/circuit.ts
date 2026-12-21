@@ -334,3 +334,37 @@ export function inLimiterZone(c: Circuit, s: number) {
   const span = wrapS(c, p.limitEnd - p.limitStart);
   return wrapS(c, s - p.limitStart) <= span;
 }
+
+/** Superfície no ponto (s, d) — `i` é a amostra devolvida por `locate`. */
+export function surfaceAt(c: Circuit, i: number, s: number, d: number): Surface {
+  const side = d >= 0 ? 1 : -1, a = Math.abs(d);
+  const p = c.pit;
+  if (side === p.side && a > c.hw && inPitRange(c, s)) {
+    const taper = pitTaper(c, s);
+    const outer = c.hw + (2.6 + p.laneWidth) * taper;
+    if (taper >= 1 && a > c.hw + 0.5 && a < c.hw + 2.0) return 'pitwall';
+    if (a <= outer) return 'pit';
+    if (taper >= 1) return 'barrier';
+  }
+  if (a <= c.hw - 0.3) return 'asphalt';
+  const kerb = side > 0 ? c.kerbPos[i] : c.kerbNeg[i];
+  if (kerb > 0 && a <= c.hw + kerb) return 'kerb';
+  if (a <= c.hw) return 'asphalt';
+  const edge = side > 0 ? c.edgePos[i] : c.edgeNeg[i];
+  if (a >= edge) return 'barrier';
+  const gravel = side > 0 ? c.gravelPos[i] : c.gravelNeg[i];
+  if (gravel && a > c.hw + kerb + 2) return 'gravel';
+  return c.runoff;
+}
+
+/** Posição lateral desejada no pit lane para quem segue a linha dos boxes (entrada, faixa e saída). */
+export function pitPathOffset(c: Circuit, s: number, boxS?: number) {
+  const p = c.pit;
+  const taper = pitTaper(c, s);
+  let off = c.hw * 0.45 + (p.laneOffset - c.hw * 0.45) * taper;
+  if (boxS !== undefined) {
+    const g = wrapS(c, s - boxS + 40);
+    if (g <= 80) off += 2.2 * Math.sin((g / 80) * Math.PI); // encosta na vaga do box e volta à faixa
+  }
+  return p.side * off;
+}
