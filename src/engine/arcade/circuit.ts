@@ -188,3 +188,96 @@ function straights(c: { n: number; ds: number; curv: Float64Array }, minLen: num
   }
   return out.sort((a, b) => b.len - a.len);
 }
+
+/** Constrói (e guarda em cache) o circuito navegável de um traçado real. */
+export function buildCircuit(trackId: string): Circuit {
+  const hit = cache.get(trackId);
+  if (hit) return hit;
+  const raw = TRACK_LAYOUTS[trackId];
+  const def = getTrack(trackId);
+  if (!raw || !def) throw new Error(`Circuito sem traçado navegável: ${trackId}`);
+  const street = WALLED.has(trackId);
+  const semi = SEMI.has(trackId) || (!!def.street && !street);
+
+  // 1) traçado real suavizado e levado à escala do comprimento oficial
+  const smooth = smoothClosed(raw, 3, 0.5);
+  const dense = catmullClosed(smooth, 6);
+  const scaleK = (def.lengthKm * 1000) / closedLength(dense);
+  const scaled = dense.map(([px, py]) => [px * scaleK, py * scaleK] as [number, number]);
+  const pts = resampleClosed(scaled, 4);
+  const n = pts.length;
+  const length = closedLength(pts);
+  const ds = length / n;
+  const base = buildArrays(pts);
+  const curv = curvature(base.tx, base.ty, ds, 6);
+  const clockwise = signedArea(pts) > 0;
+
+  // 2) largura, zebras e áreas de escape
+  const hw = trackId === 'monaco' ? 5 : street ? 5.8 : 6.5;
+  const kerbPos = new Float32Array(n), kerbNeg = new Float32Array(n);
+  const edgePos = new Float32Array(n), edgeNeg = new Float32Array(n);
+  const gravelPos = new Uint8Array(n), gravelNeg = new Uint8Array(n);
+  const win = Math.round(28 / ds);
+  const clr = clearances({ n, ds, ...base });
+  for (let i = 0; i < n; i++) {
+    let kmax = 0, ksum = 0;
+    for (let k = -win; k <= win; k++) { const v = curv[(i + k + n) % n]; kmax = Math.max(kmax, Math.abs(v)); ksum += v; }
+    const cornerSide = ksum >= 0 ? 1 : -1; // lado de dentro da curva
+    const corner = kmax > 1 / 320;
+    if (corner) {
+      const inner = 1.3, outer = kmax > 1 / 120 ? 1.9 : 1.5;
+      if (cornerSide > 0) { kerbPos[i] = inner; kerbNeg[i] = outer; } else { kerbNeg[i] = inner; kerbPos[i] = outer; }
+    }
+    const tight = kmax > 1 / 200;
+    const runIn = street ? (tight ? 3.5 : 1.6) : semi ? (tight ? 16 : 6) : (tight ? 24 : 13);
+    const runOut = street ? (tight ? 7 : 2.2) : semi ? (tight ? 22 : 8) : (tight ? 34 : 15);
+    const wantPos = hw + (cornerSide > 0 ? runIn : runOut), wantNeg = hw + (cornerSide > 0 ? runOut : runIn);
+    edgePos[i] = Math.max(hw + 1.2, Math.min(wantPos, clr.pos[i] / 2));
+    edgeNeg[i] = Math.max(hw + 1.2, Math.min(wantNeg, clr.neg[i] / 2));
+    if (!street && tight) { if (cornerSide > 0) gravelNeg[i] = 1; else gravelPos[i] = 1; }
+  }
+
+  // 3) pit lane ao longo da reta de largada, do lado com mais espaço livre
+  const pitLen = trackId === 'monaco' ? 360 : 470;
+  const entry = length - pitLen * 0.44, exit = pitLen * 0.56;
+  const range = (f: (i: number) => void) => { for (let s = entry; s < length + exit; s += ds) f(Math.floor((s % length) / ds) % n); };
+  let freePos = 0, freeNeg = 0;
+  range((i) => { freePos += Math.min(clr.pos[i], 60); freeNeg += Math.min(clr.neg[i], 60); });
+  const side: 1 | -1 = freePos >= freeNeg ? 1 : -1;
+  const laneWidth = 7, laneOffset = hw + 2.6 + laneWidth / 2, ramp = 90;
+  range((i) => {
+    const e = side > 0 ? edgePos : edgeNeg, k = side > 0 ? kerbPos : kerbNeg, g = side > 0 ? gravelPos : gravelNeg;
+    e[i] = Math.max(e[i], hw + 2.6 + laneWidth + 0.8); k[i] = 0; g[i] = 0;
+  });
+  const teams = 13, first = entry + ramp + 45, last = length + exit - ramp - 45;
+  const boxes = Array.from({ length: teams }, (_, t) => (first + ((last - first) * (t + 0.5)) / teams) % length);
+  const pit: PitLane = {
+    side, entry, exit, length: pitLen, ramp, laneOffset, laneWidth, boxes,
+    limitStart: entry + ramp * 0.6, limitEnd: (exit - ramp * 0.6 + length) % length,
+    limitKmh: PIT_LIMIT_60.has(trackId) ? 60 : 80,
+    release: (last + 30) % length,
+  };
+
+  // 4) DRS: as duas maiores retas (o regulamento da temporada decide se existe)
+  const drs = straights({ n, ds, curv }, 520).slice(0, 2).map((st) => ({ start: (st.from + 110) % length, end: (st.from + st.len - 90) % length }));
+
+  const xs = Array.from(base.x), ys = Array.from(base.y);
+  const pad = 80;
+  const circuit: Circuit = {
+    id: trackId, name: def.name, length, ds, n, ...base, curv, hw,
+    kerbPos, kerbNeg, edgePos, edgeNeg, gravelPos, gravelNeg,
+    runoff: street ? 'runoff' : 'grass', street, sectors: [length / 3, (2 * length) / 3], pit, drs, clockwise,
+    bounds: { minX: Math.min(...xs) - pad, minY: Math.min(...ys) - pad, maxX: Math.max(...xs) + pad, maxY: Math.max(...ys) + pad },
+  };
+  cache.set(trackId, circuit);
+  return circuit;
+}
+
+export interface TrackPos {
+  /** Amostra mais próxima (usada como dica na próxima consulta). */
+  i: number;
+  /** Distância percorrida desde a linha de chegada (0..length). */
+  s: number;
+  /** Deslocamento lateral assinado em relação à linha central. */
+  d: number;
+}
