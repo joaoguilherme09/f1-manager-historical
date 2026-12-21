@@ -114,3 +114,71 @@ export function driverMods(r: DriverRatings, experience: number): DriverMods {
     experience,
   };
 }
+
+/** Equipe da temporada pronta para computeAttrs (mesmo construtor das carreiras, semente fixa). */
+export function seasonTeam(year: number, teamId: string): TeamState {
+  const def = SEASONS[year]?.teams.find((t) => t.id === teamId);
+  if (!def) throw new Error(`Equipe ${teamId} não existe em ${year}`);
+  let seed = year * 131;
+  for (const ch of teamId) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+  return buildTeam(def, year, new Rng(seed));
+}
+
+export interface SpecInput {
+  year: number;
+  trackId: string;
+  team: TeamState;
+  driverId: string;
+  /** Avaliações do piloto; sem elas usa as do banco de dados para o ano. */
+  ratings?: DriverRatings;
+}
+
+export function buildSpec(o: SpecInput): CarSpec {
+  const regs = getRegs(o.year);
+  const track: TrackDef = getTrack(o.trackId);
+  const attrs = computeAttrs(o.team, o.year);
+  const def = DRIVERS[o.driverId];
+  const ratings = o.ratings ?? driverRatings(def, o.year);
+  const experience = experienceOf(o.driverId, o.year);
+  const mods = driverMods(ratings, experience);
+  const hybrid: CarSpec['hybrid'] = regs.ers ? 'ers' : regs.kers ? 'kers' : 'none';
+
+  const power = (ICE_KW[o.year] ?? 550) * 1000 * (1 + (o.team.parts.engine - 92) * 0.004);
+  // asa escolhida para o circuito: menos arrasto onde o motor pesa mais
+  const vmaxKmh = 318 + (1 - track.downforce) * 38 + (attrs.topSpeed - 85) * 0.5 - (regs.wideCars ? 6 : 0);
+  const vmax = vmaxKmh / 3.6;
+  const cdA = (2 * power) / (RHO * vmax ** 3);
+  const wing = 0.78 + 0.42 * track.downforce;
+  const kDown = 0.0031 * wing * (regs.wideCars ? 1.2 : 1) * (1 + (attrs.downforce - 85) * 0.006) * (1 + (attrs.aeroEff - 85) * 0.002);
+  const mu = 1.72 * (1 + (attrs.cornering - 85) * 0.0025);
+  const gears = regs.engineType === 'V8' ? 7 : 8;
+  const top = vmax * 1.04;
+  const gearTop = Array.from({ length: gears }, (_, i) => top * Math.pow((i + 1) / gears, 0.72));
+
+  return {
+    year: o.year, trackId: o.trackId, teamId: o.team.id, teamName: o.team.name, color: o.team.color, color2: o.team.color2,
+    driverId: o.driverId, driverName: def?.name ?? o.driverId, driverCode: def?.code ?? o.driverId.slice(0, 3).toUpperCase(),
+    ratings, attrs, mods,
+    mass: MIN_MASS[o.year] ?? 700,
+    power, cdA, mu, kDown,
+    brakeMax: 5.2 * G * (1 + (attrs.stability - 85) * 0.002),
+    traction: 1.05 * (1 + (attrs.acceleration - 85) * 0.003),
+    wheelbase: regs.wideCars ? 3.6 : 3.4,
+    length: regs.wideCars ? 5.6 : 5.1,
+    width: regs.wideCars ? 2.0 : 1.8,
+    gears, gearTop,
+    rpmMax: regs.engineType === 'V8' ? 18000 : 15000,
+    rpmIdle: regs.engineType === 'V8' ? 5000 : 4000,
+    shiftTime: 0.05,
+    vmax,
+    drs: regs.drs, drsFree: regs.drs && o.year <= 2012,
+    hybrid,
+    hybridPower: hybrid === 'ers' ? 120_000 : hybrid === 'kers' ? 60_000 : 0,
+    hybridEnergy: hybrid === 'ers' ? 4_000_000 : hybrid === 'kers' ? 400_000 : 0,
+    fuelPerKm: (regs.fuelKg / Math.max(1, track.laps * track.lengthKm)) * 0.98,
+    wearMul: clamp(1 + (85 - attrs.reliability) * 0.02, 0.6, 1.8) * mods.mechanical,
+    tyreWearMul: clamp(1 - (attrs.tyreCare - 85) * 0.01, 0.75, 1.3) * mods.tyreWear,
+    halo: regs.halo,
+    wide: regs.wideCars,
+  };
+}
