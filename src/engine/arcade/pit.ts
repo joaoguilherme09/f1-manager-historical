@@ -59,3 +59,24 @@ export function inPitLane(c: Circuit, car: CarState) {
 
 /** Distância (m) até a vaga, no sentido da corrida (negativa se já passou). */
 export const gapToBox = (c: Circuit, car: CarState, boxS: number) => signedGap(car.s, boxS, c.length);
+
+/** O carro chegou à vaga e está quase parado? */
+export function atBox(c: Circuit, car: CarState, boxS: number) {
+  return Math.abs(gapToBox(c, car, boxS)) < 6 && Math.abs(car.u) < 2.5 && inPitLane(c, car);
+}
+
+/** Alinha o carro na vaga (automático): posição, direção e velocidade zeradas. */
+export function alignInBox(c: Circuit, car: CarState, boxS: number) {
+  const s = wrapS(c, boxS);
+  const i = Math.floor(s / c.ds) % c.n;
+  const d = c.pit.side * (c.pit.laneOffset + 2.2);
+  car.x = c.x[i] + c.nx[i] * d; car.y = c.y[i] + c.ny[i] * d;
+  car.h = Math.atan2(c.ty[i], c.tx[i]);
+  car.u = 0; car.v = 0; car.r = 0; car.s = s; car.d = d; car.hint = i; car.gear = 1; car.steer = 0;
+  car.surface = 'pit';
+}
+
+/** Tráfego no pit lane atrás da vaga (sem adversários nesta etapa: sempre livre). */
+export function trafficClear(others: { s: number; inPit: boolean }[], c: Circuit, boxS: number) {
+  return !others.some((o) => o.inPit && signedGap(o.s, boxS, c.length) > 0 && signedGap(o.s, boxS, c.length) < 60);
+}
