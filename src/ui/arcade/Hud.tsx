@@ -55,3 +55,31 @@ function Timing({ S }: { S: ArcadeSession }) {
     </div>
   );
 }
+
+function Lap({ S }: { S: ArcadeSession }) {
+  const done = S.timing.laps.filter((l) => !l.out).length;
+  return (
+    <div className={box}>
+      <div className="flex gap-4 text-sm">
+        <div><div className="text-[10px] text-white/60 uppercase">Voltas</div><div className="num font-bold text-lg">{done}</div></div>
+        <div><div className="text-[10px] text-white/60 uppercase">Restante</div><div className="num font-bold text-lg">{fmtClock(S.duration - S.clock)}</div></div>
+      </div>
+    </div>
+  );
+}
+
+function Tyres({ S }: { S: ArcadeSession }) {
+  const t = S.damage.tyres;
+  const left = Math.round(Math.max(0, 100 - t.wear));
+  const grip = tyreGripOf(S);
+  return (
+    <div className={`${box} flex items-center gap-3`}>
+      <Tyre c={S.compound} regs={S.tyres.regs} size={30} />
+      <div className="text-xs">
+        <div className="font-bold">{S.tyres.regs.compoundNames[S.compound]}</div>
+        <div className="text-white/70">Vida {left}% · aderência {Math.round(grip * 100)}%</div>
+        {(t.failed || t.damage >= 60) && <div className="text-[#ff453a] font-bold">FURADO</div>}
+      </div>
+    </div>
+  );
+}
