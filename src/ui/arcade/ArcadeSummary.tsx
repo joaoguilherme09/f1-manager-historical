@@ -57,3 +57,23 @@ export function SessionDetail({ sum }: { sum: SessionSummary }) {
     </div>
   );
 }
+
+export default function ArcadeSummary({ sum, onAgain, onSetup }: { sum: SessionSummary; onAgain: () => void; onSetup: () => void }) {
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-2xl font-black">Fim do treino livre</h2>
+          <p className="text-sm text-muted">{sum.driverName} · {sum.teamName} {sum.year} · {sum.trackName} · {STATUS[sum.status]}. Resultado salvo no histórico.</p>
+        </div>
+        <div className="flex gap-2">
+          <button className="btn-ghost" onClick={onSetup}>Mudar carro/circuito</button>
+          <button className="btn-primary" onClick={onAgain}>Nova sessão igual</button>
+        </div>
+      </div>
+      <SessionDetail sum={sum} />
+    </div>
+  );
+}
+
+export { STATUS };
