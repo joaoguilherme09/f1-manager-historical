@@ -324,3 +324,13 @@ export function pitTaper(c: Circuit, s: number) {
   const toExit = p.length - fromEntry;
   return Math.max(0, Math.min(1, fromEntry / p.ramp, toExit / p.ramp));
 }
+
+/** O trecho `s` está dentro do pit lane (entre a entrada e a saída)? */
+export const inPitRange = (c: Circuit, s: number) => wrapS(c, s - c.pit.entry) <= c.pit.length;
+
+/** Dentro das linhas de controle de velocidade? */
+export function inLimiterZone(c: Circuit, s: number) {
+  const p = c.pit;
+  const span = wrapS(c, p.limitEnd - p.limitStart);
+  return wrapS(c, s - p.limitStart) <= span;
+}
