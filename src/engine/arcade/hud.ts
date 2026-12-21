@@ -49,3 +49,23 @@ export function applicable(spec: Pick<CarSpec, 'hybrid' | 'drs'>, id: HudWidget)
 }
 
 export type WidgetMode = 'full' | 'compact' | 'off';
+
+/** Como mostrar o indicador: os críticos desligados ficam compactos, nunca somem. */
+export function widgetMode(cfg: HudConfig, spec: Pick<CarSpec, 'hybrid' | 'drs'>, id: HudWidget): WidgetMode {
+  if (!applicable(spec, id)) return 'off';
+  if (!cfg.hidden.includes(id)) return 'full';
+  return isCritical(id) ? 'compact' : 'off';
+}
+
+export function toggleWidget(cfg: HudConfig, id: HudWidget): HudConfig {
+  const hidden = cfg.hidden.includes(id) ? cfg.hidden.filter((h) => h !== id) : [...cfg.hidden, id];
+  return { ...cfg, hidden };
+}
+
+export function moveWidget(cfg: HudConfig, id: HudWidget, dir: -1 | 1): HudConfig {
+  const order = [...cfg.order];
+  const i = order.indexOf(id), j = i + dir;
+  if (i < 0 || j < 0 || j >= order.length) return cfg;
+  [order[i], order[j]] = [order[j], order[i]];
+  return { ...cfg, order };
+}
