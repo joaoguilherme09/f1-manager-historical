@@ -230,3 +230,93 @@ function memKV(): KV & { data: Map<string, unknown> } {
   run(short, 400, (s) => s.phase === 'finished');
   assert(short.phase === 'finished', 'bandeira quadriculada encerra a sessão');
 }
+
+// ---------- 6. danos alteram o desempenho; desgaste e abandono ----------
+{
+  const lapWith = (mut?: (S: ArcadeSession) => void) => {
+    const S = createSession(setupFor(2012, 'catalunya'));
+    mut?.(S);
+    S.fx = effects(S.damage, S.pullSide);
+    releaseCar(S);
+    run(S, 500, (s) => timedLaps(s).length >= 1);
+    return timedLaps(S)[0]?.time ?? Infinity;
+  };
+  const clean = lapWith();
+  const hurt = lapWith((S) => { S.damage.frontWing.damage = 55; S.damage.floor.damage = 50; S.damage.engine.damage = 40; });
+  assert(hurt > clean + 1, `danos deixam a volta mais lenta (${clean.toFixed(2)} → ${hurt.toFixed(2)})`);
+  const fx0 = effects(freshDamage(), 1);
+  const dm = freshDamage(); dm.engine.damage = 60; dm.rearWing.damage = 50; dm.brakes.damage = 50; dm.gearbox.damage = 70;
+  const fx1 = effects(dm, 1);
+  assert(fx1.power < fx0.power && fx1.rearGrip < fx0.rearGrip && fx1.brake < fx0.brake && fx1.lostGears >= 1, 'efeitos por componente');
+  // desgaste natural, menor no treino livre, separado dos danos
+  const S = createSession(setupFor(2012, 'catalunya'));
+  releaseCar(S);
+  run(S, 500, (s) => timedLaps(s).length >= 2);
+  assert(S.damage.engine.wear > 0 && S.damage.brakes.wear > 0 && S.damage.tyres.wear > 0, 'componentes se desgastam com o uso');
+  assert(S.damage.engine.damage === 0, 'desgaste natural não conta como dano de acidente');
+  assert(S.wearMul < 1, 'desgaste mecânico reduzido no treino livre');
+  // batidas: impacto mais forte, mais dano
+  const a = freshDamage(), b = freshDamage();
+  applyImpact(a, 4, 'front', new Rng(1)); applyImpact(b, 30, 'front', new Rng(1));
+  assert(integrity(b.frontWing) < integrity(a.frontWing) && integrity(a.frontWing) > 85, 'impacto forte danifica mais a asa dianteira');
+  // nada quebra sem justificativa: peças acima do limite crítico nunca falham
+  const healthy = freshDamage();
+  for (const c of Object.values(healthy)) c.wear = 80; // 20% de integridade
+  let fails = 0;
+  const rng = new Rng(3);
+  for (let k = 0; k < 3600 * 120 / 10; k++) fails += checkFailures(healthy, DT * 10, rng).length;
+  assert(fails === 0, 'sem falhas aleatórias em peças acima de 15%');
+  // peça essencial crítica: falha e abandono
+  const R = createSession(setupFor(2012, 'catalunya'));
+  releaseCar(R);
+  run(R, 30);
+  R.damage.engine.wear = 99.5;
+  run(R, 120, (s) => !!s.retired);
+  assert(R.retired === 'Falha de motor' && R.phase === 'retired', `motor no fim: abandono (${R.retired})`);
+  // suspensão crítica: box obrigatório (bandeira preta e laranja)
+  const P = createSession(setupFor(2012, 'catalunya'));
+  releaseCar(P);
+  run(P, 30);
+  P.damage.suspension.damage = 100;
+  run(P, 5, (s) => !!s.mustPit);
+  assert(!!P.mustPit && P.flag === 'blackOrange', 'falha de suspensão obriga a entrar nos boxes');
+}
+
+// ---------- boxes: entrada assistida, limitador, vaga, troca de pneus e saída ----------
+{
+  const S = createSession(setupFor(2012, 'yas_marina'));
+  releaseCar(S);
+  const sawExit = run(S, 60, (s) => s.pit.phase === 'none');
+  assert(sawExit, 'saiu da garagem pela linha dos boxes');
+  run(S, 300, (s) => timedLaps(s).length >= 1);
+  requestPit(S);
+  const old = S.compound;
+  const next = S.tyres.compounds.find((x) => x !== old && x !== 'I' && x !== 'W')!;
+  let limiterSeen = false, maxPit = 0;
+  const stopped = run(S, 300, (s) => {
+    if (s.car.limiter) { limiterSeen = true; maxPit = Math.max(maxPit, kmh(s.car)); }
+    if (s.pit.phase === 'service' && s.pit.service.compound !== next) planService(s, { compound: next });
+    return s.pit.stops >= 1;
+  });
+  assert(stopped, 'parou no box com a entrada assistida');
+  assert(limiterSeen && maxPit <= S.circuit.pit.limitKmh + 1, `limitador automático (${maxPit.toFixed(0)} km/h)`);
+  assert(S.compound === next && S.damage.tyres.wear === 0, 'pneus novos do composto escolhido');
+  assert(S.penalties.length === 0, 'sem penalidade com o limitador');
+  const back = run(S, 120, (s) => s.pit.phase === 'none');
+  assert(back && !S.pit.auto, 'voltou à pista e o piloto reassumiu');
+  // entrada manual rápida demais: multa por excesso de velocidade
+  const M = createSession(setupFor(2012, 'yas_marina', 3, { pitAssist: false }));
+  releaseCar(M);
+  run(M, 300, (s) => timedLaps(s).length >= 1);
+  const c = M.circuit;
+  let fined = false;
+  for (let k = 0; k < 120 / DT && !fined; k++) {
+    const toEntry = ((c.pit.entry - M.car.s) % c.length + c.length) % c.length;
+    const ctl = toEntry < 150 || M.pit.phase !== 'none'
+      ? drive(M.spec, c, M.car, M.profile, { offset: (s) => c.pit.side * (c.hw + 2.6 + c.pit.laneWidth / 2) * Math.min(1, Math.max(0, (((s - c.pit.entry) % c.length + c.length) % c.length) / c.pit.ramp)), pace: 0.5 })
+      : drive(M.spec, c, M.car, M.profile);
+    stepSession(M, ctl, DT);
+    fined = M.penalties.some((p) => p.kind === 'multa');
+  }
+  assert(fined, 'excesso de velocidade na entrada dos boxes gera multa');
+}
