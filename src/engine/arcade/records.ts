@@ -31,3 +31,8 @@ export interface BestLap {
   date: number;
   sessionId: string;
 }
+
+export type Records = Record<string, BestLap>;
+
+/** Recorde por temporada, circuito e equipe (o carro de cada ano é diferente). */
+export const recordKey = (year: number, trackId: string, teamId: string) => `${year}:${trackId}:${teamId}`;
