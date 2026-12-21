@@ -35,3 +35,30 @@ export function signedGap(from: number, to: number, L: number) {
   const g = forwardGap(from, to, L);
   return g > L / 2 ? g - L : g;
 }
+
+/** Catmull-Rom fechado (centrípeto simplificado): reamostra um polígono fechado com `per` pontos por segmento. */
+export function catmullClosed(pts: [number, number][], per: number): [number, number][] {
+  const n = pts.length, out: [number, number][] = [];
+  for (let i = 0; i < n; i++) {
+    const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+    for (let k = 0; k < per; k++) {
+      const t = k / per, t2 = t * t, t3 = t2 * t;
+      const f = (a: number, b: number, c: number, d: number) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+      out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+    }
+  }
+  return out;
+}
+
+/** Suavização laplaciana de um polígono fechado (remove o serrilhado da extração das imagens). */
+export function smoothClosed(pts: [number, number][], passes: number, k = 0.5): [number, number][] {
+  let cur = pts;
+  for (let p = 0; p < passes; p++) {
+    const n = cur.length;
+    cur = cur.map((q, i) => {
+      const a = cur[(i - 1 + n) % n], b = cur[(i + 1) % n];
+      return [q[0] + k * ((a[0] + b[0]) / 2 - q[0]), q[1] + k * ((a[1] + b[1]) / 2 - q[1])];
+    });
+  }
+  return cur;
+}
