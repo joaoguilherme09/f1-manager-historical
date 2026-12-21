@@ -11,3 +11,7 @@ export type Surface = 'asphalt' | 'kerb' | 'grass' | 'gravel' | 'runoff' | 'barr
 
 /** Circuitos de rua cercados por muros (área de escape mínima). */
 const WALLED = new Set(['monaco', 'marina_bay', 'valencia', 'baku', 'jeddah']);
+/** Circuitos semipermanentes: muros mais próximos, mas com caixas de brita. */
+const SEMI = new Set(['albert_park', 'montreal', 'sochi']);
+/** Limite de velocidade nos boxes (km/h). Os circuitos mais apertados usam 60 km/h. */
+const PIT_LIMIT_60 = new Set(['monaco', 'marina_bay']);
