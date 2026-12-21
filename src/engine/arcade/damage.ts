@@ -105,3 +105,21 @@ export function effects(dm: DamageState, pullSide: number): Effects {
     heat: clamp((0.75 - co) / 0.6, 0, 1),
   };
 }
+
+/** Desgaste natural por metro (pontos percentuais), em uso normal de corrida. */
+const WEAR_PER_KM: Record<Exclude<ComponentId, 'tyres'>, number> = {
+  frontWing: 0.01, rearWing: 0.01, suspension: 0.03, wheels: 0.015, brakes: 0.22,
+  bodywork: 0.005, floor: 0.015, engine: 0.06, gearbox: 0.045, cooling: 0.012,
+};
+
+export interface WearInput {
+  meters: number;
+  /** Giro relativo do motor (0..1), frenagem usada (0..1), trocas de marcha no passo. */
+  rpm: number;
+  braking: number;
+  shifts: number;
+  surface: string;
+  /** Multiplicadores: sessão (treino livre = 0,6), confiabilidade do carro e superaquecimento. */
+  sessionMul: number;
+  carMul: number;
+}
