@@ -21,3 +21,22 @@ export { compoundGrip, tyreContext, wearGrip } from './tyres';
 
 /** Temporadas com pelo menos um circuito pilotável. */
 export const arcadeYears = () => YEARS.filter((y) => arcadeTracks(y).length > 0);
+
+/** Circuitos pilotáveis de uma temporada, na ordem do calendário (sem repetir). */
+export function arcadeTracks(year: number) {
+  const seen = new Set<string>();
+  const out: { id: string; gp: string; round: number; name: string; flag: string }[] = [];
+  (SEASONS[year]?.calendar ?? []).forEach((e, round) => {
+    if (seen.has(e.track) || !isDrivable(e.track)) return;
+    seen.add(e.track);
+    const t = getTrack(e.track);
+    out.push({ id: e.track, gp: e.gp, round, name: t.name, flag: t.flag });
+  });
+  return out;
+}
+
+/** Circuitos do calendário que ainda não têm traçado navegável (aparecem desabilitados). */
+export function missingTracks(year: number) {
+  const ids = new Set((SEASONS[year]?.calendar ?? []).map((e) => e.track).filter((t) => !isDrivable(t)));
+  return [...ids].map((id) => getTrack(id)?.name ?? id);
+}
