@@ -62,3 +62,42 @@ export function smoothClosed(pts: [number, number][], passes: number, k = 0.5): 
   }
   return cur;
 }
+
+/** Comprimento de um polígono fechado. */
+export function closedLength(pts: [number, number][]) {
+  let L = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length];
+    L += Math.hypot(b[0] - a[0], b[1] - a[1]);
+  }
+  return L;
+}
+
+/** Reamostra um polígono fechado em passos de comprimento constante `ds` (o ponto 0 é mantido). */
+export function resampleClosed(pts: [number, number][], ds: number): [number, number][] {
+  const L = closedLength(pts);
+  const n = Math.max(8, Math.round(L / ds));
+  const step = L / n;
+  const out: [number, number][] = [];
+  let seg = 0, segStart = 0;
+  const segLen = (i: number) => { const a = pts[i], b = pts[(i + 1) % pts.length]; return Math.hypot(b[0] - a[0], b[1] - a[1]); };
+  let curLen = segLen(0);
+  for (let k = 0; k < n; k++) {
+    const target = k * step;
+    while (segStart + curLen < target && seg < pts.length - 1) { segStart += curLen; seg++; curLen = segLen(seg); }
+    const a = pts[seg], b = pts[(seg + 1) % pts.length];
+    const t = curLen > 0 ? (target - segStart) / curLen : 0;
+    out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+  }
+  return out;
+}
+
+/** Área assinada (positiva = sentido horário na tela, com y para baixo). */
+export function signedArea(pts: [number, number][]) {
+  let a = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i], q = pts[(i + 1) % pts.length];
+    a += p[0] * q[1] - q[0] * p[1];
+  }
+  return a / 2;
+}
