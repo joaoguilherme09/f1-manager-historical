@@ -156,3 +156,20 @@ function Penalties({ S, compact }: { S: ArcadeSession; compact: boolean }) {
     </div>
   );
 }
+
+function Flags({ S, compact }: { S: ArcadeSession; compact: boolean }) {
+  const [col, txt] = FLAG[S.flag];
+  if (compact && S.flag === 'green') return null;
+  return <div className={`${box} flex items-center gap-2`}><span className="w-5 h-3.5 rounded-sm" style={{ background: S.flag === 'chequered' ? 'repeating-conic-gradient(#fff 0 25%, #111 0 50%) 50% / 6px 6px' : S.flag === 'blackOrange' ? 'radial-gradient(circle, #ff9f0a 35%, #111 36%)' : col }} /><span className="text-xs font-bold">{txt}</span></div>;
+}
+
+function Minimap({ S }: { S: ArcadeSession }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const cv = ref.current;
+    if (!cv) return;
+    const ctx = cv.getContext('2d');
+    if (ctx) drawMinimap(ctx, S, cv.width, cv.height);
+  });
+  return <div className={box}><canvas ref={ref} width={190} height={130} className="block" aria-label="Mapa do circuito" /><div className="flex gap-2 text-[9px] text-white/60 mt-1"><span className="text-[#ff453a]">■ S1</span><span className="text-[#0a84ff]">■ S2</span><span className="text-[#ffd60a]">■ S3</span><span>— boxes</span></div></div>;
+}
