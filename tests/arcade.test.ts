@@ -33,3 +33,9 @@ function run(S: ArcadeSession, secs: number, until?: (S: ArcadeSession) => boole
   }
   return false;
 }
+const timedLaps = (S: ArcadeSession) => S.timing.laps.filter((l) => !l.out);
+
+function memKV(): KV & { data: Map<string, unknown> } {
+  const data = new Map<string, unknown>();
+  return { data, get: async <T>(k: string) => data.get(k) as T | undefined, set: async (k, v) => { data.set(k, JSON.parse(JSON.stringify(v))); } };
+}
