@@ -14,3 +14,44 @@ const FLAG: Record<ArcadeSession['flag'], [string, string]> = {
 
 const box = 'rounded-lg bg-black/60 backdrop-blur-sm border border-white/10 px-3 py-2 text-white pointer-events-auto';
 const fmtClock = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.floor(Math.max(0, s) % 60)).padStart(2, '0')}`;
+
+function Speed({ S }: { S: ArcadeSession }) {
+  const car = S.car, sp = S.spec;
+  const rpm = (car.rpm - sp.rpmIdle) / (sp.rpmMax - sp.rpmIdle);
+  return (
+    <div className={box}>
+      <div className="flex items-end gap-3">
+        <div><div className="num text-4xl font-black leading-none">{Math.round(kmh(car))}</div><div className="text-[10px] text-white/60">km/h</div></div>
+        <div className="text-center"><div className="num text-3xl font-black leading-none text-[#ffd60a]">{car.reverse ? 'R' : car.gear}</div><div className="text-[10px] text-white/60">{S.setup.gearMode === 'auto' ? 'AUTO' : 'MANUAL'}</div></div>
+      </div>
+      <div className="mt-1.5 h-1.5 rounded bg-white/10 overflow-hidden w-36"><div className="h-full" style={{ width: `${Math.min(100, rpm * 100)}%`, background: rpm > 0.93 ? '#ff453a' : rpm > 0.8 ? '#ffd60a' : '#30d158' }} /></div>
+      {car.limiter && <div className="mt-1 chip bg-[#0a84ff] text-white text-[10px]">LIMITADOR {S.circuit.pit.limitKmh}</div>}
+    </div>
+  );
+}
+
+function Timing({ S }: { S: ArcadeSession }) {
+  const t = S.timing;
+  const cur = t.running ? S.clock - t.lapStart : null;
+  const last = [...t.laps].reverse().find((l) => !l.out);
+  const ideal = idealLap(t);
+  const sectorColor = (i: number, v: number | undefined) => {
+    if (v === undefined) return 'text-white/40';
+    const b = t.bestSectors[i];
+    return b !== null && Math.abs(v - b) < 1e-6 ? 'text-[#bf5af2]' : 'text-white';
+  };
+  return (
+    <div className={box}>
+      <div className="text-[10px] uppercase tracking-wider text-white/60">{t.out ? 'Volta de saída' : t.valid ? 'Volta atual' : `Volta anulada (${t.reason})`}</div>
+      <div className={`num text-2xl font-black ${t.valid && !t.out ? '' : 'text-white/50 line-through decoration-[#ff453a]'}`}>{fmtLap(cur)}</div>
+      <div className="grid grid-cols-3 gap-1 text-[11px] num mt-1">
+        {[0, 1, 2].map((i) => <span key={i} className={sectorColor(i, t.current[i])}>S{i + 1} {t.current[i] !== undefined ? t.current[i].toFixed(2) : '—'}</span>)}
+      </div>
+      <div className="text-[11px] mt-1 grid grid-cols-2 gap-x-3">
+        <span className="text-white/60">Melhor</span><span className="num text-[#bf5af2] text-right">{fmtLap(t.best)}</span>
+        <span className="text-white/60">Última</span><span className="num text-right">{last ? fmtLap(last.time) : '—'}{last && t.best && last.valid ? <span className="text-white/50"> {fmtDelta(last.time - t.best)}</span> : null}</span>
+        <span className="text-white/60">Ideal</span><span className="num text-right">{fmtLap(ideal)}</span>
+      </div>
+    </div>
+  );
+}
