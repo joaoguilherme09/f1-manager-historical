@@ -3,7 +3,10 @@ import { DRIVERS } from '../../data/drivers';
 import { eventRegs } from '../../engine/tyres';
 import { getTrack } from '../../data/tracks';
 import { beginWeekend, completeRaceSession, doPractice, doQualiSession, startRaceSession } from '../../engine/flow';
-import { teamDrivers } from '../../engine/people';
+import { ratingsOf, teamDrivers } from '../../engine/people';
+import { isDrivable } from '../../engine/arcade/circuit';
+import { useArcade } from '../../store/arcade';
+import type { Career } from '../../engine/types';
 import { fmtLap, runToEnd, tyreModel } from '../../engine/race';
 import type { Compound } from '../../engine/types';
 import { useGame } from '../../store/game';
@@ -120,7 +123,10 @@ export default function Weekend() {
                 </div>
               ))}
             </div>
-            <button className="btn-primary mt-4" onClick={() => mutate((cc) => doPractice(cc))}>Executar treinos livres</button>
+            <div className="flex flex-wrap gap-2 mt-4">
+              <button className="btn-primary" onClick={() => mutate((cc) => doPractice(cc))}>Simular treinos livres</button>
+              {isDrivable(ev.track) && <button className="btn-ghost" onClick={() => openArcade(c)} title="Treino pilotado com o seu carro atual. Nesta etapa os tempos não alteram o fim de semana.">🕹️ Pilotar pessoalmente (beta)</button>}
+            </div>
           </Panel>
           <Panel title="Circuito"><TrackMap seed={track.seed} trackId={track.id} className="w-full" /><p className="text-xs text-muted mt-2">{hasRealLayout(track.id) ? 'Traçado oficial.' : 'Traçado esquemático.'} Exigência: motor {Math.round(track.power * 100)}%, downforce {Math.round(track.downforce * 100)}%.</p></Panel>
         </div>
@@ -261,4 +267,15 @@ function Quali() {
       </Panel>
     </div>
   );
+}
+
+/** Abre a pilotagem arcade com o carro e os pilotos atuais da carreira (sem alterar o save). */
+function openArcade(c: Career) {
+  const pt = c.playerTeamId;
+  const drivers = teamDrivers(c, pt).slice(0, 2);
+  useArcade.getState().enter({
+    year: c.year, trackId: c.calendar[c.round].track, teamId: pt, drivers,
+    overrides: { team: JSON.parse(JSON.stringify(c.teams[pt])), ratingsBy: Object.fromEntries(drivers.map((d) => [d, ratingsOf(c, d)])), teamIndex: Math.max(0, c.teamOrder.indexOf(pt)) },
+    source: { kind: 'career', careerId: c.id, round: c.round },
+  });
 }
