@@ -48,3 +48,19 @@ export interface ArcadeSettings {
 }
 
 export const defaultSettings = (): ArcadeSettings => ({ gearMode: 'auto', pitAssist: true, camera: 'chase', zoom: 1, minutes: 30, hud: defaultHud() });
+
+export async function loadSettings(kv: KV): Promise<ArcadeSettings> {
+  const raw = await kv.get<Partial<ArcadeSettings>>(ARCADE_KEYS.settings);
+  const d = defaultSettings();
+  return {
+    ...d, ...(raw ?? {}),
+    gearMode: raw?.gearMode === 'manual' ? 'manual' : 'auto',
+    camera: raw?.camera === 'north' ? 'north' : 'chase',
+    zoom: typeof raw?.zoom === 'number' ? Math.min(2, Math.max(0.5, raw.zoom)) : d.zoom,
+    hud: sanitizeHud(raw?.hud),
+  };
+}
+
+export async function saveSettings(kv: KV, s: ArcadeSettings) {
+  await kv.set(ARCADE_KEYS.settings, { ...s, hud: sanitizeHud(s.hud) });
+}
