@@ -64,3 +64,11 @@ export async function loadSettings(kv: KV): Promise<ArcadeSettings> {
 export async function saveSettings(kv: KV, s: ArcadeSettings) {
   await kv.set(ARCADE_KEYS.settings, { ...s, hud: sanitizeHud(s.hud) });
 }
+
+export async function loadLog(kv: KV): Promise<SessionSummary[]> {
+  return (await kv.get<SessionSummary[]>(ARCADE_KEYS.log)) ?? [];
+}
+
+export async function loadRecords(kv: KV): Promise<Records> {
+  return (await kv.get<Records>(ARCADE_KEYS.records)) ?? {};
+}
