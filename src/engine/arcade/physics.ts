@@ -20,3 +20,53 @@ export interface Controls {
 }
 
 export const NO_INPUT: Controls = { throttle: 0, brake: 0, steer: 0 };
+
+export interface CarState {
+  x: number;
+  y: number;
+  /** Direção do carro (rad) e velocidades no referencial do carro: u para frente, v lateral (m/s), r guinada (rad/s). */
+  h: number;
+  u: number;
+  v: number;
+  r: number;
+  gear: number;
+  rpm: number;
+  shiftTimer: number;
+  steer: number;
+  throttle: number;
+  brake: number;
+  /** Posição na pista. */
+  hint: number;
+  s: number;
+  d: number;
+  surface: Surface;
+  /** Todas as rodas além da linha branca. */
+  allOff: boolean;
+  fuel: number;
+  /** Energia híbrida: armazenada, usada e recuperada na volta (J). */
+  energy: number;
+  deployLap: number;
+  harvestLap: number;
+  boosting: boolean;
+  drsOpen: boolean;
+  wheelspin: number;
+  lockup: number;
+  /** Ângulo de deriva (rad) — quanto o carro anda de lado. */
+  slip: number;
+  limiter: boolean;
+  reverse: boolean;
+  stillTime: number;
+  odometer: number;
+}
+
+export interface StepEnv {
+  circuit: Circuit;
+  effects: Effects;
+  /** Aderência dos pneus (composto × desgaste × piloto). */
+  tyreGrip: number;
+  gearMode: GearMode;
+  /** Limitador de velocidade ligado (km/h) ou null. */
+  limiterKmh: number | null;
+  /** Componente com falha que tira o carro de ação (sem tração). */
+  disabled?: boolean;
+}
