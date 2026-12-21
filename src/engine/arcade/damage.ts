@@ -1,0 +1,21 @@
+// Danos e desgaste por componente. Cada peça tem integridade própria (100% = nova e intacta),
+// separando o desgaste natural (uso) dos danos de acidente (batidas, brita, zebras).
+import { Rng, clamp } from '../rng';
+
+export type ComponentId =
+  | 'frontWing' | 'rearWing' | 'suspension' | 'wheels' | 'tyres' | 'brakes'
+  | 'bodywork' | 'floor' | 'engine' | 'gearbox' | 'cooling';
+
+export const COMPONENTS: { id: ComponentId; name: string; essential: boolean }[] = [
+  { id: 'frontWing', name: 'Asa dianteira', essential: false },
+  { id: 'rearWing', name: 'Asa traseira', essential: false },
+  { id: 'suspension', name: 'Suspensão', essential: true },
+  { id: 'wheels', name: 'Rodas', essential: true },
+  { id: 'tyres', name: 'Pneus', essential: true },
+  { id: 'brakes', name: 'Freios', essential: true },
+  { id: 'bodywork', name: 'Carroceria e laterais', essential: false },
+  { id: 'floor', name: 'Assoalho', essential: false },
+  { id: 'engine', name: 'Motor', essential: true },
+  { id: 'gearbox', name: 'Câmbio', essential: true },
+  { id: 'cooling', name: 'Refrigeração', essential: false },
+];
