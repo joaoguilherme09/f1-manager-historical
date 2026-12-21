@@ -52,3 +52,18 @@ export function severityOf(int: number): Severity {
   if (int >= 15) return 'grave';
   return 'critica';
 }
+
+/** Pior gravidade entre os componentes (o pneu gasto não conta como dano). */
+export function worstSeverity(dm: DamageState): Severity {
+  const order: Severity[] = ['ok', 'leve', 'moderada', 'grave', 'critica'];
+  let w = 0;
+  for (const c of COMPONENTS) {
+    const st = dm[c.id];
+    const v = c.id === 'tyres' ? 100 - st.damage : integrity(st);
+    w = Math.max(w, order.indexOf(severityOf(st.failed ? 0 : v)));
+  }
+  return order[w];
+}
+
+/** Fração 0..1 da integridade de um componente. */
+export const frac = (dm: DamageState, id: ComponentId) => integrity(dm[id]) / 100;
