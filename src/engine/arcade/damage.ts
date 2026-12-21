@@ -29,3 +29,7 @@ export interface ComponentState {
   /** Falha mecânica já ocorrida (peça inutilizada até ser trocada). */
   failed?: boolean;
 }
+
+export type DamageState = Record<ComponentId, ComponentState>;
+
+export type Severity = 'ok' | 'leve' | 'moderada' | 'grave' | 'critica';
