@@ -93,3 +93,17 @@ const SURFACE_DRAG: Record<Surface, [number, number, number]> = {
   gravel: [2, 0.12, 0.02], barrier: [2, 0, 0], pitwall: [2, 0, 0],
 };
 const surfDrag = (sf: Surface, u: number) => { const [a0, a1, a2] = SURFACE_DRAG[sf]; return a0 * Math.min(1, u / 3) + a1 * u + a2 * u * u; };
+
+export function initCar(spec: CarSpec, c: Circuit, s: number, d: number, fuel: number): CarState {
+  const i = Math.floor(((s % c.length) + c.length) % c.length / c.ds) % c.n;
+  const x = c.x[i] + c.nx[i] * d, y = c.y[i] + c.ny[i] * d;
+  return {
+    x, y, h: Math.atan2(c.ty[i], c.tx[i]), u: 0, v: 0, r: 0, gear: 1, rpm: spec.rpmIdle, shiftTimer: 0,
+    steer: 0, throttle: 0, brake: 0, hint: i, s, d, surface: 'asphalt', allOff: false, fuel,
+    energy: spec.hybrid === 'ers' ? spec.hybridEnergy * 0.5 : spec.hybridEnergy, deployLap: 0, harvestLap: 0,
+    boosting: false, drsOpen: false, wheelspin: 0, lockup: 0, slip: 0, limiter: false, reverse: false, stillTime: 0, odometer: 0,
+  };
+}
+
+/** Ângulo máximo das rodas (rad): esterço sensível à velocidade, como num jogo de teclado. */
+export const maxSteerAt = (u: number) => 0.45 / (1 + Math.abs(u) / 28);
