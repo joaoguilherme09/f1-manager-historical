@@ -23,3 +23,13 @@ const setupFor = (year: number, trackId: string, teamIdx = 3, o: Partial<Session
   const t = SEASONS[year].teams[teamIdx];
   return { year, trackId, teamId: t.id, driverId: t.drivers[0], compound: getRegs(year).dryCompounds[0], fuel: 30, gearMode: 'auto', pitAssist: true, minutes: 30, seed: 7, ...o };
 };
+
+/** Piloto de teste: segue a linha central, deixando os boxes com a assistência. */
+const bot = (S: ArcadeSession) => (S.pit.auto || S.pit.phase === 'hold' || S.pit.phase === 'service' ? { ...NO_INPUT } : drive(S.spec, S.circuit, S.car, S.profile));
+function run(S: ArcadeSession, secs: number, until?: (S: ArcadeSession) => boolean) {
+  for (let k = 0; k < secs / DT; k++) {
+    stepSession(S, bot(S), DT);
+    if (until?.(S)) return true;
+  }
+  return false;
+}
