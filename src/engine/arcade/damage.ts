@@ -38,3 +38,17 @@ export const SEVERITY_NAME: Record<Severity, string> = { ok: 'Sem danos', leve: 
 export function freshDamage(): DamageState {
   return Object.fromEntries(COMPONENTS.map((c) => [c.id, { wear: 0, damage: 0 }])) as DamageState;
 }
+
+/** Integridade (0–100%). */
+export function integrity(st: ComponentState) {
+  if (st.failed) return 0;
+  return clamp(100 - st.wear - st.damage, 0, 100);
+}
+
+export function severityOf(int: number): Severity {
+  if (int >= 85) return 'ok';
+  if (int >= 65) return 'leve';
+  if (int >= 40) return 'moderada';
+  if (int >= 15) return 'grave';
+  return 'critica';
+}
