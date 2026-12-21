@@ -181,3 +181,23 @@ export function scrape(dm: DamageState, id: ComponentId, amount: number) {
 }
 
 export type FailureKind = 'retire' | 'mustPit' | 'degraded';
+
+export interface Failure {
+  id: ComponentId;
+  kind: FailureKind;
+  text: string;
+}
+
+const FAILURE_TEXT: Record<ComponentId, [FailureKind, string]> = {
+  engine: ['retire', 'Falha de motor'],
+  gearbox: ['retire', 'Câmbio quebrado'],
+  suspension: ['mustPit', 'Suspensão danificada: direção comprometida'],
+  wheels: ['mustPit', 'Roda solta'],
+  tyres: ['mustPit', 'Pneu furado'],
+  brakes: ['mustPit', 'Falha nos freios'],
+  cooling: ['degraded', 'Superaquecimento: refrigeração danificada'],
+  frontWing: ['degraded', 'Asa dianteira quebrada'],
+  rearWing: ['degraded', 'Asa traseira danificada'],
+  floor: ['degraded', 'Assoalho danificado'],
+  bodywork: ['degraded', 'Carroceria danificada'],
+};
