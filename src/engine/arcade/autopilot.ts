@@ -28,3 +28,15 @@ export function speedProfile(spec: CarSpec, c: Circuit, margin = 0.86): Float64A
   }
   return v;
 }
+
+export interface DriveOpts {
+  /** Deslocamento lateral desejado em função de s (linha dos boxes, por exemplo). */
+  offset?: (s: number) => number;
+  /** Limite de velocidade (km/h), ex.: limitador dos boxes, válido a partir de `limitFrom` (m). */
+  limitKmh?: number | null;
+  limitFrom?: number | null;
+  /** Parar em `stopAt` (m), ex.: na vaga do box. */
+  stopAt?: number | null;
+  /** Fração da velocidade-alvo (cautela). */
+  pace?: number;
+}
