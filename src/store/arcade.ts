@@ -9,3 +9,18 @@ import { kvGet, kvSet } from './persist';
 export const arcadeKV: KV = { get: kvGet, set: kvSet };
 
 export type ArcadeScreen = 'setup' | 'drive' | 'summary' | 'history';
+
+export interface Launch {
+  setup: SessionSetup;
+  overrides?: SessionOverrides;
+}
+
+/** Aberto a partir do fim de semana de uma carreira: temporada, circuito e equipe vêm dela. */
+export interface CareerLink {
+  year: number;
+  trackId: string;
+  teamId: string;
+  drivers: string[];
+  overrides: SessionOverrides;
+  source: SessionSetup['source'];
+}
