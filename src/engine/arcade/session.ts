@@ -185,3 +185,16 @@ function applyService(S: ArcadeSession, isStop = true) {
   S.pit.service = { compound: null, fuelTo: null };
   S.fx = effects(S.damage, S.pullSide);
 }
+
+function startService(S: ArcadeSession) {
+  alignInBox(S.circuit, S.car, S.pit.boxS);
+  S.pit.phase = 'service'; S.pit.auto = false; S.pit.requested = false;
+  if (!S.pit.service.compound && (S.damage.tyres.wear > 35 || S.damage.tyres.damage > 0)) S.pit.service.compound = S.compound;
+  S.pit.serviceTotal = S.pit.serviceLeft = serviceTime(S.pit.service, S.car.fuel, 0.8);
+  post(S.feed, S.clock, 'info', 'Carro alinhado no box. A equipe está trabalhando.', 'box', 2);
+}
+
+/** Saiu dos boxes de volta à pista? */
+function pitDone(S: ArcadeSession) {
+  return !inPitRange(S.circuit, S.car.s) || (S.car.surface !== 'pit' && Math.abs(S.car.d) < S.circuit.hw);
+}
