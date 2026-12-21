@@ -201,3 +201,35 @@ const FAILURE_TEXT: Record<ComponentId, [FailureKind, string]> = {
   floor: ['degraded', 'Assoalho danificado'],
   bodywork: ['degraded', 'Carroceria danificada'],
 };
+
+/**
+ * Risco de falha de componentes em estado crítico (integridade < 15%). A taxa cresce
+ * conforme a integridade cai; peças acima do limite crítico nunca quebram sozinhas.
+ * Integridade zero numa peça essencial é falha imediata.
+ */
+export function checkFailures(dm: DamageState, dt: number, rng: Rng): Failure[] {
+  const out: Failure[] = [];
+  for (const c of COMPONENTS) {
+    const st = dm[c.id];
+    if (st.failed) continue;
+    const int = integrity(st);
+    if (int >= 15) continue;
+    const hazard = int <= 0 ? Infinity : 0.04 * Math.pow((15 - int) / 15, 2);
+    if (hazard === Infinity || rng.chance(1 - Math.exp(-hazard * dt))) {
+      const [kind, text] = FAILURE_TEXT[c.id];
+      if (kind !== 'degraded' || int <= 0) st.failed = true; // peça inutilizada
+      else st.damage = Math.min(100, st.damage + 10); // piora, mas o carro segue
+      out.push({ id: c.id, kind, text });
+    }
+  }
+  return out;
+}
+
+/** Resumo para o HUD e o registro da sessão. */
+export function damageSummary(dm: DamageState) {
+  return COMPONENTS.map((c) => {
+    const st = dm[c.id];
+    const int = integrity(st);
+    return { id: c.id, name: c.name, integrity: Math.round(int), wear: Math.round(st.wear), damage: Math.round(st.damage), severity: severityOf(int), failed: !!st.failed };
+  });
+}
