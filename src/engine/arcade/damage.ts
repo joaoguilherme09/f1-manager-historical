@@ -174,3 +174,10 @@ export function applyImpact(dm: DamageState, vn: number, zone: ImpactZone, rng: 
   if (puncture) dm.tyres.damage = Math.min(100, dm.tyres.damage + 70);
   return { zone, kmh, hits, puncture };
 }
+
+/** Pancadas de pequena energia (zebras altas, brita): danos leves e graduais. */
+export function scrape(dm: DamageState, id: ComponentId, amount: number) {
+  dm[id].damage = Math.min(100, dm[id].damage + amount);
+}
+
+export type FailureKind = 'retire' | 'mustPit' | 'degraded';
