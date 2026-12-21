@@ -123,3 +123,23 @@ export function createSession(setup: SessionSetup, ov: SessionOverrides = {}): A
   post(S.feed, 0, 'info', `Treino livre · ${circuit.name} · ${setup.minutes} min. Acelere (W) para sair dos boxes.`, 'start');
   return S;
 }
+
+/** Aderência atual dos pneus (composto × desgaste × piloto; furo derruba a aderência). */
+export function tyreGripOf(S: ArcadeSession) {
+  const t = S.damage.tyres;
+  const punct = t.failed || t.damage >= 60 ? 0.5 : 1;
+  return compoundGrip(S.tyres, S.compound) * wearGrip(S.tyres, S.compound, t.wear, S.spec.mods.degradation) * punct;
+}
+
+/** Libera o carro da garagem/vaga (a equipe confere o tráfego antes). */
+export function releaseCar(S: ArcadeSession) {
+  if (S.retired || (S.pit.phase !== 'hold' && S.pit.phase !== 'service')) return false;
+  if (S.pit.phase === 'service') { S.pit.wait = false; return true; }
+  if (!trafficClear([], S.circuit, S.pit.boxS)) { post(S.feed, S.clock, 'warn', 'Aguarde: carro passando no pit lane.', 'traffic', 3); return false; }
+  S.pit.phase = 'exit'; S.pit.auto = true; S.pit.wait = false;
+  if (S.phase === 'garage') S.phase = 'running';
+  startOutLap(S.timing, S.clock);
+  S.snapshot = null;
+  post(S.feed, S.clock, 'good', 'Liberado! Siga pela linha dos boxes.', 'release', 2);
+  return true;
+}
