@@ -129,3 +129,30 @@ function Components({ S }: { S: ArcadeSession }) {
     </div>
   );
 }
+
+function Damage({ S, compact }: { S: ArcadeSession; compact: boolean }) {
+  const worst = worstSeverity(S.damage);
+  const failed = COMPONENTS.filter((c) => S.damage[c.id].failed || integrity(S.damage[c.id]) < 15).map((c) => c.name);
+  if (compact && worst !== 'grave' && worst !== 'critica' && !S.mustPit) return null;
+  return (
+    <div className={box} style={{ borderColor: SEV_COLOR[worst] }}>
+      <div className="text-[10px] text-white/60 uppercase">Danos</div>
+      <div className="font-bold text-sm" style={{ color: SEV_COLOR[worst] }}>{SEVERITY_NAME[worst]}</div>
+      {failed.length > 0 && <div className="text-[11px] text-[#ff453a]">{failed.join(', ')}</div>}
+      {S.mustPit && <div className="text-[11px] font-bold text-[#ff9f0a] mt-0.5">BOX OBRIGATÓRIO — {S.mustPit}</div>}
+    </div>
+  );
+}
+
+function Penalties({ S, compact }: { S: ArcadeSession; compact: boolean }) {
+  const p = S.penalties;
+  if (compact && !p.length) return null;
+  const fines = p.reduce((a, x) => a + (x.amount ?? 0), 0);
+  return (
+    <div className={box}>
+      <div className="text-[10px] text-white/60 uppercase">Penalidades</div>
+      <div className="text-xs">{p.length ? `${S.timing.warnings} volta(s) anulada(s)${fines ? ` · multas €${fines}` : ''}` : 'Nenhuma'}</div>
+      {!compact && p.slice(-2).map((x, i) => <div key={i} className="text-[10px] text-white/70 truncate max-w-[220px]">{x.text}</div>)}
+    </div>
+  );
+}
