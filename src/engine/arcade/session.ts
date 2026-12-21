@@ -93,3 +93,33 @@ export interface ArcadeSession {
 }
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
+
+/** Equipes e pilotos da temporada (na ordem do grid). */
+export function seasonEntries(year: number) {
+  return (SEASONS[year]?.teams ?? []).map((t, i) => ({ id: t.id, name: t.name, color: t.color, color2: t.color2, drivers: t.drivers, index: i }));
+}
+
+export function createSession(setup: SessionSetup, ov: SessionOverrides = {}): ArcadeSession {
+  const circuit = buildCircuit(setup.trackId);
+  const team = ov.team ?? seasonTeam(setup.year, setup.teamId);
+  const spec = buildSpec({ year: setup.year, trackId: setup.trackId, team, driverId: setup.driverId, ratings: ov.ratings ?? ov.ratingsBy?.[setup.driverId] });
+  const tyres = tyreContext(setup.year, setup.trackId);
+  const compound = tyres.compounds.includes(setup.compound) ? setup.compound : tyres.compounds[0];
+  const teamIndex = ov.teamIndex ?? Math.max(0, seasonEntries(setup.year).findIndex((t) => t.id === setup.teamId));
+  const boxS = boxFor(circuit, teamIndex);
+  const seed = setup.seed ?? ((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0);
+  const car = initCar(spec, circuit, boxS, 0, clamp(setup.fuel, 5, 110));
+  const pit = newPit(boxS);
+  alignInBox(circuit, car, boxS);
+  pit.phase = 'hold'; // começa parado na garagem
+  const damage = freshDamage();
+  const S: ArcadeSession = {
+    id: `arc_${seed.toString(36)}`, setup: { ...setup, compound, seed }, spec, circuit, tyres, profile: speedProfile(spec, circuit),
+    car, damage, fx: effects(damage, 1), compound, timing: newTiming(), pit,
+    clock: 0, duration: Math.max(1, setup.minutes) * 60, phase: 'garage', paused: false, flag: 'green',
+    rng: new Rng(seed), feed: newFeed(), penalties: [], mustPit: null, mustPitAt: 0, retired: null, pullSide: 1, wearMul: 0.6,
+    snapshot: null, stats: { distance: 0, topKmh: 0, impacts: 0, offs: 0, stopped: 0 }, lastSeverity: 'ok', lastOff: false,
+  };
+  post(S.feed, 0, 'info', `Treino livre · ${circuit.name} · ${setup.minutes} min. Acelere (W) para sair dos boxes.`, 'start');
+  return S;
+}
