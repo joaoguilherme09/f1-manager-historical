@@ -40,3 +40,12 @@ export function sanitizeHud(cfg?: Partial<HudConfig> | null): HudConfig {
   const hidden = [...new Set((cfg?.hidden ?? []).filter((id): id is HudWidget => known.has(id as HudWidget)))];
   return { order: [...new Set(order)], hidden };
 }
+
+/** O recurso existe no regulamento da temporada? (ERS/KERS/DRS só quando existirem). */
+export function applicable(spec: Pick<CarSpec, 'hybrid' | 'drs'>, id: HudWidget) {
+  if (id === 'hybrid') return spec.hybrid !== 'none';
+  if (id === 'drs') return spec.drs;
+  return true;
+}
+
+export type WidgetMode = 'full' | 'compact' | 'off';
