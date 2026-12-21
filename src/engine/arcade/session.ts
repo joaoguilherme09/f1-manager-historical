@@ -383,3 +383,18 @@ export function stepSession(S: ArcadeSession, input: Controls, dt: number) {
   if (S.flag !== 'chequered' && !S.mustPit) S.flag = S.stats.stopped > 2 ? 'yellow' : 'green';
   if (S.phase === 'chequered' && (ev.lap || S.pit.phase === 'hold' || S.pit.phase === 'service')) finish(S);
 }
+
+function onLap(S: ArcadeSession, lap: LapRecord) {
+  if (lap.out) return;
+  const best = lap.valid && S.timing.best === lap.time;
+  const txt = lap.valid ? `Volta ${lap.n}: ${fmtLap(lap.time)}${best ? ' — melhor volta!' : ''}` : `Volta ${lap.n}: ${fmtLap(lap.time)} (anulada: ${lap.reason})`;
+  post(S.feed, S.clock, best ? 'good' : lap.valid ? 'info' : 'warn', txt, `lap${lap.n}`, 0);
+  // KERS recarrega a cada volta; o ERS tem limites de uso e recuperação por volta
+  S.car.deployLap = 0; S.car.harvestLap = 0;
+  if (S.spec.hybrid === 'kers') S.car.energy = S.spec.hybridEnergy;
+}
+
+export function setPaused(S: ArcadeSession, paused: boolean) {
+  if (S.phase === 'finished') return;
+  S.paused = paused;
+}
