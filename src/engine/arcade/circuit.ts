@@ -281,3 +281,46 @@ export interface TrackPos {
   /** Deslocamento lateral assinado em relação à linha central. */
   d: number;
 }
+
+/**
+ * Localiza um ponto do mundo na pista. Com `hint`, procura só nas amostras vizinhas
+ * (o carro nunca pula de um trecho para outro, mesmo no cruzamento de Suzuka).
+ */
+export function locate(c: Circuit, x: number, y: number, hint?: number, window = 24): TrackPos {
+  let best = -1, bd = Infinity;
+  if (hint === undefined) {
+    for (let i = 0; i < c.n; i++) { const d = (c.x[i] - x) ** 2 + (c.y[i] - y) ** 2; if (d < bd) { bd = d; best = i; } }
+  } else {
+    for (let k = -window; k <= window; k++) {
+      const i = idx(c, hint + k);
+      const d = (c.x[i] - x) ** 2 + (c.y[i] - y) ** 2;
+      if (d < bd) { bd = d; best = i; }
+    }
+  }
+  // refina projetando no segmento anterior ou no seguinte
+  let s = best * c.ds, lat = (x - c.x[best]) * c.nx[best] + (y - c.y[best]) * c.ny[best];
+  let bestDist = Infinity;
+  for (const a of [idx(c, best - 1), best]) {
+    const b = idx(c, a + 1);
+    const sx = c.x[b] - c.x[a], sy = c.y[b] - c.y[a], sl = sx * sx + sy * sy || 1;
+    const t = Math.max(0, Math.min(1, ((x - c.x[a]) * sx + (y - c.y[a]) * sy) / sl));
+    const px = c.x[a] + sx * t, py = c.y[a] + sy * t;
+    const dist = (x - px) ** 2 + (y - py) ** 2;
+    if (dist < bestDist) {
+      bestDist = dist;
+      s = wrapS(c, (a + t) * c.ds);
+      const nx = c.nx[a] + (c.nx[b] - c.nx[a]) * t, ny = c.ny[a] + (c.ny[b] - c.ny[a]) * t, nl = Math.hypot(nx, ny) || 1;
+      lat = ((x - px) * nx + (y - py) * ny) / nl;
+    }
+  }
+  return { i: best, s, d: lat };
+}
+
+/** Distância (m) de `s` ao trecho do pit lane, em fração 0..1 da largura das rampas (0 fora, 1 no trecho com muro). */
+export function pitTaper(c: Circuit, s: number) {
+  const p = c.pit;
+  const fromEntry = wrapS(c, s - p.entry);
+  if (fromEntry > p.length) return 0;
+  const toExit = p.length - fromEntry;
+  return Math.max(0, Math.min(1, fromEntry / p.ramp, toExit / p.ramp));
+}
