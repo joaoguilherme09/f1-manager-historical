@@ -14,3 +14,8 @@ const HOLD: Record<string, keyof Held> = {
   KeyD: 'right', ArrowRight: 'right',
   KeyF: 'drs', KeyR: 'boost',
 };
+const PRESS: Record<string, KeyAction> = {
+  KeyP: 'pit', KeyE: 'shiftUp', KeyQ: 'shiftDown', Backspace: 'restartLap', KeyC: 'camera',
+};
+
+interface Held { throttle: boolean; brake: boolean; left: boolean; right: boolean; drs: boolean; boost: boolean }
