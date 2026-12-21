@@ -14,3 +14,20 @@ export const ARCADE_KEYS = {
   records: 'f1m:arcade:records',
   settings: 'f1m:arcade:settings',
 } as const;
+
+/** Quantas sessões o histórico guarda (as mais antigas saem). */
+export const LOG_LIMIT = 40;
+
+export interface BestLap {
+  year: number;
+  trackId: string;
+  teamId: string;
+  teamName: string;
+  driverId: string;
+  driverName: string;
+  time: number;
+  sectors: [number, number, number];
+  compound: string;
+  date: number;
+  sessionId: string;
+}
