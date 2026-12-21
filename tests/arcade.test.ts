@@ -102,3 +102,41 @@ function memKV(): KV & { data: Map<string, unknown> } {
   const down = stepCar(spec, car4, { throttle: 1, brake: 0, steer: 0, shiftDown: true }, man, DT);
   assert(car4.gear === 2 && !!down.refused, 'manual: redução recusada com giro alto');
 }
+
+// ---------- 2. a direção responde ao teclado ----------
+{
+  const held = { throttle: false, brake: false, left: false, right: true, drs: false, boost: false };
+  const ctl = readControls({ held, touch: {}, queue: ['shiftUp'] }, false);
+  assert(ctl.steer === 1 && ctl.throttle === 0 && ctl.shiftUp, 'D vira à direita e E sobe marcha');
+  const ctl2 = readControls({ held: { ...held, right: false, left: true, throttle: true }, touch: {}, queue: [] }, true);
+  assert(ctl2.steer === -1 && ctl2.throttle === 1 && ctl2.boost === true, 'A vira à esquerda, W acelera, ERS automático');
+  const spec = buildSpec({ year: 2012, trackId: 'monza', team: seasonTeam(2012, 'mclaren'), driverId: 'hamilton' });
+  const c = buildCircuit('monza');
+  const env = { circuit: c, effects: effects(freshDamage(), 1), tyreGrip: 1, gearMode: 'auto' as const, limiterKmh: null };
+  const turn = (steer: number) => {
+    const car = initCar(spec, c, c.drs[0].start - 110, 0, 30);
+    for (let k = 0; k < 3 / DT; k++) stepCar(spec, car, { throttle: 1, brake: 0, steer: 0 }, env, DT);
+    const h0 = car.h;
+    for (let k = 0; k < 0.6 / DT; k++) stepCar(spec, car, { throttle: 0.3, brake: 0, steer }, env, DT);
+    return car.h - h0;
+  };
+  const right = turn(1), left = turn(-1), none = turn(0);
+  assert(right > 0.1 && left < -0.1, `direita gira para um lado (${right.toFixed(2)}), esquerda para o outro (${left.toFixed(2)})`);
+  assert(Math.abs(none) < 0.05, 'sem direção, segue reto');
+}
+
+// ---------- 3. o carro completa uma volta em todos os circuitos ----------
+{
+  for (const id of drivableTracks()) {
+    const year = id === 'bahrain_end' ? 2010 : 2012;
+    if (!SEASONS[year].calendar.some((e) => e.track === id) && id !== 'bahrain_end') continue;
+    const S = createSession(setupFor(year, id));
+    releaseCar(S);
+    run(S, 400, (s) => timedLaps(s).length >= 1);
+    const lap = timedLaps(S)[0];
+    const ref = getTrack(id).baseLap * getRegs(year).lapFactor * 0.975;
+    assert(!!lap, `${id}: completou uma volta`);
+    if (lap) assert(lap.time > ref * 0.85 && lap.time < ref * 1.2, `${id}: volta ${lap.time.toFixed(1)} s perto da referência ${ref.toFixed(1)} s`);
+    assert(!S.retired, `${id}: sem abandono na volta do piloto automático (${S.retired})`);
+  }
+}
