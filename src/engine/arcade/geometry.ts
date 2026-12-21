@@ -10,3 +10,16 @@ export const scale = (a: Vec, k: number): Vec => ({ x: a.x * k, y: a.y * k });
 export const dot = (a: Vec, b: Vec) => a.x * b.x + a.y * b.y;
 export const cross = (a: Vec, b: Vec) => a.x * b.y - a.y * b.x;
 export const len = (a: Vec) => Math.hypot(a.x, a.y);
+
+/** Ângulo normalizado em (−π, π]. */
+export function wrapAngle(a: number) {
+  while (a > Math.PI) a -= Math.PI * 2;
+  while (a <= -Math.PI) a += Math.PI * 2;
+  return a;
+}
+
+/** Gira um vetor (coordenadas locais do carro → mundo). */
+export function rotate(a: Vec, ang: number): Vec {
+  const c = Math.cos(ang), s = Math.sin(ang);
+  return { x: a.x * c - a.y * s, y: a.x * s + a.y * c };
+}
