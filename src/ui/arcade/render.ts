@@ -174,3 +174,117 @@ function drawStartLine(ctx: CanvasRenderingContext2D, c: Circuit) {
   }
   ctx.restore();
 }
+
+function drawBoxes(ctx: CanvasRenderingContext2D, c: Circuit, teams: { color: string; color2: string }[], playerBox: number) {
+  const p = c.pit;
+  p.boxes.forEach((s, k) => {
+    const team = teams[k];
+    if (!team) return;
+    const a = pointAt(c, s, p.side * (p.laneOffset + 2.2));
+    const h = Math.atan2(c.ty[Math.floor(wrapS(c, s) / c.ds) % c.n], c.tx[Math.floor(wrapS(c, s) / c.ds) % c.n]);
+    ctx.save();
+    ctx.translate(a.x, a.y);
+    ctx.rotate(h);
+    ctx.fillStyle = 'rgba(0,0,0,.25)';
+    ctx.fillRect(-4, -1.6, 8, 3.2);
+    ctx.strokeStyle = Math.abs(s - playerBox) < 1 ? '#ffd60a' : team.color;
+    ctx.lineWidth = Math.abs(s - playerBox) < 1 ? 0.5 : 0.3;
+    ctx.strokeRect(-4, -1.6, 8, 3.2);
+    ctx.fillStyle = team.color;
+    ctx.fillRect(-4, p.side * 1.6 - (p.side > 0 ? 0 : 0.8), 8, 0.8);
+    ctx.restore();
+  });
+}
+
+/** Sprite geométrico do carro: asas, rodas, carroceria e cockpit; danos alteram o desenho. */
+export function drawCar(ctx: CanvasRenderingContext2D, S: ArcadeSession, t: number) {
+  const car = S.car, sp = S.spec, dm: DamageState = S.damage;
+  const L = sp.length, W = sp.width;
+  const speed = Math.hypot(car.u, car.v);
+  ctx.save();
+  ctx.translate(car.x, car.y);
+  ctx.rotate(car.h);
+  // fumaça (motor danificado ou superaquecido) e faíscas (assoalho raspando)
+  if (frac(dm, 'engine') < 0.35 || S.fx.heat > 0.6) {
+    for (let k = 0; k < 6; k++) {
+      const ph = (t * 1.7 + k / 6) % 1;
+      ctx.fillStyle = `rgba(200,200,200,${0.35 * (1 - ph)})`;
+      ctx.beginPath(); ctx.arc(-L / 2 - ph * 6, Math.sin(k * 7 + t * 3) * 0.6, 0.6 + ph * 1.6, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  if (frac(dm, 'floor') < 0.6 && speed > 40 && Math.floor(t * 20) % 3 === 0) {
+    ctx.strokeStyle = '#ffcf33'; ctx.lineWidth = 0.12;
+    for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(-L / 2 + 0.5, (k - 1) * 0.4); ctx.lineTo(-L / 2 - 1.5 - k * 0.5, (k - 1) * 0.7); ctx.stroke(); }
+  }
+  // rodas (roda danificada fica torta; solta, some)
+  const whl = frac(dm, 'wheels');
+  const wheel = (x: number, y: number, k: number) => {
+    if (dm.wheels.failed && k === 0) return;
+    ctx.save(); ctx.translate(x, y);
+    if (x > 0) ctx.rotate(car.steer * 0.35);
+    if (whl < 0.45 && k === 0) ctx.rotate(0.35);
+    ctx.fillStyle = '#121212'; ctx.fillRect(-0.36, -0.21, 0.72, 0.42);
+    ctx.restore();
+  };
+  const wx = L / 2 - 0.95, wy = W / 2 - 0.2;
+  wheel(wx, -wy, 0); wheel(wx, wy, 1); wheel(-wx + 0.15, -wy, 2); wheel(-wx + 0.15, wy, 3);
+  // asa traseira
+  const rw = frac(dm, 'rearWing');
+  if (rw > 0.15 && !dm.rearWing.failed) {
+    ctx.save(); ctx.translate(-L / 2 + 0.25, 0); if (rw < 0.45) ctx.rotate(0.25);
+    ctx.fillStyle = sp.color2; ctx.fillRect(-0.25, -W * 0.42 * (rw < 0.65 ? 0.75 : 1), 0.5, W * 0.84 * (rw < 0.65 ? 0.75 : 1));
+    ctx.restore();
+  }
+  // carroceria
+  const bo = frac(dm, 'bodywork');
+  ctx.fillStyle = sp.color;
+  ctx.beginPath();
+  ctx.moveTo(L / 2 - 0.35, 0);
+  ctx.lineTo(L / 2 - 1.5, -0.28); ctx.lineTo(0.6, -0.42); ctx.lineTo(0.3, -W * 0.38); ctx.lineTo(-1.3, -W * 0.36); ctx.lineTo(-L / 2 + 0.6, -0.3);
+  ctx.lineTo(-L / 2 + 0.6, 0.3); ctx.lineTo(-1.3, W * 0.36 * (bo < 0.5 ? 0.6 : 1)); ctx.lineTo(0.3, W * 0.38); ctx.lineTo(0.6, 0.42); ctx.lineTo(L / 2 - 1.5, 0.28);
+  ctx.closePath(); ctx.fill();
+  if (bo < 0.75) { ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 0.08; ctx.beginPath(); ctx.moveTo(0.1, -0.5); ctx.lineTo(-0.9, -0.2); ctx.moveTo(-0.3, 0.5); ctx.lineTo(-1.1, 0.25); ctx.stroke(); }
+  // cockpit e halo
+  ctx.fillStyle = '#0b0b0b';
+  ctx.beginPath(); ctx.ellipse(-0.1, 0, 0.55, 0.26, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#f5f5f5';
+  ctx.beginPath(); ctx.arc(-0.15, 0, 0.14, 0, Math.PI * 2); ctx.fill();
+  if (sp.halo) { ctx.strokeStyle = '#1c1c1c'; ctx.lineWidth = 0.09; ctx.beginPath(); ctx.ellipse(0, 0, 0.5, 0.3, 0, 0, Math.PI * 2); ctx.moveTo(0.5, 0); ctx.lineTo(0.95, 0); ctx.stroke(); }
+  // asa dianteira: perde as pontas, entorta e some conforme o dano
+  const fw = frac(dm, 'frontWing');
+  if (fw > 0.15 && !dm.frontWing.failed) {
+    ctx.save(); ctx.translate(L / 2 - 0.2, 0); if (fw < 0.45) ctx.rotate(-0.18);
+    const left = fw < 0.65 ? 0.45 : 1;
+    ctx.fillStyle = sp.color2; ctx.fillRect(-0.2, -W / 2, 0.38, W / 2 + (W / 2) * left);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+/** Desenho miniatura do traçado (mapa) com setores, boxes e o carro. */
+export function drawMinimap(ctx: CanvasRenderingContext2D, S: ArcadeSession, w: number, h: number) {
+  const c = S.circuit, b = c.bounds;
+  const k = Math.min((w - 12) / (b.maxX - b.minX), (h - 12) / (b.maxY - b.minY));
+  const ox = (w - (b.maxX - b.minX) * k) / 2 - b.minX * k, oy = (h - (b.maxY - b.minY) * k) / 2 - b.minY * k;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  const P = (s: number, d = 0) => { const p = pointAt(c, s, d); return [p.x * k + ox, p.y * k + oy] as const; };
+  const sec = ['#ff453a', '#0a84ff', '#ffd60a'];
+  const bounds = [0, c.sectors[0], c.sectors[1], c.length];
+  ctx.lineWidth = 3; ctx.lineJoin = 'round';
+  for (let q = 0; q < 3; q++) {
+    ctx.strokeStyle = sec[q]; ctx.beginPath();
+    for (let s = bounds[q]; s <= bounds[q + 1]; s += c.ds * 3) { const [x, y] = P(s); if (s === bounds[q]) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+    const [x, y] = P(bounds[q + 1]); ctx.lineTo(x, y);
+    ctx.stroke();
+  }
+  // pit lane
+  ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1.5; ctx.beginPath();
+  for (let g = 0; g <= c.pit.length; g += 10) { const [x, y] = P(c.pit.entry + g, c.pit.side * (c.hw + 6) * pitTaper(c, c.pit.entry + g)); if (g === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+  ctx.stroke();
+  const [sx, sy] = P(0);
+  ctx.fillStyle = '#fff'; ctx.fillRect(sx - 2, sy - 2, 4, 4);
+  const [cx, cy] = [S.car.x * k + ox, S.car.y * k + oy];
+  ctx.fillStyle = S.spec.color; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(cx, cy, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+}
