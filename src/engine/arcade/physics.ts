@@ -70,3 +70,17 @@ export interface StepEnv {
   /** Componente com falha que tira o carro de ação (sem tração). */
   disabled?: boolean;
 }
+
+export interface StepOut {
+  meters: number;
+  shifts: number;
+  impact?: { vn: number; zone: 'front' | 'side' | 'rear' };
+  refused?: string;
+  /** Uso da aderência (0..1+) e velocidade de escorregamento, para o desgaste dos pneus. */
+  usage: number;
+  slide: number;
+  braking: number;
+  rpmRel: number;
+}
+
+const SURFACE_GRIP: Record<Surface, number> = { asphalt: 1, kerb: 0.92, pit: 1, runoff: 0.93, grass: 0.45, gravel: 0.38, barrier: 0.6, pitwall: 0.6 };
