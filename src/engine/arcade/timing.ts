@@ -120,3 +120,15 @@ export function idealLap(t: Timing) {
   const [a, b, c] = t.bestSectors;
   return a !== null && b !== null && c !== null ? a + b + c : null;
 }
+
+/** Formata tempo de volta (1:23.456). */
+export function fmtLap(t: number | null | undefined) {
+  if (t === null || t === undefined || !isFinite(t)) return '—';
+  const m = Math.floor(t / 60), s = t - m * 60;
+  return `${m}:${s.toFixed(3).padStart(6, '0')}`;
+}
+
+/** Formata diferença (+0.123 / −0.456). */
+export function fmtDelta(d: number) {
+  return `${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(3)}`;
+}
