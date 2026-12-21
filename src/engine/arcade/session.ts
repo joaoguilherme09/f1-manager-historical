@@ -282,3 +282,104 @@ function retire(S: ArcadeSession, reason: string, flag: Flag = 'yellow') {
   S.retired = reason; S.phase = 'retired'; S.flag = flag;
   post(S.feed, S.clock, 'crit', `Abandono: ${reason}.`, 'retire', 999);
 }
+
+/** Danos: avisos quando a gravidade muda e falhas mecânicas. */
+function damageStep(S: ArcadeSession, dt: number, meters: number, out: ReturnType<typeof stepCar>) {
+  const car = S.car;
+  const speed = kmh(car);
+  applyWear(S.damage, { meters, rpm: out.rpmRel, braking: out.braking, shifts: out.shifts, surface: car.surface, sessionMul: S.wearMul, carMul: S.spec.wearMul }, S.fx.heat);
+  S.damage.tyres.wear = Math.min(100, S.damage.tyres.wear + wearPerMeter(S.tyres, S.compound, out.usage, out.slide, S.spec.tyreWearMul) * meters);
+  if (car.surface === 'gravel' && speed > 40) scrape(S.damage, 'floor', 0.6 * dt * (speed / 100));
+  if (car.surface === 'kerb' && speed > 150 && Math.abs(car.slip) > 0.08) scrape(S.damage, 'suspension', 0.15 * dt);
+  if (out.impact) {
+    const res = applyImpact(S.damage, out.impact.vn, out.impact.zone, S.rng);
+    S.stats.impacts++;
+    if (out.impact.zone === 'side' || res.hits.length) S.pullSide = car.d >= 0 ? 1 : -1;
+    if (res.kmh >= 12) {
+      const worst = res.hits.sort((a, b) => b.amount - a.amount)[0];
+      const kind = res.kmh > 90 ? 'crit' : res.kmh > 40 ? 'warn' : 'info';
+      post(S.feed, S.clock, kind, `Batida a ${Math.round(res.kmh)} km/h${worst ? ` — ${COMPONENT_NAME[worst.id].toLowerCase()} atingida` : ''}${res.puncture ? '. Pneu furado!' : '.'}`, `impact${S.stats.impacts}`, 0);
+    }
+    if (res.puncture) setMustPit(S, 'Pneu furado');
+  }
+  for (const f of checkFailures(S.damage, dt, S.rng)) {
+    if (f.kind === 'retire') retire(S, f.text, speed > 5 && car.surface !== 'pit' ? 'yellow' : 'green');
+    else if (f.kind === 'mustPit') {
+      if (setMustPit(S, f.text)) post(S.feed, S.clock, 'crit', `${f.text}. Volte aos boxes agora!`, `must:${f.id}`, 30);
+    } else post(S.feed, S.clock, 'warn', `${f.text}.`, `deg:${f.id}`, 30);
+  }
+  // falha que impede seguir com segurança: sem rodas/suspensão o carro não anda
+  const essentialGone = S.damage.wheels.failed && integrity(S.damage.wheels) <= 0 && S.damage.suspension.failed;
+  if (essentialGone) retire(S, 'Danos irreparáveis na suspensão e nas rodas');
+  S.fx = effects(S.damage, S.pullSide);
+  const sev = worstSeverity(S.damage);
+  if (sev !== S.lastSeverity) {
+    const order = ['ok', 'leve', 'moderada', 'grave', 'critica'];
+    if (order.indexOf(sev) > order.indexOf(S.lastSeverity)) post(S.feed, S.clock, sev === 'critica' || sev === 'grave' ? 'crit' : 'warn', `Danos: ${SEVERITY_NAME[sev].toLowerCase()}.`, `sev:${sev}`, 15);
+    S.lastSeverity = sev;
+  }
+  if (S.fx.heat > 0.6) post(S.feed, S.clock, 'warn', 'Motor superaquecendo: alivie o ritmo.', 'heat', 40);
+  const tw = S.damage.tyres.wear;
+  if (tw > 70) post(S.feed, S.clock, 'warn', `Pneus no fim (${Math.round(100 - tw)}% restantes).`, 'tyres', 60);
+  if (car.fuel <= 0) post(S.feed, S.clock, 'crit', 'Sem combustível!', 'nofuel', 60);
+  else if (car.fuel < S.spec.fuelPerKm * S.circuit.length / 1000 * 1.2) post(S.feed, S.clock, 'warn', 'Combustível para menos de uma volta e meia.', 'lowfuel', 90);
+}
+
+/** Avança a sessão um passo `dt` com os comandos do jogador. Pausada ou encerrada, nada avança. */
+export function stepSession(S: ArcadeSession, input: Controls, dt: number) {
+  if (S.paused || S.phase === 'finished') return;
+  if (S.phase === 'retired') { S.clock += dt; S.car.u *= 0.98; return; }
+  S.clock += dt;
+  if (S.phase === 'running' && S.clock >= S.duration) {
+    S.phase = 'chequered'; S.flag = 'chequered';
+    post(S.feed, S.clock, 'info', 'Bandeira quadriculada: complete a volta e volte aos boxes.', 'cheq', 999);
+  }
+  const c = S.circuit, car = S.car;
+  const ctl = pitControls(S, input);
+  const prevS = car.s;
+  const limiterOn = inPitLane(c, car) && inLimiterZone(c, car.s);
+  const held = S.pit.phase === 'hold' || S.pit.phase === 'service';
+  const out = stepCar(S.spec, car, ctl, { circuit: c, effects: S.fx, tyreGrip: tyreGripOf(S), gearMode: S.setup.gearMode, limiterKmh: limiterOn ? c.pit.limitKmh : null }, dt);
+  if (held) { alignInBox(c, car, S.pit.boxS); }
+  if (out.refused) post(S.feed, S.clock, 'info', out.refused, 'refused', 3);
+  const speed = kmh(car);
+  S.stats.distance += out.meters;
+  S.stats.topKmh = Math.max(S.stats.topKmh, speed);
+  damageStep(S, dt, out.meters, out);
+  updatePit(S, dt);
+  if (S.retired) return;
+
+  // limites da pista: as quatro rodas além da linha branca anulam a volta
+  if (car.allOff && !S.lastOff) {
+    S.stats.offs++;
+    if (invalidate(S.timing, 'Limites da pista')) {
+      S.timing.warnings++;
+      S.penalties.push({ t: S.clock, kind: 'volta-anulada', text: `Volta ${S.timing.laps.length + 1} anulada: limites da pista` });
+      post(S.feed, S.clock, 'warn', 'Limites da pista: tempo da volta anulado.', 'limits', 4);
+    }
+  }
+  S.lastOff = car.allOff;
+
+  // falha que obriga a parar: bandeira preta e laranja; passar direto pela entrada dos boxes tira o carro da sessão
+  if (S.mustPit) {
+    if (S.flag !== 'chequered') S.flag = 'blackOrange';
+    const gate = c.pit.entry + c.pit.ramp, step = forwardGap(prevS, car.s, c.length);
+    const crossedGate = step < 50 && forwardGap(prevS, gate, c.length) <= step;
+    if (crossedGate && S.pit.phase === 'none' && !inPitLane(c, car) && S.stats.distance - S.mustPitAt > 300) {
+      retire(S, `${S.mustPit} — ignorou a bandeira preta e laranja`, 'blackOrange');
+      return;
+    }
+  }
+
+  // cronometragem
+  const ev = updateTiming(S.timing, c, prevS, car.s, S.clock, S.compound, speed, inPitLane(c, car));
+  if (ev.lap) onLap(S, ev.lap);
+  if (ev.lap || (S.snapshot === null && !S.timing.out && S.timing.running)) S.snapshot = { car: clone(car), damage: clone(S.damage), compound: S.compound, out: S.timing.out };
+  if (ev.sector && ev.sector.best) post(S.feed, S.clock, 'good', `Setor ${ev.sector.idx + 1}: ${ev.sector.time.toFixed(3)} (melhor)`, `sec${ev.sector.idx}`, 1);
+
+  // bandeiras: carro parado na pista = amarela local
+  const stoppedOnTrack = speed < 3 && S.pit.phase === 'none' && !inPitRange(c, car.s);
+  S.stats.stopped = stoppedOnTrack ? S.stats.stopped + dt : 0;
+  if (S.flag !== 'chequered' && !S.mustPit) S.flag = S.stats.stopped > 2 ? 'yellow' : 'green';
+  if (S.phase === 'chequered' && (ev.lap || S.pit.phase === 'hold' || S.pit.phase === 'service')) finish(S);
+}
