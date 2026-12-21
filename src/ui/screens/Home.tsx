@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useGame } from '../../store/game';
 import { useDC } from '../../store/driverCareer';
+import { useArcade } from '../../store/arcade';
 import type { Career } from '../../engine/types';
 import { SLOTS, cloudDelete, cloudList, cloudLoad, deleteLocal, listLocal, loadLocal, setCloudCode, validCode, type SlotMeta } from '../../store/persist';
 import CarSvg from '../components/CarSvg';
@@ -94,6 +95,10 @@ export default function Home() {
             <button className="mt-4 w-full max-w-md text-left panel p-3 hover:border-accent transition flex items-center gap-3" onClick={() => useDC.getState().enter()}>
               <span className="text-2xl">🪖</span>
               <span className="min-w-0"><span className="block font-bold">Modo Carreira de Piloto <span className="chip bg-accent text-white ml-1">NOVO</span></span><span className="block text-xs text-muted">Crie um piloto, comece na F2 e tente chegar à F1 (saves próprios).</span></span>
+            </button>
+            <button className="mt-2 w-full max-w-md text-left panel p-3 hover:border-accent transition flex items-center gap-3" onClick={() => useArcade.getState().enter()}>
+              <span className="text-2xl">🕹️</span>
+              <span className="min-w-0"><span className="block font-bold">Pilotagem arcade 2D <span className="chip bg-[#0a84ff] text-white ml-1">BETA</span></span><span className="block text-xs text-muted">Treino livre: pilote um carro real nos circuitos do jogo (teclado W/A/S/D).</span></span>
             </button>
           </div>
           <CarSvg year={2021} color="#e10600" color2="#ffffff" className="w-full drop-shadow-2xl" />
