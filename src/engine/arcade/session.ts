@@ -268,3 +268,17 @@ function updatePit(S: ArcadeSession, dt: number) {
   }
   if (p.phase === 'entry' && !inLane && !inPitRange(c, car.s)) { p.phase = 'none'; p.auto = false; }
 }
+
+/** Determina a parada obrigatória (devolve true se é nova). */
+function setMustPit(S: ArcadeSession, text: string) {
+  if (S.mustPit) return false;
+  S.mustPit = text; S.mustPitAt = S.stats.distance;
+  post(S.feed, S.clock, 'crit', 'Bandeira preta e laranja: carro inseguro, entre nos boxes nesta volta!', 'blackorange', 60);
+  return true;
+}
+
+function retire(S: ArcadeSession, reason: string, flag: Flag = 'yellow') {
+  if (S.retired) return;
+  S.retired = reason; S.phase = 'retired'; S.flag = flag;
+  post(S.feed, S.clock, 'crit', `Abandono: ${reason}.`, 'retire', 999);
+}
