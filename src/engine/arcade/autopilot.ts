@@ -40,3 +40,36 @@ export interface DriveOpts {
   /** Fração da velocidade-alvo (cautela). */
   pace?: number;
 }
+
+/** Comandos que levam o carro pela linha desejada. */
+export function drive(spec: CarSpec, c: Circuit, car: CarState, profile: Float64Array, o: DriveOpts = {}): Controls {
+  const u = Math.max(0, car.u);
+  const look = 5 + u * 0.24;
+  const ts = car.s + look;
+  const tgt = pointAt(c, ts, o.offset ? o.offset(ts) : 0);
+  const alpha = wrapAngle(Math.atan2(tgt.y - car.y, tgt.x - car.x) - car.h);
+  const kappa = (2 * Math.sin(alpha)) / look;
+  const delta = Math.atan(kappa * spec.wheelbase);
+  const maxSteer = maxSteerAt(u);
+  const steer = clamp(delta / maxSteer, -1, 1);
+
+  let vt = Infinity;
+  const i0 = Math.floor(car.s / c.ds);
+  for (let k = 0; k <= 3; k++) vt = Math.min(vt, profile[idx(c, i0 + k)]);
+  vt *= o.pace ?? 1;
+  if (o.limitKmh) {
+    const lim = o.limitKmh / 3.6 - 0.6;
+    const gap = o.limitFrom === undefined || o.limitFrom === null ? 0 : ((o.limitFrom - car.s) % c.length + c.length) % c.length;
+    // freia antes da linha do limitador (chega nela já dentro do limite)
+    vt = Math.min(vt, gap > 400 ? Infinity : Math.sqrt(lim * lim + 2 * 7 * Math.max(0, gap - 15)));
+  }
+  if (o.stopAt !== undefined && o.stopAt !== null) {
+    const gap = ((o.stopAt - car.s) % c.length + c.length) % c.length;
+    if (gap < 120) vt = Math.min(vt, Math.sqrt(2 * 4 * Math.max(0, gap - 0.5)));
+  }
+  // no meio da curva (direção carregada) acelera com cuidado: tração rouba aderência lateral
+  const full = Math.abs(steer) > 0.75 ? 0.45 : 1;
+  const throttle = u < vt - 0.6 ? full : u < vt ? 0.3 : 0;
+  const brake = u > vt + 0.8 ? clamp((u - vt) / 6, 0.15, 1) : 0;
+  return { throttle, brake, steer };
+}
