@@ -1,0 +1,19 @@
+// Testes da pilotagem arcade 2D (Etapas 1–3). Rodam sem navegador: o "piloto" dos testes
+// é o piloto automático, que usa os mesmos comandos (acelerador, freio, direção) e a mesma física do jogador.
+import { getRegs } from '../src/data/regulations';
+import { SEASONS } from '../src/data/seasons';
+import { getTrack } from '../src/data/tracks';
+import {
+  type ArcadeSession, type KV, type SessionSetup, ARCADE_KEYS, arcadeTracks, buildCircuit, createSession, defaultHud, drivableTracks, drive,
+  effects, finish, freshDamage, idealLap, integrity, kmh, loadLog, loadRecords, loadSettings, locate, planService, recordKey, releaseCar,
+  requestPit, restartLap, sanitizeHud, saveSession, saveSettings, setPaused, stepSession, summarize, surfaceAt, toggleWidget, widgetMode,
+  applyImpact, checkFailures, buildSpec, seasonTeam, initCar, stepCar, NO_INPUT,
+} from '../src/engine/arcade';
+import { Rng } from '../src/engine/rng';
+import { createCareer } from '../src/engine/career';
+import { simulateWeekend } from '../src/engine/flow';
+import { ratingsOf, teamDrivers } from '../src/engine/people';
+import { readControls } from '../src/ui/arcade/input';
+
+let failures = 0, checks = 0;
+const assert = (cond: unknown, msg: string) => { checks++; if (!cond) { failures++; console.error('FALHA:', msg); } };
