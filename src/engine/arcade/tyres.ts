@@ -21,3 +21,24 @@ export interface TyreContext {
 export function roundOf(year: number, trackId: string) {
   return SEASONS[year]?.calendar.findIndex((e) => e.track === trackId) ?? -1;
 }
+
+export function tyreContext(year: number, trackId: string): TyreContext {
+  const r = roundOf(year, trackId);
+  const regs = eventRegs(year, Math.max(0, r));
+  const track = getTrack(trackId);
+  return {
+    regs, model: tyreModel(regs, track),
+    compounds: [...regs.dryCompounds, 'I', 'W'],
+    lapLength: track.lengthKm * 1000,
+    lapRef: track.baseLap * regs.lapFactor,
+  };
+}
+
+/** Aderência relativa do composto novo em pista seca (macio > médio > duro; pneus de chuva sofrem no seco). */
+export function compoundGrip(ctx: TyreContext, c: Compound) {
+  if (c === 'I') return 0.9;
+  if (c === 'W') return 0.83;
+  const role = roleOf(ctx.regs.dryCompounds as DryCompound[], c as DryCompound) ?? 'medium';
+  const base = role === 'soft' ? 1.03 : role === 'hard' ? 0.975 : 1;
+  return base * (1 + 0.01 * (ctx.regs.tyreShift?.[c] ?? 0));
+}
