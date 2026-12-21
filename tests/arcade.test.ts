@@ -17,3 +17,9 @@ import { readControls } from '../src/ui/arcade/input';
 
 let failures = 0, checks = 0;
 const assert = (cond: unknown, msg: string) => { checks++; if (!cond) { failures++; console.error('FALHA:', msg); } };
+const DT = 1 / 120;
+
+const setupFor = (year: number, trackId: string, teamIdx = 3, o: Partial<SessionSetup> = {}): SessionSetup => {
+  const t = SEASONS[year].teams[teamIdx];
+  return { year, trackId, teamId: t.id, driverId: t.drivers[0], compound: getRegs(year).dryCompounds[0], fuel: 30, gearMode: 'auto', pitAssist: true, minutes: 30, seed: 7, ...o };
+};
