@@ -104,3 +104,73 @@ export function cameraFor(S: ArcadeSession, mode: 'chase' | 'north', zoom: numbe
   const ahead = Math.min(30, speed * 0.35);
   return { x: car.x + Math.cos(car.h) * ahead, y: car.y + Math.sin(car.h) * ahead, rot: mode === 'chase' ? -car.h - Math.PI / 2 : 0, scale };
 }
+
+export function drawWorld(ctx: CanvasRenderingContext2D, S: ArcadeSession, paths: TrackPaths, cam: Cam, w: number, h: number, teams: { color: string; color2: string }[], t: number) {
+  const c = S.circuit;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#183320';
+  ctx.fillRect(0, 0, w, h);
+  ctx.translate(w / 2, h * 0.58);
+  ctx.rotate(cam.rot);
+  ctx.scale(cam.scale, cam.scale);
+  ctx.translate(-cam.x, -cam.y);
+  ctx.lineJoin = 'round';
+
+  ctx.fillStyle = c.street ? '#3b4048' : '#2c6332';
+  ctx.fill(paths.runoff, 'evenodd');
+  ctx.fillStyle = '#b9a47a';
+  ctx.fill(paths.gravel);
+  ctx.fillStyle = '#4a4f58';
+  ctx.fill(paths.pitLane);
+  ctx.strokeStyle = '#555b66';
+  ctx.lineWidth = c.hw * 2;
+  ctx.stroke(paths.asphalt);
+  ctx.fillStyle = '#9aa1ad';
+  ctx.fill(paths.pitWall);
+
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = '#d8323a';
+  ctx.stroke(paths.kerbs);
+  ctx.setLineDash([2.2, 2.2]);
+  ctx.strokeStyle = '#f2f2f2';
+  ctx.stroke(paths.kerbs);
+  ctx.setLineDash([]);
+
+  ctx.lineWidth = 0.25;
+  ctx.strokeStyle = 'rgba(255,255,255,.85)';
+  ctx.stroke(paths.lines);
+  ctx.lineWidth = 0.5;
+  ctx.strokeStyle = '#ffffff';
+  ctx.stroke(paths.limiter);
+  ctx.strokeStyle = '#ffd60a';
+  ctx.lineWidth = 0.6;
+  ctx.stroke(paths.sectors);
+  ctx.strokeStyle = '#30d158';
+  ctx.stroke(paths.drs);
+
+  ctx.lineWidth = 1.1;
+  ctx.strokeStyle = c.street ? '#c9ccd2' : '#e4e6ea';
+  ctx.stroke(paths.barriers);
+  ctx.lineWidth = 0.4;
+  ctx.setLineDash([1.2, 1.2]);
+  ctx.strokeStyle = '#2a2d33';
+  ctx.stroke(paths.barriers);
+  ctx.setLineDash([]);
+
+  drawStartLine(ctx, c);
+  drawBoxes(ctx, c, teams, S.pit.boxS);
+  drawCar(ctx, S, t);
+}
+
+function drawStartLine(ctx: CanvasRenderingContext2D, c: Circuit) {
+  const cells = 12, cw = (c.hw * 2) / cells;
+  const h = Math.atan2(c.ty[0], c.tx[0]);
+  ctx.save();
+  ctx.translate(c.x[0], c.y[0]);
+  ctx.rotate(h);
+  for (let r = 0; r < 2; r++) for (let k = 0; k < cells; k++) {
+    ctx.fillStyle = (k + r) % 2 ? '#111' : '#fff';
+    ctx.fillRect(r * 0.6 - 0.6, -c.hw + k * cw, 0.6, cw);
+  }
+  ctx.restore();
+}
