@@ -83,3 +83,26 @@ function Tyres({ S }: { S: ArcadeSession }) {
     </div>
   );
 }
+
+function Fuel({ S }: { S: ArcadeSession }) {
+  const perLap = (S.spec.fuelPerKm * S.circuit.length) / 1000;
+  return (
+    <div className={box}>
+      <div className="text-[10px] text-white/60 uppercase">Combustível</div>
+      <div className="num font-bold">{S.car.fuel.toFixed(1)} kg <span className="text-white/60 text-xs">≈ {(S.car.fuel / perLap).toFixed(1)} voltas</span></div>
+    </div>
+  );
+}
+
+function Hybrid({ S }: { S: ArcadeSession }) {
+  const sp = S.spec, car = S.car;
+  const ers = sp.hybrid === 'ers';
+  const store = ers ? car.energy / sp.hybridEnergy : Math.max(0, 1 - car.deployLap / sp.hybridEnergy);
+  return (
+    <div className={box}>
+      <div className="flex justify-between text-[10px] text-white/60 uppercase"><span>{ers ? 'ERS (bateria)' : 'KERS (volta)'}</span>{car.boosting && <span className="text-[#30d158] font-bold">ATIVO</span>}</div>
+      <div className="h-2 rounded bg-white/10 overflow-hidden w-36 mt-1"><div className="h-full bg-[#0a84ff]" style={{ width: `${Math.round(store * 100)}%` }} /></div>
+      {ers && <div className="text-[10px] text-white/60 mt-0.5 num">Uso na volta {(car.deployLap / 1e6).toFixed(1)}/4.0 MJ</div>}
+    </div>
+  );
+}
