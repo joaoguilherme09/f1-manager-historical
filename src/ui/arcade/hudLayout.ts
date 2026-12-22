@@ -18,3 +18,5 @@ export interface HudLayout {
 
 /** Altura da barra superior (piloto, equipe, pausa, box). */
 export const HEADER = 48;
+/** Altura reservada aos botões de toque (só em telas estreitas, como no CSS `sm:hidden`). */
+export const TOUCH_BAR = 88;
