@@ -90,3 +90,5 @@ function binOf(r: number, g: number, b: number): { key: number; w: number; lum: 
   if (mx === r) hue = ((g - b) / d + 6) % 6; else if (mx === g) hue = (b - r) / d + 2; else hue = (r - g) / d + 4;
   return { key: Math.floor((hue / 6) * 12) % 12, w: 1, lum };
 }
+
+interface Bin { w: number; px: number[] }
