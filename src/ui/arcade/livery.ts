@@ -168,3 +168,8 @@ export const liveryKey = (teamId: string, year: number) => `${teamId}-${year}`;
 export function baseLivery(teamId: string, year: number, color: string, color2: string): Livery {
   return { key: liveryKey(teamId, year), teamId, year, base: color, accent: color2, bands: null, source: 'cores', shape: eraShape(year) };
 }
+
+/** Junta a leitura do sprite com as cores cadastradas da equipe (a segunda cor da temporada continua nas asas). */
+export function liveryFromSprite(teamId: string, year: number, color: string, color2: string, pal: SpritePalette): Livery {
+  return { ...baseLivery(teamId, year, color, color2), base: pal.base, accent: pal.accent || color2, bands: pal.bands, source: 'sprite' };
+}
