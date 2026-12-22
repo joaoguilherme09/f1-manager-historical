@@ -54,3 +54,9 @@ export const newCamState = (): CamState => ({ offX: 0, offY: 0, rot: 0, scale: 0
 /** Zoom parado (px/m) para uma tela w×h com o ajuste do jogador; em telas pequenas (celular) não
  * deixa o carro ficar minúsculo. */
 export const baseScale = (w: number, h: number, zoom: number) => Math.max(Math.sqrt(w * h) / CAMERA.span, Math.min(w, h) / 55) * zoom;
+
+/** Zoom desejado para a velocidade: afasta no máximo `maxZoomOut`. */
+export function targetScale(speed: number, w: number, h: number, zoom: number) {
+  const out = CAMERA.maxZoomOut * Math.min(1, Math.max(0, speed) / CAMERA.zoomOutAt);
+  return baseScale(w, h, zoom) * (1 - out);
+}
