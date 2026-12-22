@@ -33,3 +33,17 @@ export interface BrakingCorner {
   /** Lado de dentro da curva (+1 = lado da normal). */
   inside: 1 | -1;
 }
+
+export interface BrakeBoard {
+  s: number;
+  d: number;
+  x: number;
+  y: number;
+  /** Direção da pista no ponto (rad). */
+  h: number;
+  dist: BoardDistance;
+  /** Referência da curva a que a placa pertence (m). */
+  ref: number;
+  /** Atrás da barreira (circuitos de rua sem área de escape). */
+  onBarrier: boolean;
+}
