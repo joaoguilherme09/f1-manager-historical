@@ -108,3 +108,7 @@ function representative(bin: Bin) {
   const c = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.6))];
   return toHex(c >> 16, (c >> 8) & 255, c & 255);
 }
+
+function ranked(hist: Map<number, Bin>) {
+  return [...hist.entries()].sort((a, b) => b[1].w - a[1].w).map(([key, x]) => ({ key, w: x.w, hex: representative(x) }));
+}
