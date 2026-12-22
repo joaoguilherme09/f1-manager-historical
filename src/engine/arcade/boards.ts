@@ -7,3 +7,5 @@
 import { type Circuit, idx, inPitRange, pitTaper, pointAt, headingAt, wrapS } from './circuit';
 
 const G = 9.81;
+/** Aderência lateral efetiva (em g) e desaceleração média de frenagem de referência. */
+const LAT_G = 2.9;
