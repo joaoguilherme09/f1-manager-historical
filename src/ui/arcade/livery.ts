@@ -117,3 +117,47 @@ function ranked(hist: Map<number, Bin>) {
 const DARK = new Set([100, 101]);
 
 export interface SpritePalette { bands: string[]; base: string; accent: string }
+
+/**
+ * Lê a pintura de um sprite lateral (RGBA, bico à esquerda, como os arquivos de public/cars):
+ * cor dominante de cada faixa do bico à traseira, cor principal e segunda cor do carro. Com as cores
+ * cadastradas da equipe (`hint`), a cor principal e a segunda cor são o tom do sprite mais próximo delas.
+ */
+export function paletteFromPixels(px: ArrayLike<number>, w: number, h: number, nBands = 14, hint?: { color: string; color2: string }): SpritePalette {
+  // colunas ocupadas pelo carro (ignora margens transparentes)
+  const used: number[] = [];
+  for (let x = 0; x < w; x++) {
+    let n = 0;
+    for (let y = 0; y < h; y++) if (px[(y * w + x) * 4 + 3] > 128) n++;
+    if (n > 0) used.push(x);
+  }
+  const total = new Map<number, Bin>();
+  const bands: string[] = [];
+  if (!used.length) return { bands: [], base: hint?.color ?? '#808080', accent: hint?.color2 ?? '#202020' };
+  const x0 = used[0], x1 = used[used.length - 1] + 1;
+  for (let k = 0; k < nBands; k++) {
+    const a = Math.floor(x0 + ((x1 - x0) * k) / nBands), b = Math.max(a + 1, Math.floor(x0 + ((x1 - x0) * (k + 1)) / nBands));
+    const hist = new Map<number, Bin>();
+    for (let x = a; x < b; x++) for (let y = 0; y < h; y++) {
+      const i = (y * w + x) * 4;
+      if (px[i + 3] <= 128) continue;
+      addPixel(hist, px[i], px[i + 1], px[i + 2]);
+      addPixel(total, px[i], px[i + 1], px[i + 2]);
+    }
+    const list = ranked(hist);
+    const sum = list.reduce((acc, x) => acc + x.w, 0);
+    const lit = list.find((x) => !DARK.has(x.key));
+    const top = lit && (DARK.has(list[0]?.key) ? list[0].w < sum * 0.7 : true) ? lit : list[0];
+    bands.push(top ? top.hex : bands[bands.length - 1] ?? '#808080');
+  }
+  const all = ranked(total);
+  const sum = all.reduce((acc, x) => acc + x.w, 0);
+  const strong = all.filter((x) => x.w >= sum * 0.04);
+  const nearest = (target: string, skip?: string) => strong.filter((x) => x.hex !== skip).sort((p, q) => colorDistance(p.hex, target) - colorDistance(q.hex, target))[0]?.hex;
+  // o tom do sprite só substitui a cor cadastrada se for parecido com ela (senão vale a cor da equipe)
+  const snap = (target: string, skip?: string) => { const c = nearest(target, skip); return c && colorDistance(c, target) <= 120 ? c : target; };
+  const base = hint ? snap(hint.color) : all.find((x) => !DARK.has(x.key))?.hex ?? all[0]?.hex ?? '#808080';
+  const accent = hint ? snap(hint.color2, base) : all.find((c) => colorDistance(c.hex, base) > 90)?.hex ?? '#202020';
+  // sombras e reflexos da cor principal viram a própria cor principal: sobram os blocos da pintura
+  return { bands: bands.map((b) => (colorDistance(b, base) < 75 ? base : b)), base, accent };
+}
