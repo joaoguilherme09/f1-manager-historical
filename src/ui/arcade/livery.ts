@@ -163,3 +163,8 @@ export function paletteFromPixels(px: ArrayLike<number>, w: number, h: number, n
 }
 
 export const liveryKey = (teamId: string, year: number) => `${teamId}-${year}`;
+
+/** Pintura imediata (cores da temporada); o sprite, quando existe, é aplicado ao terminar de carregar. */
+export function baseLivery(teamId: string, year: number, color: string, color2: string): Livery {
+  return { key: liveryKey(teamId, year), teamId, year, base: color, accent: color2, bands: null, source: 'cores', shape: eraShape(year) };
+}
