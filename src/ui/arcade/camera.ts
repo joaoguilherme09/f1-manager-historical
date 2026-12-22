@@ -15,3 +15,12 @@ export interface Cam {
   ax: number;
   ay: number;
 }
+
+/** Estado suavizado da câmera (entre quadros). */
+export interface CamState {
+  offX: number;
+  offY: number;
+  rot: number;
+  scale: number;
+  ready: boolean;
+}
