@@ -48,3 +48,5 @@ export const CAMERA = {
   anchorChase: 0.56,
   anchorNorth: 0.5,
 } as const;
+
+export const newCamState = (): CamState => ({ offX: 0, offY: 0, rot: 0, scale: 0, ready: false });
