@@ -173,3 +173,5 @@ export function baseLivery(teamId: string, year: number, color: string, color2: 
 export function liveryFromSprite(teamId: string, year: number, color: string, color2: string, pal: SpritePalette): Livery {
   return { ...baseLivery(teamId, year, color, color2), base: pal.base, accent: pal.accent || color2, bands: pal.bands, source: 'sprite' };
 }
+
+const cache = new Map<string, Livery>();
