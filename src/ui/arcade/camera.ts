@@ -76,3 +76,5 @@ export function lookAhead(S: ArcadeSession, scale: number, h: number) {
   }
   return { x: Math.cos(car.h) * ahead * 0.5, y: Math.sin(car.h) * ahead * 0.5 };
 }
+
+const ease = (dt: number, tau: number) => 1 - Math.exp(-Math.max(0, dt) / tau);
