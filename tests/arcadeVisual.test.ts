@@ -165,3 +165,52 @@ function fakeCtx() {
   const texts = calls.filter((x) => x.fn === 'fillText').map((x) => x.args[0]);
   assert(['150', '100', '50'].every((t) => texts.includes(t)), '4. placas 150/100/50 desenhadas na pista');
 }
+
+// ======================= HUD =======================
+{
+  // 7–9. regiões em várias resoluções: dentro da tela, sem sobreposição e sem cobrir carro ou pista à frente
+  for (const [w, hh] of [[360, 640], [390, 844], [640, 360], [844, 390], [768, 1024], [1024, 768], [1280, 720], [1366, 768], [1920, 1080], [2560, 1440], [3840, 2160]]) {
+    const L = hudLayout(w, hh);
+    const z = Object.entries(L.zones);
+    let bad = 0;
+    for (let i = 0; i < z.length; i++) {
+      const r = z[i][1];
+      if (r.x < 0 || r.y < 0 || r.x + r.w > w + 0.5 || r.y + r.h > hh + 0.5 || r.w < 40 || r.h < 40) bad++;
+      if (overlaps(r, L.car) || overlaps(r, L.corridor)) bad++;
+      for (let j = i + 1; j < z.length; j++) if (overlaps(r, z[j][1])) bad++;
+    }
+    assert(bad === 0, `8/9. HUD em ${w}x${hh}: regiões separadas, sem cobrir o carro nem a pista à frente`);
+    assert(L.zones.bottom.x + L.zones.bottom.w / 2 === w / 2, `7. ${w}x${hh}: velocidade e marcha centralizadas embaixo`);
+  }
+  // distribuição padrão: nada concentrado num canto só
+  const cfg = defaultHud();
+  const used = new Set(cfg.order.map((id) => zoneOf(cfg, id)));
+  assert(used.size === HUD_ZONES.length, 'HUD padrão usa todas as regiões da tela');
+  assert(zoneOf(cfg, 'speed') === 'bottom' && zoneOf(cfg, 'timing') === 'top' && zoneOf(cfg, 'tyres') === 'left' && zoneOf(cfg, 'components') === 'right' && zoneOf(cfg, 'flags') === 'alerts' && zoneOf(cfg, 'messages') === 'radio', 'regiões padrão conforme a especificação');
+  assert(Math.max(...HUD_ZONES.map((z) => widgetsIn(cfg, z.id).length)) <= 3, 'no máximo três indicadores por região');
+  // personalização preservada: mover de região, reordenar na região, desligar, críticos nunca somem
+  let c2 = setZone(cfg, 'minimap', 'right');
+  assert(zoneOf(c2, 'minimap') === 'right' && widgetsIn(c2, 'left').every((id) => id !== 'minimap'), 'indicador muda de região');
+  c2 = moveWidget(c2, 'fuel', -1);
+  assert(widgetsIn(c2, 'left')[0] === 'fuel', 'reordenar dentro da região');
+  c2 = toggleWidget(toggleWidget(c2, 'flags'), 'tyres');
+  const spec = createSession(setupFor(2015, 'monza')).spec;
+  assert(widgetMode(c2, spec, 'flags') === 'compact' && widgetMode(c2, spec, 'tyres') === 'off', 'crítico desligado fica compacto; os outros somem');
+  const back = sanitizeHud(JSON.parse(JSON.stringify(c2)));
+  assert(JSON.stringify(back) === JSON.stringify(c2), 'configuração com regiões é salva e lida igual');
+  const legacy = sanitizeHud({ order: ['speed', 'timing', 'lap'] as HudWidget[], hidden: ['minimap'] } as never);
+  assert(legacy.hidden.includes('minimap') && Object.keys(legacy.zones).length === 0 && zoneOf(legacy, 'speed') === 'bottom', 'HUD salvo na versão 1.0 migra para a nova distribuição sem perder o que foi desligado');
+  assert(zoneOf(sanitizeHud({ ...cfg, zones: { speed: 'nada' as never } }), 'speed') === DEFAULT_ZONE.speed, 'região inválida volta ao padrão');
+  // HUD renderizado em várias telas: cada região aparece e nada sai "undefined"/NaN
+  const S = createSession(setupFor(2018, 'interlagos'));
+  releaseCar(S);
+  for (let k = 0; k < 150 / DT; k++) stepSession(S, bot(S), DT);
+  S.damage.frontWing.damage = 70;
+  for (const [w, hh] of [[390, 844], [1280, 720], [1920, 1080]]) {
+    const html = renderToString(h(Hud, { S, cfg, drsAllowed: true, layout: hudLayout(w, hh) }));
+    const text = html.replace(/<[^>]+>/g, ' ');
+    assert(!/undefined|NaN|Infinity/.test(text), `7. HUD ${w}x${hh} sem valores quebrados`);
+    for (const z of HUD_ZONES) assert(html.includes(`aria-label="${z.name}"`), `HUD ${w}x${hh}: região "${z.name}" presente`);
+    assert(/km\/h/.test(text) && /Volta/.test(text) && /Integridade/.test(text), `7. HUD ${w}x${hh}: velocidade, volta e componentes visíveis`);
+  }
+}
