@@ -32,3 +32,4 @@ const bot = (S: ArcadeSession) => (S.pit.auto || S.pit.phase === 'hold' || S.pit
 // ---------- contexto 2D falso: registra chamadas e números não finitos ----------
 class P2D { addPath() {} moveTo() {} lineTo() {} closePath() {} }
 (globalThis as { Path2D?: unknown }).Path2D = P2D;
+interface Call { fn: string; args: unknown[]; fill?: unknown }
