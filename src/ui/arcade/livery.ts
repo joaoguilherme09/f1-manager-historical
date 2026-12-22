@@ -180,3 +180,35 @@ const loading = new Map<string, Promise<Livery>>();
 export function cachedLivery(teamId: string, year: number, color: string, color2: string): Livery {
   return cache.get(liveryKey(teamId, year)) ?? baseLivery(teamId, year, color, color2);
 }
+
+/** Carrega (uma vez por equipe/ano) o sprite original e lê a pintura; sem navegador ou sem sprite, usa as cores. */
+export function loadLivery(teamId: string, year: number, color: string, color2: string): Promise<Livery> {
+  const key = liveryKey(teamId, year);
+  const done = cache.get(key);
+  if (done) return Promise.resolve(done);
+  const pending = loading.get(key);
+  if (pending) return pending;
+  const src = spriteFor(teamId, year);
+  const fallback = () => { const l = baseLivery(teamId, year, color, color2); cache.set(key, l); return l; };
+  if (!src || typeof Image === 'undefined' || typeof document === 'undefined') return Promise.resolve(fallback());
+  const p = new Promise<Livery>((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const cv = document.createElement('canvas');
+        cv.width = img.naturalWidth; cv.height = img.naturalHeight;
+        const ctx = cv.getContext('2d');
+        if (!ctx) { resolve(fallback()); return; }
+        ctx.drawImage(img, 0, 0);
+        const data = ctx.getImageData(0, 0, cv.width, cv.height).data;
+        const l = liveryFromSprite(teamId, year, color, color2, paletteFromPixels(data, cv.width, cv.height, 14, { color, color2 }));
+        cache.set(key, l);
+        resolve(l);
+      } catch { resolve(fallback()); }
+    };
+    img.onerror = () => resolve(fallback());
+    img.src = src;
+  });
+  loading.set(key, p);
+  return p;
+}
