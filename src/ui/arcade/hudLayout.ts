@@ -6,3 +6,12 @@ import { CAMERA, baseScale } from './camera';
 
 export interface Rect { x: number; y: number; w: number; h: number }
 export interface ZoneBox extends Rect { dir: 'row' | 'col'; align: 'start' | 'center' | 'end' }
+export interface HudLayout {
+  compact: boolean;
+  touch: boolean;
+  zones: Record<HudZone, ZoneBox>;
+  /** Onde o carro pode aparecer (câmera atrás do carro). */
+  car: Rect;
+  /** Pista logo à frente do carro: nada do HUD pode cobrir. */
+  corridor: Rect;
+}
