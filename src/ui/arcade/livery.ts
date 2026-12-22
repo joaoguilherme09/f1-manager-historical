@@ -69,3 +69,8 @@ export function parseHex(c: string): [number, number, number] {
   const n = parseInt(m[1], 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
+
+export function colorDistance(a: string, b: string) {
+  const [r1, g1, b1] = parseHex(a), [r2, g2, b2] = parseHex(b);
+  return Math.hypot(r1 - r2, g1 - g2, b1 - b2);
+}
