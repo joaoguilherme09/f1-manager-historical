@@ -29,3 +29,19 @@ export interface EraShape {
   /** Asa dianteira simplificada de 2019 em diante (menos elementos e endplates lisos). */
   simpleFrontWing: boolean;
 }
+
+export function eraShape(year: number): EraShape {
+  const wide = year >= 2017;
+  const nose: NoseKind = year <= 2011 ? 'alto' : year <= 2013 ? 'degrau' : year === 2014 ? 'dedo' : year <= 2016 ? 'curto' : 'largo';
+  return {
+    year, wide, nose,
+    frontWing: year <= 2013 ? 1.8 : year <= 2016 ? 1.65 : year <= 2018 ? 1.8 : 2.0,
+    rearWing: year <= 2016 ? 0.75 : year <= 2018 ? 0.95 : 1.05,
+    fin: year === 2010 || year === 2017,
+    tWing: year === 2017,
+    halo: year >= 2018,
+    bargeboards: wide,
+    floorCut: year >= 2021,
+    simpleFrontWing: year >= 2019,
+  };
+}
