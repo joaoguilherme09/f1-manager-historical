@@ -78,3 +78,30 @@ export function lookAhead(S: ArcadeSession, scale: number, h: number) {
 }
 
 const ease = (dt: number, tau: number) => 1 - Math.exp(-Math.max(0, dt) / tau);
+
+/** Avança a câmera um quadro (dt em segundos) e devolve o enquadramento a desenhar. */
+export function updateCamera(st: CamState, S: ArcadeSession, mode: CameraMode, zoom: number, w: number, h: number, dt: number): Cam {
+  const car = S.car;
+  const speed = Math.hypot(car.u, car.v);
+  const wantScale = targetScale(speed, w, h, zoom);
+  const wantRot = mode === 'chase' ? -car.h - Math.PI / 2 : 0;
+  if (!st.ready) {
+    st.scale = wantScale; st.rot = wantRot;
+    const a = lookAhead(S, wantScale, h);
+    st.offX = a.x; st.offY = a.y; st.ready = true;
+  } else {
+    const k = ease(dt, CAMERA.tauScale);
+    let next = st.scale + (wantScale - st.scale) * k;
+    const lim = st.scale * CAMERA.maxScaleRate * Math.max(0, dt);
+    next = Math.max(st.scale - lim, Math.min(st.scale + lim, next));
+    st.scale = next;
+    st.rot += wrapAngle(wantRot - st.rot) * ease(dt, CAMERA.tauRot);
+    st.rot = wrapAngle(st.rot);
+    const a = lookAhead(S, st.scale, h);
+    const ko = ease(dt, CAMERA.tauOffset);
+    st.offX += (a.x - st.offX) * ko;
+    st.offY += (a.y - st.offY) * ko;
+  }
+  const ay = h * (mode === 'chase' ? CAMERA.anchorChase : CAMERA.anchorNorth);
+  return { x: car.x + st.offX, y: car.y + st.offY, rot: st.rot, scale: st.scale, ax: w / 2, ay };
+}
