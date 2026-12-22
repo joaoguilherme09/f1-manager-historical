@@ -18,3 +18,6 @@ const MAX_EXIT = 70; // m/s (252 km/h)
 
 export const BOARD_DISTANCES = [150, 100, 50] as const;
 export type BoardDistance = (typeof BOARD_DISTANCES)[number];
+
+/** Tamanho das placas (m): largura (atravessada à pista) e profundidade. */
+export const BOARD_W = 2.2;
