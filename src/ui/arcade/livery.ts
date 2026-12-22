@@ -92,3 +92,10 @@ function binOf(r: number, g: number, b: number): { key: number; w: number; lum: 
 }
 
 interface Bin { w: number; px: number[] }
+
+function addPixel(hist: Map<number, Bin>, r: number, g: number, b: number) {
+  const { key, w } = binOf(r, g, b);
+  const bin = hist.get(key);
+  const packed = (r << 16) | (g << 8) | b;
+  if (bin) { bin.w += w; bin.px.push(packed); } else hist.set(key, { w, px: [packed] });
+}
