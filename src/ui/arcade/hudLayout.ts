@@ -20,3 +20,4 @@ export interface HudLayout {
 export const HEADER = 48;
 /** Altura reservada aos botões de toque (só em telas estreitas, como no CSS `sm:hidden`). */
 export const TOUCH_BAR = 88;
+const PAD = 8;
