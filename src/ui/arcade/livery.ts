@@ -112,3 +112,6 @@ function representative(bin: Bin) {
 function ranked(hist: Map<number, Bin>) {
   return [...hist.entries()].sort((a, b) => b[1].w - a[1].w).map(([key, x]) => ({ key, w: x.w, hex: representative(x) }));
 }
+
+/** Contornos e pneus (cinza bem escuro) só viram a cor de uma faixa se ela for quase toda escura. */
+const DARK = new Set([100, 101]);
