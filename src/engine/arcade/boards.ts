@@ -1,0 +1,9 @@
+// Placas de distância (150, 100 e 50 m) antes das curvas de frenagem. As curvas saem da geometria do
+// circuito: um perfil de velocidade genérico (aderência lateral e frenagem de um F1 médio, sem depender
+// do carro escolhido) mostra onde é preciso frear; a referência da curva é o fim da frenagem (entrada
+// da curva). Cada placa fica exatamente à distância indicada dessa referência, medida pelo traçado.
+// Quando não há reta suficiente ou espaço livre ao lado da pista, a placa é omitida (nunca deslocada
+// para uma distância que não é a dela).
+import { type Circuit, idx, inPitRange, pitTaper, pointAt, headingAt, wrapS } from './circuit';
+
+const G = 9.81;
