@@ -61,3 +61,25 @@ export function referenceProfile(c: Circuit): Float64Array {
   }
   return v;
 }
+
+/** Curvas que exigem frenagem forte, em ordem ao longo da volta. */
+export function brakingCorners(c: Circuit): BrakingCorner[] {
+  const v = referenceProfile(c), n = c.n;
+  const out: BrakingCorner[] = [];
+  const falling = (i: number) => v[idx(c, i + 1)] < v[i] - 1e-6;
+  // começa num ponto que não está freando, para não cortar uma frenagem ao meio
+  let start = 0;
+  while (falling(start) && start < n) start++;
+  for (let k = 0; k < n; k++) {
+    const i = idx(c, start + k);
+    if (!falling(i) || falling(idx(c, i - 1))) continue;
+    let j = i, steps = 0;
+    while (falling(j) && steps < n) { j = idx(c, j + 1); steps++; }
+    const vIn = v[i], vOut = v[j];
+    if (vIn - vOut < MIN_DROP || vOut > MAX_EXIT) continue;
+    let sum = 0;
+    for (let q = 0; q < Math.round(40 / c.ds); q++) sum += c.curv[idx(c, j + q)];
+    out.push({ ref: j * c.ds, brakeStart: i * c.ds, vIn, vOut, inside: sum >= 0 ? 1 : -1 });
+  }
+  return out.sort((a, b) => a.ref - b.ref);
+}
