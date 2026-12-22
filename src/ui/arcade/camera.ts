@@ -60,3 +60,19 @@ export function targetScale(speed: number, w: number, h: number, zoom: number) {
   const out = CAMERA.maxZoomOut * Math.min(1, Math.max(0, speed) / CAMERA.zoomOutAt);
   return baseScale(w, h, zoom) * (1 - out);
 }
+
+/** Para onde olhar: um ponto do traçado à frente (ou o bico, se o carro estiver de lado ou ao contrário). */
+export function lookAhead(S: ArcadeSession, scale: number, h: number) {
+  const car = S.car, c = S.circuit;
+  const speed = Math.hypot(car.u, car.v);
+  const maxM = (h * CAMERA.aheadScreen) / Math.max(1e-3, scale);
+  const ahead = Math.min(maxM, Math.max(CAMERA.aheadMin, Math.min(CAMERA.aheadMax, speed * CAMERA.aheadPerMs)));
+  const align = Math.cos(wrapAngle(car.h - headingAt(c, car.s)));
+  if (align > 0.5 && car.u > 0) {
+    const p = pointAt(c, car.s + ahead, car.d * 0.6);
+    const dx = p.x - car.x, dy = p.y - car.y, l = Math.hypot(dx, dy) || 1;
+    // mantém o comprimento pedido (em curva a corda é mais curta que o arco)
+    return { x: (dx / l) * ahead, y: (dy / l) * ahead };
+  }
+  return { x: Math.cos(car.h) * ahead * 0.5, y: Math.sin(car.h) * ahead * 0.5 };
+}
