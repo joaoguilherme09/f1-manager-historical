@@ -105,3 +105,10 @@ export function updateCamera(st: CamState, S: ArcadeSession, mode: CameraMode, z
   const ay = h * (mode === 'chase' ? CAMERA.anchorChase : CAMERA.anchorNorth);
   return { x: car.x + st.offX, y: car.y + st.offY, rot: st.rot, scale: st.scale, ax: w / 2, ay };
 }
+
+/** Posição do carro na tela (px) para um enquadramento. */
+export function carOnScreen(cam: Cam, x: number, y: number) {
+  const dx = (x - cam.x) * cam.scale, dy = (y - cam.y) * cam.scale;
+  const c = Math.cos(cam.rot), s = Math.sin(cam.rot);
+  return { x: cam.ax + dx * c - dy * s, y: cam.ay + dx * s + dy * c };
+}
