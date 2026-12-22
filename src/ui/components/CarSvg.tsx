@@ -20,8 +20,13 @@ const SPRITES: Record<string, string> = {
   'marussia-2010': '/cars/marussia-2010.png',
 };
 
+/** Sprite cadastrado para a equipe/ano (também usado pela pilotagem arcade para ler a pintura). */
+export function spriteFor(teamId: string | undefined, year: number): string | undefined {
+  return teamId ? SPRITES[`${teamId}-${year}`] : undefined;
+}
+
 export default function CarSvg({ year, color, color2, highlight, label, teamId, className = '' }: { year: number; color: string; color2: string; highlight?: PartId | null; label?: string; teamId?: string; className?: string }) {
-  const sprite = teamId ? SPRITES[`${teamId}-${year}`] : undefined;
+  const sprite = spriteFor(teamId, year);
   if (sprite) {
     return (
       <svg viewBox="0 0 640 190" className={className} role="img" aria-label={label ?? `Carro ${year}`}>
