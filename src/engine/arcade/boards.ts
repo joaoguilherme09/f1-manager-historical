@@ -47,3 +47,17 @@ export interface BrakeBoard {
   /** Atrás da barreira (circuitos de rua sem área de escape). */
   onBarrier: boolean;
 }
+
+/** Perfil de velocidade genérico do circuito (m/s), com aceleração e frenagem limitadas. */
+export function referenceProfile(c: Circuit): Float64Array {
+  const n = c.n, v = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const k = Math.abs(c.curv[i]);
+    v[i] = k < 1e-6 ? VMAX : Math.min(VMAX, Math.sqrt((LAT_G * G) / k));
+  }
+  for (let pass = 0; pass < 2; pass++) {
+    for (let k = 1; k <= n; k++) { const i = idx(c, k), j = idx(c, k - 1); v[i] = Math.min(v[i], Math.sqrt(v[j] * v[j] + 2 * ACCEL * c.ds)); }
+    for (let k = n - 1; k >= 0; k--) { const i = k, j = idx(c, k + 1); v[i] = Math.min(v[i], Math.sqrt(v[j] * v[j] + 2 * BRAKE * c.ds)); }
+  }
+  return v;
+}
