@@ -15,3 +15,6 @@ export interface HudLayout {
   /** Pista logo à frente do carro: nada do HUD pode cobrir. */
   corridor: Rect;
 }
+
+/** Altura da barra superior (piloto, equipe, pausa, box). */
+export const HEADER = 48;
