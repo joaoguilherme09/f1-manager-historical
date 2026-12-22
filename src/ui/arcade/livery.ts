@@ -7,3 +7,25 @@
 import { spriteFor } from '../components/CarSvg';
 
 export type NoseKind = 'alto' | 'degrau' | 'dedo' | 'curto' | 'largo';
+
+/** Proporções de época para a visão superior (medidas em metros). */
+export interface EraShape {
+  year: number;
+  wide: boolean;
+  nose: NoseKind;
+  /** Envergadura da asa dianteira. */
+  frontWing: number;
+  /** Envergadura da asa traseira. */
+  rearWing: number;
+  /** Barbatana sobre a cobertura do motor. */
+  fin: boolean;
+  /** T-wing sobre a asa traseira (2017). */
+  tWing: boolean;
+  halo: boolean;
+  /** Defletores laterais grandes (bargeboards) da era dos carros largos. */
+  bargeboards: boolean;
+  /** Corte diagonal no assoalho diante da roda traseira (2021). */
+  floorCut: boolean;
+  /** Asa dianteira simplificada de 2019 em diante (menos elementos e endplates lisos). */
+  simpleFrontWing: boolean;
+}
