@@ -14,3 +14,4 @@ const ACCEL = 1.2 * G;
 const VMAX = 90;
 /** Só recebe placas a curva que exige frenagem forte. */
 const MIN_DROP = 15; // m/s (54 km/h)
+const MAX_EXIT = 70; // m/s (252 km/h)
