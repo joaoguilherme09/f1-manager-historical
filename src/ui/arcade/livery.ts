@@ -99,3 +99,12 @@ function addPixel(hist: Map<number, Bin>, r: number, g: number, b: number) {
   const packed = (r << 16) | (g << 8) | b;
   if (bin) { bin.w += w; bin.px.push(packed); } else hist.set(key, { w, px: [packed] });
 }
+
+/** Cor representativa do grupo: um tom real do sprite, um pouco acima da claridade mediana (a cor
+ * "acesa" da pintura, não a sombra nem o reflexo). */
+function representative(bin: Bin) {
+  const lum = (c: number) => Math.max(c >> 16, (c >> 8) & 255, c & 255) + Math.min(c >> 16, (c >> 8) & 255, c & 255);
+  const sorted = [...bin.px].sort((a, b) => lum(a) - lum(b));
+  const c = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.6))];
+  return toHex(c >> 16, (c >> 8) & 255, c & 255);
+}
