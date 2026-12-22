@@ -12,3 +12,5 @@ const LAT_G = 2.9;
 const BRAKE = 4.0 * G;
 const ACCEL = 1.2 * G;
 const VMAX = 90;
+/** Só recebe placas a curva que exige frenagem forte. */
+const MIN_DROP = 15; // m/s (54 km/h)
