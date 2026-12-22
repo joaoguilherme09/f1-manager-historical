@@ -1,0 +1,7 @@
+// Distribuição do HUD pela tela: retângulos de cada região calculados a partir do tamanho da tela,
+// deixando livres o carro e o corredor da pista à frente dele. Em telas pequenas (celular) as laterais
+// ficam mais estreitas, o topo ocupa a largura toda e o centro inferior sobe acima dos botões de toque.
+import type { HudZone } from '../../engine/arcade';
+import { CAMERA, baseScale } from './camera';
+
+export interface Rect { x: number; y: number; w: number; h: number }
