@@ -24,3 +24,27 @@ export interface CamState {
   scale: number;
   ready: boolean;
 }
+
+export const CAMERA = {
+  /** Pixels por metro de referência = média geométrica da tela ÷ este valor. */
+  span: 88,
+  /** Afastamento máximo com a velocidade (fração do zoom parado). */
+  maxZoomOut: 0.14,
+  /** Velocidade (m/s) em que o afastamento máximo é atingido. */
+  zoomOutAt: 85,
+  /** Olhar à frente: metros por m/s, mínimo e máximo. */
+  aheadPerMs: 0.42,
+  aheadMin: 4,
+  aheadMax: 34,
+  /** Limite do olhar à frente em fração da altura da tela (o carro nunca sai do terço de baixo). */
+  aheadScreen: 0.17,
+  /** Constantes de tempo (s) da suavização. */
+  tauOffset: 0.45,
+  tauScale: 0.9,
+  tauRot: 0.2,
+  /** Variação máxima do zoom por segundo (fração). */
+  maxScaleRate: 0.18,
+  /** Onde fica o ponto de mira na tela (atrás do carro: o carro fica mais embaixo para mostrar a pista). */
+  anchorChase: 0.56,
+  anchorNorth: 0.5,
+} as const;
