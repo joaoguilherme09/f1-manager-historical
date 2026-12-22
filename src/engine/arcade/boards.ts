@@ -123,3 +123,30 @@ function placeBoard(c: Circuit, s: number, prefer: 1 | -1): { d: number; onBarri
 }
 
 const cache = new WeakMap<Circuit, BrakeBoard[]>();
+
+/** Placas de 150/100/50 m de todas as curvas de frenagem do circuito (calculadas uma vez por circuito). */
+export function brakeBoards(c: Circuit): BrakeBoard[] {
+  const hit = cache.get(c);
+  if (hit) return hit;
+  const corners = brakingCorners(c);
+  const prof = referenceProfile(c);
+  const boards: BrakeBoard[] = [];
+  corners.forEach((cn, k) => {
+    const prev = corners[(k - 1 + corners.length) % corners.length];
+    // espaço de reta desde a curva anterior (sua referência + 30 m de saída)
+    const room = corners.length > 1 ? wrapS(c, cn.ref - prev.ref) - 30 : c.length;
+    for (const dist of BOARD_DISTANCES) {
+      if (dist > room) continue;
+      const s = wrapS(c, cn.ref - dist);
+      // a placa só serve se ali ainda se chega mais rápido do que a curva (senão é saída da curva anterior)
+      if (prof[idx(c, Math.round(s / c.ds))] < cn.vOut + 3) continue;
+      const spot = placeBoard(c, s, (-cn.inside) as 1 | -1);
+      if (!spot) continue;
+      const p = pointAt(c, s, spot.d);
+      if (boards.some((b) => Math.hypot(b.x - p.x, b.y - p.y) < BOARD_W + 1)) continue;
+      boards.push({ s, d: spot.d, x: p.x, y: p.y, h: headingAt(c, s), dist, ref: cn.ref, onBarrier: spot.onBarrier });
+    }
+  });
+  cache.set(c, boards);
+  return boards;
+}
