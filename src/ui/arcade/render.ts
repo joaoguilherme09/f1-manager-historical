@@ -1,7 +1,10 @@
 // Renderização 2D (canvas) da pilotagem: pista em tons de cinza, zebras, grama, brita, barreiras,
-// linha de largada, pit lane com boxes, e o carro como sprite geométrico nas cores da equipe,
-// com os danos visíveis. Os caminhos da pista são montados uma vez (Path2D em metros).
-import { type ArcadeSession, type Circuit, type DamageState, frac, inPitRange, pitTaper, pointAt, wrapS } from '../../engine/arcade';
+// linha de largada, placas de frenagem, pit lane com boxes e carros parados, e o carro no formato da
+// sua era com a pintura histórica da equipe (livery.ts), com os danos visíveis. Os caminhos da pista
+// são montados uma vez (Path2D em metros).
+import { type ArcadeSession, type BrakeBoard, type Circuit, type DamageState, BOARD_D, BOARD_W, frac, headingAt, inPitRange, pitTaper, pointAt, wrapS } from '../../engine/arcade';
+import type { Cam } from './camera';
+import { type EraShape, type Livery, parseHex } from './livery';
 
 export interface TrackPaths {
   runoff: Path2D;
@@ -94,23 +97,23 @@ export function buildTrackPaths(c: Circuit, drsZones = true): TrackPaths {
   return { runoff: ring, gravel, pitLane, pitWall, asphalt, lines, barriers, kerbs, limiter, sectors, drs };
 }
 
-export interface Cam { x: number; y: number; rot: number; scale: number }
-
-/** Câmera atrás do carro (o carro aponta para cima) ou fixa com o norte para cima; afasta com a velocidade. */
-export function cameraFor(S: ArcadeSession, mode: 'chase' | 'north', zoom: number, w: number, h: number): Cam {
-  const car = S.car, speed = Math.hypot(car.u, car.v);
-  const base = Math.min(w, h) / 70;
-  const scale = base * zoom * (1.25 - Math.min(0.45, speed / 220));
-  const ahead = Math.min(30, speed * 0.35);
-  return { x: car.x + Math.cos(car.h) * ahead, y: car.y + Math.sin(car.h) * ahead, rot: mode === 'chase' ? -car.h - Math.PI / 2 : 0, scale };
+export interface Scene {
+  /** Equipes da temporada (boxes e carros parados), na ordem dos boxes. */
+  teams: { id: string; color: string; color2: string }[];
+  /** Pintura de cada equipe (design histórico da temporada). */
+  livery: (teamId: string, color: string, color2: string) => Livery;
+  boards: BrakeBoard[];
 }
 
-export function drawWorld(ctx: CanvasRenderingContext2D, S: ArcadeSession, paths: TrackPaths, cam: Cam, w: number, h: number, teams: { color: string; color2: string }[], t: number) {
+/** Raio (m) visível a partir do centro da câmera, para não desenhar o que está fora da tela. */
+const viewRadius = (cam: Cam, w: number, h: number) => Math.hypot(w, h) / cam.scale;
+
+export function drawWorld(ctx: CanvasRenderingContext2D, S: ArcadeSession, paths: TrackPaths, cam: Cam, w: number, h: number, scene: Scene, t: number) {
   const c = S.circuit;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#183320';
   ctx.fillRect(0, 0, w, h);
-  ctx.translate(w / 2, h * 0.58);
+  ctx.translate(cam.ax, cam.ay);
   ctx.rotate(cam.rot);
   ctx.scale(cam.scale, cam.scale);
   ctx.translate(-cam.x, -cam.y);
@@ -157,9 +160,13 @@ export function drawWorld(ctx: CanvasRenderingContext2D, S: ArcadeSession, paths
   ctx.stroke(paths.barriers);
   ctx.setLineDash([]);
 
+  const R = viewRadius(cam, w, h);
   drawStartLine(ctx, c);
-  drawBoxes(ctx, c, teams, S.pit.boxS);
-  drawCar(ctx, S, t);
+  drawBoards(ctx, scene.boards, cam, R);
+  drawBoxes(ctx, c, scene.teams, S.pit.boxS);
+  drawParkedCars(ctx, S, scene, cam, R);
+  const me = scene.livery(S.spec.teamId, S.spec.color, S.spec.color2);
+  drawCar(ctx, S, me, t);
 }
 
 function drawStartLine(ctx: CanvasRenderingContext2D, c: Circuit) {
@@ -173,6 +180,33 @@ function drawStartLine(ctx: CanvasRenderingContext2D, c: Circuit) {
     ctx.fillRect(r * 0.6 - 0.6, -c.hw + k * cw, 0.6, cw);
   }
   ctx.restore();
+}
+
+/** Placas de distância: painel atravessado à pista, número sempre de pé na tela. */
+export function drawBoards(ctx: CanvasRenderingContext2D, boards: BrakeBoard[], cam: Cam, radius: number) {
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (const b of boards) {
+    if (Math.abs(b.x - cam.x) > radius || Math.abs(b.y - cam.y) > radius) continue;
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(b.h);
+    // poste/sombra e painel (largura atravessada à pista)
+    ctx.fillStyle = 'rgba(0,0,0,.35)';
+    ctx.fillRect(-BOARD_D / 2 + 0.15, -BOARD_W / 2 + 0.15, BOARD_D, BOARD_W);
+    ctx.fillStyle = b.dist === 50 ? '#ffd60a' : '#f5f5f5';
+    ctx.fillRect(-BOARD_D / 2, -BOARD_W / 2, BOARD_D, BOARD_W);
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 0.1;
+    ctx.strokeRect(-BOARD_D / 2, -BOARD_W / 2, BOARD_D, BOARD_W);
+    // número de pé para quem olha a tela (desfaz a rotação da pista e da câmera)
+    ctx.rotate(-b.h - cam.rot);
+    ctx.scale(0.05, 0.05);
+    ctx.fillStyle = '#111';
+    ctx.font = '800 17px "Titillium Web", system-ui, sans-serif';
+    ctx.fillText(String(b.dist), 0, 1);
+    ctx.restore();
+  }
 }
 
 function drawBoxes(ctx: CanvasRenderingContext2D, c: Circuit, teams: { color: string; color2: string }[], playerBox: number) {
@@ -196,10 +230,172 @@ function drawBoxes(ctx: CanvasRenderingContext2D, c: Circuit, teams: { color: st
   });
 }
 
-/** Sprite geométrico do carro: asas, rodas, carroceria e cockpit; danos alteram o desenho. */
-export function drawCar(ctx: CanvasRenderingContext2D, S: ArcadeSession, t: number) {
+/** Carros das outras equipes parados nos seus boxes, cada um com o design da própria equipe/temporada. */
+export function drawParkedCars(ctx: CanvasRenderingContext2D, S: ArcadeSession, scene: Scene, cam: Cam, radius: number) {
+  const c = S.circuit, p = c.pit, sp = S.spec;
+  p.boxes.forEach((s, k) => {
+    const team = scene.teams[k];
+    if (!team || team.id === sp.teamId || Math.abs(s - S.pit.boxS) < 1) return;
+    const a = pointAt(c, s, p.side * (p.laneOffset + 2.2));
+    if (Math.abs(a.x - cam.x) > radius || Math.abs(a.y - cam.y) > radius) return;
+    const h = headingAt(c, s);
+    drawCarShape(ctx, { x: a.x, y: a.y, h, steer: 0, L: sp.length, W: sp.width }, scene.livery(team.id, team.color, team.color2), null);
+  });
+}
+
+export interface CarPose { x: number; y: number; h: number; steer: number; L: number; W: number }
+
+const DARK = '#15171c';
+
+/** Faixa do sprite que pode pintar a carroceria (cinza escuro de pneu/contorno não pinta, salvo em carro escuro). */
+function usableBand(band: string, base: string) {
+  const [r, g, b] = parseHex(band), mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+  const neutralDark = mx - mn < 22 && mx < 150;
+  const [r0, g0, b0] = parseHex(base);
+  const baseDark = Math.max(r0, g0, b0) < 70;
+  return !neutralDark || baseDark;
+}
+
+/** Contorno da carroceria (bico, cockpit, sidepods, "garrafa de Coca-Cola" e câmbio) conforme a era. */
+function bodyPath(ctx: CanvasRenderingContext2D, L: number, W: number, sh: EraShape, sidepodCut: number) {
+  const tip = sh.nose === 'dedo' ? L / 2 - 0.12 : L / 2 - 0.3;
+  const tipHalf = { alto: 0.17, degrau: 0.15, dedo: 0.05, curto: 0.11, largo: 0.16 }[sh.nose];
+  const shoulder = sh.nose === 'dedo' ? 0.15 : sh.nose === 'alto' ? 0.25 : 0.22;
+  const pod = W * (sh.wide ? 0.43 : 0.4);
+  const coke = W * (sh.wide ? 0.17 : 0.21);
+  const pts: [number, number][] = [
+    [L / 2 - (sh.nose === 'dedo' ? 0.75 : 1.5), shoulder],
+    [0.75, 0.33],
+    [0.45, pod * 0.8],
+    [0.2, pod],
+    [-0.45, pod],
+    [-1.35, coke],
+    [-L / 2 + 0.55, 0.16],
+  ];
+  ctx.beginPath();
+  ctx.moveTo(tip, -tipHalf);
+  for (const [x, y] of pts) ctx.lineTo(x, -y);
+  for (let i = pts.length - 1; i >= 0; i--) { const [x, y] = pts[i]; ctx.lineTo(x, i >= 2 && i <= 4 ? y * sidepodCut : y); }
+  if (sh.nose === 'alto') ctx.quadraticCurveTo(tip + 0.14, 0, tip, -tipHalf);
+  ctx.lineTo(tip, tipHalf);
+  ctx.closePath();
+}
+
+/**
+ * Carro visto de cima no formato da sua era e com a pintura da equipe/temporada. Danos (quando há)
+ * entortam e arrancam asas, deixam a roda torta ou solta e amassam a lateral.
+ */
+export function drawCarShape(ctx: CanvasRenderingContext2D, pose: CarPose, liv: Livery, dm: DamageState | null) {
+  const { L, W } = pose, sh = liv.shape;
+  ctx.save();
+  ctx.translate(pose.x, pose.y);
+  ctx.rotate(pose.h);
+  // sombra
+  ctx.fillStyle = 'rgba(0,0,0,.28)';
+  ctx.beginPath(); ctx.ellipse(-0.1, 0.12, L / 2, W / 2 - 0.1, 0, 0, Math.PI * 2); ctx.fill();
+  // assoalho (com o corte diagonal de 2021 diante das rodas traseiras)
+  const fx0 = -L / 2 + 1.05, fx1 = L / 2 - 1.55, fw = W * 0.4;
+  ctx.fillStyle = DARK;
+  ctx.beginPath();
+  ctx.moveTo(fx1, -fw * 0.9); ctx.lineTo(fx0 + (sh.floorCut ? 0.45 : 0), -fw); ctx.lineTo(fx0, -fw * (sh.floorCut ? 0.8 : 1));
+  ctx.lineTo(fx0, fw * (sh.floorCut ? 0.8 : 1)); ctx.lineTo(fx0 + (sh.floorCut ? 0.45 : 0), fw); ctx.lineTo(fx1, fw * 0.9);
+  ctx.closePath(); ctx.fill();
+  // rodas (traseiras mais largas; carros largos de 2017+ com pneus mais largos)
+  const whl = dm ? frac(dm, 'wheels') : 1;
+  const rearW = sh.wide ? 0.405 : 0.36, frontW = sh.wide ? 0.305 : 0.27, wl = 0.66;
+  const wheel = (x: number, y: number, ww: number, k: number) => {
+    if (dm?.wheels.failed && k === 0) return;
+    ctx.save(); ctx.translate(x, y);
+    if (x > 0) ctx.rotate(pose.steer * 0.35);
+    if (dm && whl < 0.45 && k === 0) ctx.rotate(0.35);
+    ctx.fillStyle = '#121212'; ctx.fillRect(-wl / 2, -ww / 2, wl, ww);
+    ctx.fillStyle = '#2b2e35'; ctx.fillRect(-wl / 2 + 0.08, -0.03, wl - 0.16, 0.06);
+    ctx.restore();
+  };
+  const rx = -L / 2 + 0.78, fxw = L / 2 - 1.0;
+  wheel(fxw, -(W / 2 - frontW / 2), frontW, 0); wheel(fxw, W / 2 - frontW / 2, frontW, 1);
+  wheel(rx, -(W / 2 - rearW / 2), rearW, 2); wheel(rx, W / 2 - rearW / 2, rearW, 3);
+  // braços de suspensão
+  ctx.strokeStyle = '#3a3d44'; ctx.lineWidth = 0.05;
+  ctx.beginPath();
+  for (const sy of [-1, 1]) { ctx.moveTo(fxw, sy * (W / 2 - frontW)); ctx.lineTo(fxw + 0.25, sy * 0.2); ctx.moveTo(fxw, sy * (W / 2 - frontW)); ctx.lineTo(fxw - 0.3, sy * 0.25); ctx.moveTo(rx, sy * (W / 2 - rearW)); ctx.lineTo(rx + 0.35, sy * 0.18); }
+  ctx.stroke();
+  // asa traseira: plano principal na segunda cor, endplates escuros (como no desenho lateral)
+  const rw = dm ? frac(dm, 'rearWing') : 1;
+  if (rw > 0.15 && !dm?.rearWing.failed) {
+    const span = sh.rearWing * (rw < 0.65 ? 0.75 : 1);
+    ctx.save(); ctx.translate(-L / 2 + 0.22, 0); if (rw < 0.45) ctx.rotate(0.25);
+    ctx.fillStyle = liv.accent; ctx.fillRect(-0.21, -span / 2, 0.42, span);
+    ctx.fillStyle = DARK; ctx.fillRect(-0.24, -span / 2 - 0.05, 0.48, 0.07); ctx.fillRect(-0.24, span / 2 - 0.02, 0.48, 0.07);
+    ctx.restore();
+  }
+  if (sh.tWing) { ctx.fillStyle = DARK; ctx.fillRect(-L / 2 + 0.85, -0.3, 0.08, 0.6); }
+  // carroceria: cor principal + faixas da pintura original
+  const bo = dm ? frac(dm, 'bodywork') : 1;
+  ctx.save();
+  bodyPath(ctx, L, W, sh, bo < 0.5 ? 0.6 : 1);
+  ctx.fillStyle = liv.base;
+  ctx.fill();
+  ctx.clip();
+  const tip = L / 2 - 0.12, tail = -L / 2 + 0.55;
+  if (liv.bands && liv.bands.length) {
+    const n = liv.bands.length, step = (tip - tail) / n;
+    liv.bands.forEach((band, k) => {
+      if (!usableBand(band, liv.base)) return;
+      ctx.fillStyle = band;
+      ctx.fillRect(tip - (k + 1) * step - 0.01, -W, step + 0.02, W * 2);
+    });
+  } else {
+    // sem sprite: a faixa da segunda cor do desenho lateral, do cockpit à traseira e no bico
+    ctx.fillStyle = liv.accent;
+    ctx.fillRect(tail, -0.09, -0.6 - tail, 0.18);
+    ctx.fillRect(L / 2 - 1.5, -0.05, 0.9, 0.1);
+  }
+  // sombreado lateral para dar volume
+  const g = ctx.createLinearGradient(0, -W / 2, 0, W / 2);
+  g.addColorStop(0, 'rgba(0,0,0,.28)'); g.addColorStop(0.35, 'rgba(255,255,255,.06)'); g.addColorStop(0.65, 'rgba(255,255,255,.06)'); g.addColorStop(1, 'rgba(0,0,0,.28)');
+  ctx.fillStyle = g; ctx.fillRect(-L / 2, -W / 2, L, W);
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 0.04;
+  bodyPath(ctx, L, W, sh, bo < 0.5 ? 0.6 : 1); ctx.stroke();
+  if (sh.nose === 'degrau') { ctx.beginPath(); ctx.moveTo(L / 2 - 1.45, -0.21); ctx.lineTo(L / 2 - 1.45, 0.21); ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 0.05; ctx.stroke(); }
+  if (dm && bo < 0.75) { ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 0.08; ctx.beginPath(); ctx.moveTo(0.1, -0.5); ctx.lineTo(-0.9, -0.2); ctx.moveTo(-0.3, 0.5); ctx.lineTo(-1.1, 0.25); ctx.stroke(); }
+  // entradas de ar dos sidepods e defletores (bargeboards) da era dos carros largos
+  const pod = W * (sh.wide ? 0.43 : 0.4);
+  ctx.fillStyle = '#0b0d12';
+  ctx.fillRect(0.12, -pod + 0.04, 0.12, 0.22); ctx.fillRect(0.12, pod - 0.26, 0.12, 0.22);
+  if (sh.bargeboards) { ctx.strokeStyle = DARK; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.moveTo(1.05, -pod); ctx.lineTo(0.55, -pod - 0.02); ctx.moveTo(1.05, pod); ctx.lineTo(0.55, pod + 0.02); ctx.stroke(); }
+  // barbatana sobre a cobertura do motor (2010, 2017) e entrada de ar acima do piloto
+  if (sh.fin) { ctx.strokeStyle = liv.accent; ctx.lineWidth = 0.06; ctx.beginPath(); ctx.moveTo(-0.55, 0); ctx.lineTo(-L / 2 + 0.7, 0); ctx.stroke(); }
+  ctx.fillStyle = '#0b0d12'; ctx.fillRect(-0.62, -0.08, 0.16, 0.16);
+  // cockpit, capacete (segunda cor, como no desenho lateral) e Halo
+  ctx.fillStyle = '#0b0b0b';
+  ctx.beginPath(); ctx.ellipse(-0.1, 0, 0.55, 0.26, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = liv.accent;
+  ctx.beginPath(); ctx.arc(-0.15, 0, 0.14, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 0.03; ctx.stroke();
+  if (sh.halo) { ctx.strokeStyle = '#1c1c1c'; ctx.lineWidth = 0.09; ctx.beginPath(); ctx.ellipse(0, 0, 0.5, 0.3, 0, 0, Math.PI * 2); ctx.moveTo(0.5, 0); ctx.lineTo(0.95, 0); ctx.stroke(); }
+  // asa dianteira: elementos escuros, endplates na segunda cor; perde as pontas, entorta e some com o dano
+  const fwi = dm ? frac(dm, 'frontWing') : 1;
+  if (fwi > 0.15 && !dm?.frontWing.failed) {
+    const half = sh.frontWing / 2, left = fwi < 0.65 ? 0.45 : 1;
+    ctx.save(); ctx.translate(L / 2 - 0.2, 0); if (fwi < 0.45) ctx.rotate(-0.18);
+    const y0 = -half * left, span = half + half * left;
+    ctx.fillStyle = DARK;
+    if (sh.simpleFrontWing) ctx.fillRect(-0.2, y0, 0.4, span);
+    else { ctx.fillRect(-0.05, y0, 0.25, span); ctx.fillRect(-0.24, y0 + 0.12, 0.14, span - 0.24); }
+    ctx.fillStyle = liv.accent;
+    if (left === 1) ctx.fillRect(-0.24, -half, 0.46, 0.07);
+    ctx.fillRect(-0.24, half - 0.07, 0.46, 0.07);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+/** O carro do jogador: o desenho da era/equipe com danos, fumaça e faíscas. */
+export function drawCar(ctx: CanvasRenderingContext2D, S: ArcadeSession, liv: Livery, t: number) {
   const car = S.car, sp = S.spec, dm: DamageState = S.damage;
-  const L = sp.length, W = sp.width;
+  const L = sp.length;
   const speed = Math.hypot(car.u, car.v);
   ctx.save();
   ctx.translate(car.x, car.y);
@@ -216,49 +412,8 @@ export function drawCar(ctx: CanvasRenderingContext2D, S: ArcadeSession, t: numb
     ctx.strokeStyle = '#ffcf33'; ctx.lineWidth = 0.12;
     for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(-L / 2 + 0.5, (k - 1) * 0.4); ctx.lineTo(-L / 2 - 1.5 - k * 0.5, (k - 1) * 0.7); ctx.stroke(); }
   }
-  // rodas (roda danificada fica torta; solta, some)
-  const whl = frac(dm, 'wheels');
-  const wheel = (x: number, y: number, k: number) => {
-    if (dm.wheels.failed && k === 0) return;
-    ctx.save(); ctx.translate(x, y);
-    if (x > 0) ctx.rotate(car.steer * 0.35);
-    if (whl < 0.45 && k === 0) ctx.rotate(0.35);
-    ctx.fillStyle = '#121212'; ctx.fillRect(-0.36, -0.21, 0.72, 0.42);
-    ctx.restore();
-  };
-  const wx = L / 2 - 0.95, wy = W / 2 - 0.2;
-  wheel(wx, -wy, 0); wheel(wx, wy, 1); wheel(-wx + 0.15, -wy, 2); wheel(-wx + 0.15, wy, 3);
-  // asa traseira
-  const rw = frac(dm, 'rearWing');
-  if (rw > 0.15 && !dm.rearWing.failed) {
-    ctx.save(); ctx.translate(-L / 2 + 0.25, 0); if (rw < 0.45) ctx.rotate(0.25);
-    ctx.fillStyle = sp.color2; ctx.fillRect(-0.25, -W * 0.42 * (rw < 0.65 ? 0.75 : 1), 0.5, W * 0.84 * (rw < 0.65 ? 0.75 : 1));
-    ctx.restore();
-  }
-  // carroceria
-  const bo = frac(dm, 'bodywork');
-  ctx.fillStyle = sp.color;
-  ctx.beginPath();
-  ctx.moveTo(L / 2 - 0.35, 0);
-  ctx.lineTo(L / 2 - 1.5, -0.28); ctx.lineTo(0.6, -0.42); ctx.lineTo(0.3, -W * 0.38); ctx.lineTo(-1.3, -W * 0.36); ctx.lineTo(-L / 2 + 0.6, -0.3);
-  ctx.lineTo(-L / 2 + 0.6, 0.3); ctx.lineTo(-1.3, W * 0.36 * (bo < 0.5 ? 0.6 : 1)); ctx.lineTo(0.3, W * 0.38); ctx.lineTo(0.6, 0.42); ctx.lineTo(L / 2 - 1.5, 0.28);
-  ctx.closePath(); ctx.fill();
-  if (bo < 0.75) { ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 0.08; ctx.beginPath(); ctx.moveTo(0.1, -0.5); ctx.lineTo(-0.9, -0.2); ctx.moveTo(-0.3, 0.5); ctx.lineTo(-1.1, 0.25); ctx.stroke(); }
-  // cockpit e halo
-  ctx.fillStyle = '#0b0b0b';
-  ctx.beginPath(); ctx.ellipse(-0.1, 0, 0.55, 0.26, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#f5f5f5';
-  ctx.beginPath(); ctx.arc(-0.15, 0, 0.14, 0, Math.PI * 2); ctx.fill();
-  if (sp.halo) { ctx.strokeStyle = '#1c1c1c'; ctx.lineWidth = 0.09; ctx.beginPath(); ctx.ellipse(0, 0, 0.5, 0.3, 0, 0, Math.PI * 2); ctx.moveTo(0.5, 0); ctx.lineTo(0.95, 0); ctx.stroke(); }
-  // asa dianteira: perde as pontas, entorta e some conforme o dano
-  const fw = frac(dm, 'frontWing');
-  if (fw > 0.15 && !dm.frontWing.failed) {
-    ctx.save(); ctx.translate(L / 2 - 0.2, 0); if (fw < 0.45) ctx.rotate(-0.18);
-    const left = fw < 0.65 ? 0.45 : 1;
-    ctx.fillStyle = sp.color2; ctx.fillRect(-0.2, -W / 2, 0.38, W / 2 + (W / 2) * left);
-    ctx.restore();
-  }
   ctx.restore();
+  drawCarShape(ctx, { x: car.x, y: car.y, h: car.h, steer: car.steer, L, W: sp.width }, liv, dm);
 }
 
 /** Desenho miniatura do traçado (mapa) com setores, boxes e o carro. */
