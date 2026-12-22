@@ -63,3 +63,5 @@ export function hudLayout(w: number, h: number, zoom = 1): HudLayout {
   const corridor: Rect = { x: w / 2 - 24, y: corridorTop, w: 48, h: Math.max(0, yMin - corridorTop) };
   return { compact, touch, zones: { top, alerts, radio, left, right, bottom }, car, corridor };
 }
+
+export const overlaps = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
