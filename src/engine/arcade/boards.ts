@@ -17,3 +17,4 @@ const MIN_DROP = 15; // m/s (54 km/h)
 const MAX_EXIT = 70; // m/s (252 km/h)
 
 export const BOARD_DISTANCES = [150, 100, 50] as const;
+export type BoardDistance = (typeof BOARD_DISTANCES)[number];
