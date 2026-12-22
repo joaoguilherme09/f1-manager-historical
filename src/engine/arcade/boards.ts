@@ -83,3 +83,14 @@ export function brakingCorners(c: Circuit): BrakingCorner[] {
   }
   return out.sort((a, b) => a.ref - b.ref);
 }
+
+/** Distância do ponto ao trecho de pista mais próximo, ignorando a vizinhança de `s` (outros trechos do traçado). */
+function clearOfOtherTrack(c: Circuit, s: number, x: number, y: number, need: number) {
+  const skip = 90;
+  for (let i = 0; i < c.n; i++) {
+    const gap = Math.abs(wrapS(c, i * c.ds - s + c.length / 2) - c.length / 2);
+    if (gap < skip) continue;
+    if (Math.hypot(c.x[i] - x, c.y[i] - y) < c.hw + need) return false;
+  }
+  return true;
+}
