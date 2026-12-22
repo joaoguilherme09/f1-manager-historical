@@ -176,3 +176,7 @@ export function liveryFromSprite(teamId: string, year: number, color: string, co
 
 const cache = new Map<string, Livery>();
 const loading = new Map<string, Promise<Livery>>();
+
+export function cachedLivery(teamId: string, year: number, color: string, color2: string): Livery {
+  return cache.get(liveryKey(teamId, year)) ?? baseLivery(teamId, year, color, color2);
+}
