@@ -21,3 +21,4 @@ export type BoardDistance = (typeof BOARD_DISTANCES)[number];
 
 /** Tamanho das placas (m): largura (atravessada à pista) e profundidade. */
 export const BOARD_W = 2.2;
+export const BOARD_D = 1.3;
