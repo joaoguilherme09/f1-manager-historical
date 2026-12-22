@@ -115,3 +115,5 @@ function ranked(hist: Map<number, Bin>) {
 
 /** Contornos e pneus (cinza bem escuro) só viram a cor de uma faixa se ela for quase toda escura. */
 const DARK = new Set([100, 101]);
+
+export interface SpritePalette { bands: string[]; base: string; accent: string }
