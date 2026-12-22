@@ -293,3 +293,39 @@ function fakeCtx() {
     assert(nonFinite() === 0, `14. ${y}: desenho sem valores inválidos`);
   }
 }
+
+// ======================= COMPATIBILIDADE =======================
+{
+  // 15. controles iguais
+  const c = readControls({ held: { throttle: true, brake: false, left: true, right: false, drs: false, boost: false }, touch: {}, queue: [] }, false);
+  assert(c.throttle === 1 && c.steer < 0 && c.brake === 0, '15. W acelera e A vira à esquerda como antes');
+  // 16. física idêntica à versão 1.0 (mesmos tempos de volta, ao milésimo)
+  for (const [y, tr, want] of [[2012, 'monza', 79.841667], [2019, 'suzuka', 91.183333]] as const) {
+    const S = createSession(setupFor(y, tr));
+    releaseCar(S);
+    for (let k = 0; k < 400 / DT && S.timing.laps.filter((l) => !l.out).length < 1; k++) stepSession(S, bot(S), DT);
+    const lap = S.timing.laps.find((l) => !l.out)?.time ?? 0;
+    assert(Math.abs(lap - want) < 1e-3, `16. ${y} ${tr}: tempo de volta igual ao da versão 1.0 (${lap.toFixed(3)} s)`);
+  }
+  // 17. todos os circuitos desenham com câmera, placas e designs
+  let nonFinite = 0;
+  for (const id of drivableTracks()) {
+    const y = id === 'bahrain_end' ? 2010 : 2021;
+    const S = createSession(setupFor(y, id));
+    const scene: Scene = { teams: seasonEntries(y), boards: brakeBoards(S.circuit), livery: (tid, a, b) => baseLivery(tid, y, a, b) };
+    const paths = buildTrackPaths(S.circuit);
+    const st = newCamState();
+    releaseCar(S);
+    const { ctx, bad } = fakeCtx();
+    for (let k = 0; k < 20 / DT; k++) {
+      stepSession(S, bot(S), DT);
+      if (k % 12 === 0) drawWorld(ctx, S, paths, updateCamera(st, S, k % 240 < 120 ? 'chase' : 'north', 1, 1280, 720, 0.1), 1280, 720, scene, k * DT);
+    }
+    nonFinite += bad();
+  }
+  assert(nonFinite === 0, `17. todos os circuitos desenham sem valores inválidos (${nonFinite})`);
+}
+
+console.log(`arcade 1.1: ${checks - failures}/${checks} verificações`);
+if (failures) { console.error(`${failures} falha(s) nos testes visuais da pilotagem arcade`); process.exit(1); }
+console.log('✓ pilotagem arcade 1.1 (câmera, placas, HUD e designs) ok');
