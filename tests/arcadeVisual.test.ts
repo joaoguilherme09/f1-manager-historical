@@ -214,3 +214,82 @@ function fakeCtx() {
     assert(/km\/h/.test(text) && /Volta/.test(text) && /Integridade/.test(text), `7. HUD ${w}x${hh}: velocidade, volta e componentes visíveis`);
   }
 }
+
+// ======================= DESIGNS HISTÓRICOS =======================
+{
+  // 10/12. formatos de época diferentes (não um modelo só para todos os anos)
+  const keys = (y: number) => JSON.stringify({ ...eraShape(y), year: 0 });
+  const distinct = new Set(YEARS.map(keys));
+  assert(distinct.size >= 7, `10. formatos de carro por era: ${distinct.size} diferentes entre ${YEARS[0]} e ${YEARS[YEARS.length - 1]}`);
+  const e10 = eraShape(2010), e14 = eraShape(2014), e17 = eraShape(2017), e18 = eraShape(2018), e19 = eraShape(2019), e21 = eraShape(2021);
+  assert(e10.nose === 'alto' && e10.fin && !e10.wide && !e10.halo, '12. 2010: bico alto, barbatana, carro estreito, sem Halo');
+  assert(eraShape(2012).nose === 'degrau' && e14.nose === 'dedo' && e14.frontWing < e10.frontWing, '12. 2012 bico em degrau; 2014 bico "dedo" e asa dianteira mais estreita');
+  assert(e17.wide && e17.fin && e17.tWing && e17.rearWing > e10.rearWing && !e17.halo, '12. 2017: carro largo, barbatana, T-wing, asa traseira mais larga');
+  assert(e18.halo && !e18.fin && e19.simpleFrontWing && e19.frontWing > e18.frontWing && e21.floorCut && !e19.floorCut, '12. Halo 2018+, asa dianteira 2019, corte no assoalho 2021');
+
+  // 11/12. sprites originais (2010): a pintura lida do PNG de cada equipe
+  const teams2010 = SEASONS[2010].teams;
+  const pals = new Map<string, Livery>();
+  for (const t of teams2010) {
+    const src = spriteFor(t.id, 2010);
+    assert(!!src, `11. ${t.id} 2010 tem sprite cadastrado`);
+    if (!src) continue;
+    const png = readPng(`public${src}`);
+    const pal = paletteFromPixels(png.data, png.w, png.h, 14, t);
+    const liv = liveryFromSprite(t.id, 2010, t.color, t.color2, pal);
+    pals.set(t.id, liv);
+    assert(liv.source === 'sprite' && liv.bands!.length === 14, `11. ${t.id}: faixas de cor lidas do sprite`);
+    assert(colorDistance(liv.base, t.color) < 100, `12. ${t.id}: cor principal do sprite (${liv.base}) confere com a cor da equipe (${t.color})`);
+  }
+  const sig = (l: Livery) => `${l.base}|${l.accent}|${l.bands?.join(',')}`;
+  assert(new Set([...pals.values()].map(sig)).size === pals.size, '11. cada equipe de 2010 tem uma pintura própria (nenhuma repetida)');
+  const fer = pals.get('ferrari'), mcl = pals.get('mclaren'), rbr = pals.get('rbr');
+  if (fer && mcl && rbr) {
+    const red = (c: string) => { const n = parseInt(c.slice(1), 16); return ((n >> 16) & 255) > 2 * ((n >> 8) & 255); };
+    assert(red(fer.base), `12. Ferrari 2010 vermelha (${fer.base})`);
+    assert(fer.bands!.some((b) => colorDistance(b, '#ffffff') < 90), '12. Ferrari 2010: faixa branca da pintura preservada');
+    assert(mcl.bands!.some(red), '12. McLaren 2010: detalhes vermelhos sobre o prata');
+    assert(colorDistance(rbr.base, '#1e3a8a') < colorDistance(rbr.base, '#dc0000'), '12. Red Bull 2010 azul-escura');
+  }
+  // todas as temporadas: cada equipe com o seu design, sem misturar anos
+  for (const y of YEARS) {
+    const list = SEASONS[y].teams.map((t) => ({ t, l: spriteFor(t.id, y) ? null : baseLivery(t.id, y, t.color, t.color2) }));
+    for (const { t, l } of list) if (l) assert(l.base === t.color && l.accent === t.color2 && l.shape.year === y && l.key === `${t.id}-${y}`, `11. ${t.id} ${y}: cores e formato da própria temporada`);
+    const sigs = list.filter((x) => x.l).map((x) => `${x.l!.base}|${x.l!.accent}`);
+    assert(new Set(sigs).size === sigs.length, `11. ${y}: nenhuma equipe compartilha a pintura de outra`);
+  }
+  assert(spriteFor('ferrari', 2011) === undefined, '12. sprite de 2010 não é usado em 2011 (sem misturar temporadas)');
+
+  // 13. orientação: o carro é desenhado girado pela direção do movimento, inclusive nas curvas
+  const S = createSession(setupFor(2016, 'hungaroring'));
+  releaseCar(S);
+  let bad = 0, samples = 0, misaligned = 0;
+  for (let k = 0; k < 120 / DT; k++) {
+    stepSession(S, bot(S), DT);
+    if (k % 30 || kmh(S.car) < 60) continue;
+    const { ctx, calls } = fakeCtx();
+    drawCarShape(ctx, { x: S.car.x, y: S.car.y, h: S.car.h, steer: S.car.steer, L: S.spec.length, W: S.spec.width }, baseLivery(S.spec.teamId, 2016, S.spec.color, S.spec.color2), S.damage);
+    const rot = calls.find((x) => x.fn === 'rotate');
+    if (!rot || Math.abs((rot.args[0] as number) - S.car.h) > 1e-9) bad++;
+    // o bico aponta para onde o carro anda (o deslize lateral é pequeno)
+    const vx = Math.cos(S.car.h) * S.car.u - Math.sin(S.car.h) * S.car.v, vy = Math.sin(S.car.h) * S.car.u + Math.cos(S.car.h) * S.car.v;
+    if (Math.cos(Math.atan2(vy, vx) - S.car.h) < 0.95) misaligned++;
+    samples++;
+  }
+  assert(samples > 50 && bad === 0, `13. carro desenhado na direção do movimento (${bad}/${samples})`);
+  assert(misaligned / samples < 0.05, `13. bico alinhado com o movimento nas curvas (${misaligned}/${samples})`);
+
+  // 14. jogador e demais carros: cada equipe com a própria pintura (carros parados nos boxes)
+  for (const y of [2010, 2014, 2021]) {
+    const P = createSession(setupFor(y, 'monza', 2));
+    const asked: string[] = [];
+    const scene: Scene = { teams: seasonEntries(y), boards: [], livery: (id, a, b) => { asked.push(`${id}|${a}|${b}`); return baseLivery(id, y, a, b); } };
+    const { ctx, bad: nonFinite } = fakeCtx();
+    drawWorld(ctx, P, buildTrackPaths(P.circuit), { x: P.circuit.x[0], y: P.circuit.y[0], rot: 0, scale: 0.01, ax: 640, ay: 360 }, 1280, 720, scene, 0);
+    const me = SEASONS[y].teams[2];
+    assert(asked.includes(`${me.id}|${me.color}|${me.color2}`), `14. ${y}: carro do jogador com o design da sua equipe`);
+    const others = SEASONS[y].teams.filter((t) => t.id !== me.id);
+    assert(others.every((t) => asked.includes(`${t.id}|${t.color}|${t.color2}`)), `14. ${y}: carros das outras equipes com os próprios designs`);
+    assert(nonFinite() === 0, `14. ${y}: desenho sem valores inválidos`);
+  }
+}
