@@ -161,3 +161,5 @@ export function paletteFromPixels(px: ArrayLike<number>, w: number, h: number, n
   // sombras e reflexos da cor principal viram a própria cor principal: sobram os blocos da pintura
   return { bands: bands.map((b) => (colorDistance(b, base) < 75 ? base : b)), base, accent };
 }
+
+export const liveryKey = (teamId: string, year: number) => `${teamId}-${year}`;
