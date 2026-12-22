@@ -22,3 +22,14 @@ export type BoardDistance = (typeof BOARD_DISTANCES)[number];
 /** Tamanho das placas (m): largura (atravessada à pista) e profundidade. */
 export const BOARD_W = 2.2;
 export const BOARD_D = 1.3;
+
+export interface BrakingCorner {
+  /** Fim da frenagem / entrada da curva (m). */
+  ref: number;
+  /** Início da frenagem (m). */
+  brakeStart: number;
+  vIn: number;
+  vOut: number;
+  /** Lado de dentro da curva (+1 = lado da normal). */
+  inside: 1 | -1;
+}
