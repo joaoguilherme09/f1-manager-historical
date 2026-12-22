@@ -110,3 +110,58 @@ function fakeCtx() {
   const side = (cam.x - C.car.x) * c.nx[i] + (cam.y - C.car.y) * c.ny[i];
   assert(Math.sign(side) === corner.inside, '3. em curva, a câmera mira o traçado à frente (lado de dentro), não a reta do bico');
 }
+
+// ======================= PLACAS =======================
+{
+  let total = 0;
+  for (const id of drivableTracks()) {
+    const c = buildCircuit(id);
+    const boards = brakeBoards(c), corners = brakingCorners(c), prof = referenceProfile(c);
+    total += boards.length;
+    // 4. várias curvas, em todos os circuitos
+    assert(corners.length >= 6, `4. ${id}: curvas de frenagem detectadas (${corners.length})`);
+    assert(boards.length >= corners.length * 1.5, `4. ${id}: placas (${boards.length}) nas curvas`);
+    assert(corners.some((cn) => [150, 100, 50].every((d) => boards.some((b) => b.ref === cn.ref && b.dist === d))), `4. ${id}: ao menos uma curva com as três placas`);
+    let wrongDist = 0, notBraking = 0, onTrack = 0, inPit = 0, nearOther = 0, close = 0, inBarrier = 0;
+    for (const b of boards) {
+      // 5. distância exata até a referência da curva, medida pelo traçado
+      if (Math.abs(wrapS(c, b.ref - b.s) - b.dist) > 0.01) wrongDist++;
+      const i = Math.round(wrapS(c, b.s) / c.ds) % c.n, j = Math.round(b.ref / c.ds) % c.n;
+      if (prof[i] < prof[j] + 3) notBraking++;
+      // 6. nada em cima da pista, das zebras, do pit lane ou de outro trecho do traçado
+      const kerb = b.d > 0 ? c.kerbPos[i] : c.kerbNeg[i];
+      if (Math.abs(b.d) - BOARD_W / 2 < c.hw + kerb + 0.5) onTrack++;
+      const loc = locate(c, b.x, b.y, i);
+      const surf = surfaceAt(c, loc.i, loc.s, loc.d);
+      if (surf === 'pit' || surf === 'pitwall') inPit++;
+      if (!b.onBarrier && surf === 'barrier') inBarrier++;
+      for (let k = 0; k < c.n; k += 2) {
+        const gap = Math.abs(wrapS(c, k * c.ds - b.s + c.length / 2) - c.length / 2);
+        if (gap > 90 && Math.hypot(c.x[k] - b.x, c.y[k] - b.y) < c.hw + 1.5) { nearOther++; break; }
+      }
+      if (boards.some((o) => o !== b && Math.hypot(o.x - b.x, o.y - b.y) < BOARD_W)) close++;
+    }
+    assert(wrongDist === 0, `5. ${id}: placas a 150/100/50 m exatos da curva (${wrongDist} erradas)`);
+    assert(notBraking === 0, `5. ${id}: placas ficam na zona de frenagem, antes da curva (${notBraking} fora)`);
+    assert(onTrack === 0, `6. ${id}: nenhuma placa sobre a pista ou zebra (${onTrack})`);
+    assert(inPit === 0, `6. ${id}: nenhuma placa no pit lane (${inPit})`);
+    assert(inBarrier === 0, `6. ${id}: placas dentro da área de escape ou presas na barreira (${inBarrier})`);
+    assert(nearOther === 0, `6. ${id}: nenhuma placa invade outro trecho do circuito (${nearOther})`);
+    assert(close === 0, `6. ${id}: placas sem sobreposição (${close})`);
+  }
+  assert(total > 400, `placas em todos os circuitos: ${total}`);
+  // sem espaço: a placa é omitida, nunca deslocada
+  const mon = buildCircuit('monaco');
+  const mb = brakeBoards(mon);
+  const partial = brakingCorners(mon).filter((cn) => mb.filter((b) => b.ref === cn.ref).length < 3);
+  assert(partial.length > 0 && partial.every((cn) => mb.filter((b) => b.ref === cn.ref).every((b) => Math.abs(wrapS(mon, cn.ref - b.s) - b.dist) < 0.01)), '5. Mônaco: curvas sem reta suficiente recebem só as placas que cabem, na distância certa');
+  assert(mb.some((b) => b.onBarrier), '6. circuito de rua: placas presas no muro (sem área de escape)');
+  // placas desenhadas: número de pé na tela
+  const S = createSession(setupFor(2012, 'monza'));
+  const { ctx, calls } = fakeCtx();
+  const paths = buildTrackPaths(S.circuit);
+  const scene: Scene = { teams: seasonEntries(2012), boards: brakeBoards(S.circuit), livery: (id, a, b) => baseLivery(id, 2012, a, b) };
+  drawWorld(ctx, S, paths, { x: S.car.x, y: S.car.y, rot: 0.3, scale: 0.05, ax: 640, ay: 400 }, 1280, 720, scene, 0);
+  const texts = calls.filter((x) => x.fn === 'fillText').map((x) => x.args[0]);
+  assert(['150', '100', '50'].every((t) => texts.includes(t)), '4. placas 150/100/50 desenhadas na pista');
+}
