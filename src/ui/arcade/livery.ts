@@ -59,3 +59,5 @@ export interface Livery {
   source: 'sprite' | 'cores';
   shape: EraShape;
 }
+
+const hex2 = (v: number) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
