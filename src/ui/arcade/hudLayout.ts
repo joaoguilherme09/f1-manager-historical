@@ -5,3 +5,4 @@ import type { HudZone } from '../../engine/arcade';
 import { CAMERA, baseScale } from './camera';
 
 export interface Rect { x: number; y: number; w: number; h: number }
+export interface ZoneBox extends Rect { dir: 'row' | 'col'; align: 'start' | 'center' | 'end' }
