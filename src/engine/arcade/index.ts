@@ -5,6 +5,7 @@ import { getTrack } from '../../data/tracks';
 import { isDrivable } from './circuit';
 import { roundOf, tyreContext } from './tyres';
 
+export * from './boards';
 export * from './circuit';
 export * from './damage';
 export * from './gearbox';
@@ -17,6 +18,7 @@ export * from './session';
 export * from './spec';
 export * from './timing';
 export { drive, speedProfile } from './autopilot';
+export { wrapAngle } from './geometry';
 export { compoundGrip, tyreContext, wearGrip } from './tyres';
 
 /** Temporadas com pelo menos um circuito pilotável. */
