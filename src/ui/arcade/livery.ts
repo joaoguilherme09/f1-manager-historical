@@ -74,3 +74,19 @@ export function colorDistance(a: string, b: string) {
   const [r1, g1, b1] = parseHex(a), [r2, g2, b2] = parseHex(b);
   return Math.hypot(r1 - r2, g1 - g2, b1 - b2);
 }
+
+/** Agrupa os tons de pixel art: cores saturadas por matiz (as sombras do mesmo vermelho ficam juntas)
+ * e cinzas por claridade. Pneus e contornos (cinza bem escuro) pesam pouco, senão as rodas do desenho
+ * lateral dominariam as faixas das pontas; carros pretos continuam pretos porque a carroceria toda é escura. */
+function binOf(r: number, g: number, b: number): { key: number; w: number; lum: number } {
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), lum = (mx + mn) / 510;
+  const sat = mx === mn ? 0 : (mx - mn) / (255 - Math.abs(mx + mn - 255));
+  if (sat < 0.22 || mx < 40) {
+    const level = Math.min(4, Math.floor(lum * 5));
+    return { key: 100 + level, w: level === 0 ? 0.15 : level === 1 ? 0.5 : 1, lum };
+  }
+  let hue = 0;
+  const d = mx - mn;
+  if (mx === r) hue = ((g - b) / d + 6) % 6; else if (mx === g) hue = (b - r) / d + 2; else hue = (r - g) / d + 4;
+  return { key: Math.floor((hue / 6) * 12) % 12, w: 1, lum };
+}
