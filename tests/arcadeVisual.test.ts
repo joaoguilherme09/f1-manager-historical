@@ -33,3 +33,17 @@ const bot = (S: ArcadeSession) => (S.pit.auto || S.pit.phase === 'hold' || S.pit
 class P2D { addPath() {} moveTo() {} lineTo() {} closePath() {} }
 (globalThis as { Path2D?: unknown }).Path2D = P2D;
 interface Call { fn: string; args: unknown[]; fill?: unknown }
+function fakeCtx() {
+  const calls: Call[] = [];
+  let bad = 0;
+  const state: Record<string, unknown> = {};
+  const ctx = new Proxy(state, {
+    get: (t, k: string) => {
+      if (k in t) return t[k];
+      if (k === 'createLinearGradient') return () => ({ addColorStop() {} });
+      return (...args: unknown[]) => { for (const a of args) if (typeof a === 'number' && !Number.isFinite(a)) bad++; calls.push({ fn: k, args, fill: t.fillStyle }); };
+    },
+    set: (t, k: string, v) => { t[k] = v; return true; },
+  });
+  return { ctx: ctx as unknown as CanvasRenderingContext2D, calls, bad: () => bad };
+}
