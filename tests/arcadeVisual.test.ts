@@ -21,3 +21,4 @@ import { readPng } from './helpers/png';
 
 let failures = 0, checks = 0;
 const assert = (cond: unknown, msg: string) => { checks++; if (!cond) { failures++; console.error('FALHA:', msg); } };
+const DT = 1 / 120;
