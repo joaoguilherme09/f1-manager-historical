@@ -94,3 +94,30 @@ function clearOfOtherTrack(c: Circuit, s: number, x: number, y: number, need: nu
   }
   return true;
 }
+
+function placeBoard(c: Circuit, s: number, prefer: 1 | -1): { d: number; onBarrier: boolean } | null {
+  const i = idx(c, Math.round(wrapS(c, s) / c.ds));
+  for (const side of [prefer, -prefer as 1 | -1]) {
+    // pit lane, muro dos boxes e rampas ocupam esse lado
+    if (side === c.pit.side && (inPitRange(c, s) || pitTaper(c, s) > 0)) continue;
+    // a área de escape varia de amostra para amostra: vale a mais estreita (e a zebra mais larga) sob a placa
+    let kerb = 0, edge = Infinity, edgeMax = 0;
+    const span = Math.ceil(BOARD_D / c.ds) + 2;
+    for (let k = -span; k <= span; k++) {
+      const q = idx(c, i + k);
+      const e = side > 0 ? c.edgePos[q] : c.edgeNeg[q];
+      kerb = Math.max(kerb, side > 0 ? c.kerbPos[q] : c.kerbNeg[q]);
+      edge = Math.min(edge, e);
+      edgeMax = Math.max(edgeMax, e);
+    }
+    const inner = c.hw + kerb + 1.0 + BOARD_W / 2;
+    const outer = edge - 0.6 - BOARD_W / 2;
+    let d: number, onBarrier = false;
+    if (inner <= outer) d = inner;
+    else { d = edgeMax + 0.8 + BOARD_W / 2; onBarrier = true; } // sem área de escape: placa presa atrás da barreira
+    const p = pointAt(c, s, side * d);
+    if (!clearOfOtherTrack(c, s, p.x, p.y, BOARD_W + 1.5)) continue;
+    return { d: side * d, onBarrier };
+  }
+  return null;
+}
