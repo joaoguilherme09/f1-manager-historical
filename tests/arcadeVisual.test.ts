@@ -27,3 +27,4 @@ const setupFor = (year: number, trackId: string, teamIdx = 3, o: Partial<Session
   const t = SEASONS[year].teams[teamIdx];
   return { year, trackId, teamId: t.id, driverId: t.drivers[0], compound: getRegs(year).dryCompounds[0], fuel: 30, gearMode: 'auto', pitAssist: true, minutes: 30, seed: 7, ...o };
 };
+const bot = (S: ArcadeSession) => (S.pit.auto || S.pit.phase === 'hold' || S.pit.phase === 'service' ? { ...NO_INPUT } : drive(S.spec, S.circuit, S.car, S.profile));
