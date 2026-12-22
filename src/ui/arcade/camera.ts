@@ -4,3 +4,14 @@
 import { type ArcadeSession, headingAt, pointAt, wrapAngle } from '../../engine/arcade';
 
 export type CameraMode = 'chase' | 'north';
+
+export interface Cam {
+  /** Ponto do mundo que fica no `ax, ay` da tela. */
+  x: number;
+  y: number;
+  rot: number;
+  /** Pixels por metro. */
+  scale: number;
+  ax: number;
+  ay: number;
+}
