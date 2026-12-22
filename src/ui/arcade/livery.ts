@@ -45,3 +45,17 @@ export function eraShape(year: number): EraShape {
     simpleFrontWing: year >= 2019,
   };
 }
+
+export interface Livery {
+  key: string;
+  teamId: string;
+  year: number;
+  /** Cor principal da carroceria. */
+  base: string;
+  /** Segunda cor (faixas, asas, endplates, capacete). */
+  accent: string;
+  /** Faixas de cor do bico (índice 0) à traseira, lidas do sprite original; null sem sprite. */
+  bands: string[] | null;
+  source: 'sprite' | 'cores';
+  shape: EraShape;
+}
