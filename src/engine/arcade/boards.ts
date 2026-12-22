@@ -121,3 +121,5 @@ function placeBoard(c: Circuit, s: number, prefer: 1 | -1): { d: number; onBarri
   }
   return null;
 }
+
+const cache = new WeakMap<Circuit, BrakeBoard[]>();
