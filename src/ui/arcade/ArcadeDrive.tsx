@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  type ArcadeSession, type SessionSummary, createSession, drsAllowed, finish, requestPit, restartLap, saveSession, seasonEntries, setPaused, stepSession, summarize,
+  type ArcadeSession, type SessionSummary, brakeBoards, createSession, drsAllowed, finish, requestPit, restartLap, saveSession, seasonEntries, setPaused, stepSession, summarize,
 } from '../../engine/arcade';
 import { arcadeKV, useArcade } from '../../store/arcade';
 import { useGame } from '../../store/game';
@@ -9,7 +9,9 @@ import Hud from './Hud';
 import HudSettings from './HudSettings';
 import { KEY_HELP, readControls, useKeyboard } from './input';
 import PitPanel from './PitPanel';
-import { buildTrackPaths, cameraFor, drawWorld } from './render';
+import { newCamState, updateCamera } from './camera';
+import { cachedLivery, loadLivery } from './livery';
+import { type Scene, buildTrackPaths, drawWorld } from './render';
 
 const DT = 1 / 120;
 
@@ -30,6 +32,17 @@ export default function ArcadeDrive({ onDone }: { onDone: (sum: SessionSummary |
   const saved = useRef(false);
   const paths = useMemo(() => buildTrackPaths(S.circuit, S.spec.drs && !S.spec.drsFree), [S.circuit, S.spec]);
   const teams = useMemo(() => seasonEntries(S.setup.year), [S.setup.year]);
+  // cena: equipes da temporada com o design histórico de cada uma e as placas de frenagem do circuito
+  const scene = useMemo<Scene>(() => {
+    const year = S.setup.year;
+    return { teams, boards: brakeBoards(S.circuit), livery: (id, color, color2) => cachedLivery(id, year, color, color2) };
+  }, [teams, S.circuit, S.setup.year]);
+  useEffect(() => {
+    // carrega os sprites originais uma vez por equipe/ano (fora do laço do jogo)
+    for (const t of teams) void loadLivery(t.id, S.setup.year, t.color, t.color2);
+    void loadLivery(S.spec.teamId, S.setup.year, S.spec.color, S.spec.color2);
+  }, [teams, S.setup.year, S.spec]);
+  const camState = useRef(newCamState());
   const sref = useRef(S);
   sref.current = S;
   const overlay = confirm !== null || menu !== 'none';
@@ -51,6 +64,7 @@ export default function ArcadeDrive({ onDone }: { onDone: (sum: SessionSummary |
     if (cur.timing.laps.some((l) => !l.out)) void save(cur, 'reiniciada');
     const next = createSession({ ...cur.setup, seed: undefined }, launch.overrides);
     saved.current = false;
+    camState.current = newCamState();
     setS(next); setMenu('none');
   });
   const restartLapAsk = () => ask('Reiniciar a volta atual? O carro volta ao estado em que cruzou a linha de chegada.', () => { restartLap(sref.current); resume(); });
@@ -90,8 +104,8 @@ export default function ArcadeDrive({ onDone }: { onDone: (sum: SessionSummary |
         if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
         const ctx = cv.getContext('2d');
         if (ctx) {
-          const cam = cameraFor(sess, camera, settings.zoom, cv.width, cv.height);
-          drawWorld(ctx, sess, paths, cam, cv.width, cv.height, teams, now / 1000);
+          const cam = updateCamera(camState.current, sess, camera, settings.zoom, cv.width, cv.height, dtReal);
+          drawWorld(ctx, sess, paths, cam, cv.width, cv.height, scene, now / 1000);
         }
       }
       hudT += dtReal;
@@ -100,7 +114,7 @@ export default function ArcadeDrive({ onDone }: { onDone: (sum: SessionSummary |
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [paths, teams, camera, settings.zoom, menu, confirm, overlay]);
+  }, [paths, scene, camera, settings.zoom, menu, confirm, overlay]);
 
   // sessão encerrada: salva automaticamente
   useEffect(() => {

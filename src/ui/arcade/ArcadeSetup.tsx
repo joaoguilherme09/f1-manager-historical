@@ -7,6 +7,7 @@ import {
 } from '../../engine/arcade';
 import { arcadeKV, useArcade } from '../../store/arcade';
 import { Panel, TeamDot, Tyre } from '../components/ui';
+import CarPreview from './CarPreview';
 import { KEY_HELP } from './input';
 
 const clampChoice = <T,>(list: T[], v: T | undefined, fb: T) => (v !== undefined && list.includes(v) ? v : fb);
@@ -115,6 +116,7 @@ export default function ArcadeSetup() {
         {spec && team && (
           <Panel title="Ficha" right={<TeamDot color={team.color} color2={team.color2} size={14} />}>
             <div className="text-sm font-bold">{spec.teamName} · {spec.driverName}</div>
+            <CarPreview teamId={spec.teamId} year={year} color={spec.color} color2={spec.color2} length={spec.length} width={spec.width} />
             <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs mt-2">
               <span className="text-muted">Motor</span><span className="num">{Math.round(spec.power / 745.7)} cv{spec.hybrid === 'ers' ? ' + ERS 161 cv' : spec.hybrid === 'kers' ? ' + KERS 80 cv' : ''}</span>
               <span className="text-muted">Velocidade máx.</span><span className="num">≈ {Math.round(spec.vmax * 3.6)} km/h</span>
