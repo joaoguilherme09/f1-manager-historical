@@ -116,6 +116,23 @@ function DriverStep() {
   );
 }
 
+/** Paleta de cores prontas para o capacete. */
+function ColorPicker({ label, value, onPick }: { label: string; value: string; onPick: (hex: string) => void }) {
+  const current = HELMET_COLORS.find((c) => c.hex === value);
+  return (
+    <div>
+      <div className="text-xs text-muted">{label}{current ? `: ${current.label}` : ''}</div>
+      <div className="grid grid-cols-8 gap-1.5 mt-1">
+        {HELMET_COLORS.map((c) => (
+          <button key={c.hex} type="button" title={c.label} aria-label={c.label} aria-pressed={c.hex === value} onClick={() => onPick(c.hex)}
+            className={`h-6 rounded-md border ${c.hex === value ? 'ring-2 ring-accent ring-offset-1 ring-offset-panel border-white' : 'border-line'}`}
+            style={{ background: c.hex }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function TeamStep() {
   const dc = useDC((s) => s.dc)!;
   const { mutate, saveNow, setScreen } = useDC();
