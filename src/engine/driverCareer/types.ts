@@ -9,11 +9,16 @@ export type CategoryId = 'F3' | 'F2' | 'F1';
 export type DCAttrId = 'quali' | 'race' | 'consistency' | 'tyres' | 'experience';
 export type DCAttrs = Record<DCAttrId, number>;
 
-/** Aparência básica: cores e desenho do capacete. */
+/** Desenhos de capacete disponíveis na criação do piloto. */
+export type DCHelmetDesign =
+  | 'liso' | 'faixa' | 'listras' | 'estrela' | 'dividido' | 'diagonal' | 'chevron' | 'coroa'
+  | 'chamas' | 'xadrez' | 'raio' | 'degrade' | 'bolinhas' | 'alvo' | 'filetes' | 'arco';
+
+/** Aparência básica: cor principal, cor secundária e desenho do capacete. */
 export interface DCLook {
   helmet: string;
   helmet2: string;
-  design: 'liso' | 'faixa' | 'listras' | 'estrela';
+  design: DCHelmetDesign;
 }
 
 export interface DCPlayer {
