@@ -32,6 +32,11 @@ function DriverStep() {
   const total = attrsTotal(d.attrs);
   const left = CREATION.budget - total;
   const expMax = maxExperienceFor(d.age);
+  /** Troca a idade e, se ela baixar, ajusta a experiência ao novo máximo. */
+  const setAge = (age: number) => setD((x) => {
+    const cap = Number.isInteger(age) ? maxExperienceFor(age) : x.attrs.experience;
+    return { ...x, age, attrs: { ...x.attrs, experience: Math.min(x.attrs.experience, Math.max(CREATION.min, cap)) } };
+  });
   const bump = (k: keyof DCDriverInput['attrs'], delta: number) => {
     const v = d.attrs[k] + delta;
     const max = k === 'experience' ? expMax : CREATION.max;
@@ -61,7 +66,7 @@ function DriverStep() {
                 {NATIONS.map((n) => <option key={n.flag} value={n.flag}>{n.flag} {n.name}</option>)}
               </select>
             </label>
-            <div className="text-xs text-muted">Idade<div className="input mt-1 num opacity-80">{CREATION.startAge} anos</div></div>
+            <label className="text-xs text-muted">Idade ({CREATION.minAge}–{CREATION.maxAge})<input className="input mt-1 num" type="number" min={CREATION.minAge} max={CREATION.maxAge} value={Number.isNaN(d.age) ? '' : d.age} onChange={(e) => setAge(e.target.valueAsNumber)} /></label>
             <label className="text-xs text-muted">Número do carro<input className="input mt-1 num" type="number" min={CREATION.minNumber} max={CREATION.maxNumber} value={d.number} onChange={(e) => set('number', Number(e.target.value))} /></label>
             <label className="text-xs text-muted">Nome da carreira (opcional)<input className="input mt-1" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder="Minha carreira" /></label>
           </div>
