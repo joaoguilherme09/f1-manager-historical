@@ -16,3 +16,11 @@ export const HELMET_COLORS: { hex: string; label: string }[] = [
   { hex: '#c9a227', label: 'Dourado' }, { hex: '#00a650', label: 'Verde' }, { hex: '#9be22d', label: 'Verde-limão' }, { hex: '#3ec6f0', label: 'Azul-claro' },
   { hex: '#0057d9', label: 'Azul' }, { hex: '#0b1f4b', label: 'Azul-marinho' }, { hex: '#6b2fbf', label: 'Roxo' }, { hex: '#ff4fa3', label: 'Rosa' },
 ];
+
+/** Confere se o capacete usa um desenho e cores da lista. */
+export function validateLook(l: DCLook): string | null {
+  if (!HELMET_DESIGNS.some((d) => d.id === l.design)) return 'Escolha um desenho de capacete.';
+  if (!HELMET_COLORS.some((c) => c.hex === l.helmet)) return 'Escolha a cor principal do capacete.';
+  if (!HELMET_COLORS.some((c) => c.hex === l.helmet2)) return 'Escolha a cor secundária do capacete.';
+  return null;
+}
