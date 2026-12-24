@@ -28,7 +28,7 @@ export const CREATION = { startAge: 18, min: 55, max: 80, budget: 340, minNumber
 export const maxExperienceFor = (age: number) => clamp(58 + (age - 18) * 2, 58, CREATION.max);
 
 export function defaultAttrs(): DCAttrs {
-  return { quali: 71, race: 71, consistency: 69, tyres: 69, experience: 60 };
+  return { quali: 72, race: 71, consistency: 70, tyres: 69, experience: 58 };
 }
 
 export const attrsTotal = (a: DCAttrs) => ATTR_IDS.reduce((s, k) => s + a[k], 0);
