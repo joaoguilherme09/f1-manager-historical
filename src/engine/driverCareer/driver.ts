@@ -2,6 +2,7 @@
 import { DRIVERS, registerCustomDrivers } from '../../data/drivers';
 import type { DriverDef } from '../types';
 import { CREATION, overallOf, ratingsFromAttrs, validateAttrs } from './attributes';
+import { validateLook } from './look';
 import type { DCAttrs, DCLook, DCPlayer, DriverCareer } from './types';
 
 /** Id do piloto do jogador (o mesmo nos dois campeonatos: base e F1). */
@@ -33,9 +34,9 @@ export function validateDriverInput(i: DCDriverInput): string | null {
   if (!i.last.trim()) return 'Informe o sobrenome do piloto.';
   if (`${i.first} ${i.last}`.trim().length > 32) return 'Nome muito longo (máximo de 32 letras).';
   if (!i.nat) return 'Escolha a nacionalidade.';
-  if (!Number.isInteger(i.age) || i.age < CREATION.minAge || i.age > CREATION.maxAge) return `A idade deve ficar entre ${CREATION.minAge} e ${CREATION.maxAge} anos.`;
+  if (i.age !== CREATION.startAge) return `Todo piloto começa a carreira com ${CREATION.startAge} anos.`;
   if (!Number.isInteger(i.number) || i.number < CREATION.minNumber || i.number > CREATION.maxNumber) return `O número do carro deve ficar entre ${CREATION.minNumber} e ${CREATION.maxNumber}.`;
-  return validateAttrs(i.attrs, i.age);
+  return validateLook(i.look) ?? validateAttrs(i.attrs, i.age);
 }
 
 export function makePlayer(i: DCDriverInput, year: number): DCPlayer {

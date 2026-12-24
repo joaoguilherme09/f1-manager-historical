@@ -18,17 +18,38 @@ export const champOf = (dc: DriverCareer): Career => (dc.category === 'F1' ? dc.
 
 export const nameOf = (id: string) => DRIVERS[id]?.name ?? id;
 
+/** Pintura do casco (dentro do recorte do capacete) para cada desenho. */
+function HelmetPaint({ design, b, gid }: { design: DCLook['design']; b: string; gid: string }) {
+  switch (design) {
+    case 'faixa': return <rect x="0" y="24" width="64" height="9" fill={b} />;
+    case 'listras': return <>{[14, 26, 38].map((x) => <rect key={x} x={x} y="0" width="5" height="64" fill={b} />)}</>;
+    case 'estrela': return <path d="M34 14l3.5 7.2 7.9 1.1-5.7 5.6 1.4 7.9-7.1-3.7-7.1 3.7 1.4-7.9-5.7-5.6 7.9-1.1z" fill={b} />;
+    case 'dividido': return <rect x="0" y="31" width="64" height="33" fill={b} />;
+    case 'diagonal': return <path d="M0 46V32L64 6v14z" fill={b} />;
+    case 'chevron': return <path d="M6 12l26 20-26 20v-9l15-11L6 21z" fill={b} />;
+    case 'coroa': return <ellipse cx="34" cy="6" rx="27" ry="13" fill={b} />;
+    case 'chamas': return <path d="M0 64V40q5-16 9-4 3-18 9-2 4-20 10-3 4-15 8 1 6-14 9 4 3-6 6 0H64v28z" fill={b} />;
+    case 'xadrez': return <>{Array.from({ length: 32 }, (_, i) => { const col = i % 16, row = Math.floor(i / 16); return (col + row) % 2 ? null : <rect key={i} x={col * 4} y={39 + row * 4} width="4" height="4" fill={b} />; })}</>;
+    case 'raio': return <path d="M14 10h16l-7 13h11L15 48l5-17h-9z" fill={b} />;
+    case 'degrade': return <><defs><linearGradient id={`${gid}-g`} x1="0" y1="0" x2="0" y2="1"><stop offset=".2" stopColor={b} stopOpacity="0" /><stop offset="1" stopColor={b} /></linearGradient></defs><rect width="64" height="64" fill={`url(#${gid}-g)`} /></>;
+    case 'bolinhas': return <>{[[14, 18], [24, 14], [12, 30], [22, 26], [18, 40], [28, 42], [40, 44], [36, 16], [46, 14]].map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="2.6" fill={b} />)}</>;
+    case 'alvo': return <><circle cx="19" cy="31" r="8.5" fill="none" stroke={b} strokeWidth="3.5" /><circle cx="19" cy="31" r="2.8" fill={b} /></>;
+    case 'filetes': return <><rect x="0" y="20" width="64" height="2.5" fill={b} /><rect x="0" y="40" width="64" height="2.5" fill={b} /><rect x="22" y="0" width="2.5" height="64" fill={b} /></>;
+    case 'arco': return <path d="M4 40Q28 14 64 18v7Q34 22 4 49z" fill={b} />;
+    default: return null;
+  }
+}
+
 /** Capacete com as cores e o desenho escolhidos. */
 export function Helmet({ look, size = 48 }: { look: DCLook; size?: number }) {
   const { helmet: a, helmet2: b, design } = look;
+  const gid = `hc-${a}-${b}-${design}`.replace(/#/g, '');
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden className="shrink-0">
-      <defs><clipPath id={`hc-${a}-${b}-${design}`.replace(/#/g, '')}><path d="M8 38C8 20 20 8 35 8c13 0 22 9 22 22v10c0 4-3 7-7 7H18c-6 0-10-4-10-9z" /></clipPath></defs>
-      <g clipPath={`url(#${`hc-${a}-${b}-${design}`.replace(/#/g, '')})`}>
+      <defs><clipPath id={gid}><path d="M8 38C8 20 20 8 35 8c13 0 22 9 22 22v10c0 4-3 7-7 7H18c-6 0-10-4-10-9z" /></clipPath></defs>
+      <g clipPath={`url(#${gid})`}>
         <rect width="64" height="64" fill={a} />
-        {design === 'faixa' && <rect x="0" y="24" width="64" height="9" fill={b} />}
-        {design === 'listras' && <>{[14, 26, 38].map((x) => <rect key={x} x={x} y="0" width="5" height="64" fill={b} />)}</>}
-        {design === 'estrela' && <path d="M34 14l3.5 7.2 7.9 1.1-5.7 5.6 1.4 7.9-7.1-3.7-7.1 3.7 1.4-7.9-5.7-5.6 7.9-1.1z" fill={b} />}
+        <HelmetPaint design={design} b={b} gid={gid} />
       </g>
       <path d="M8 38C8 20 20 8 35 8c13 0 22 9 22 22v10c0 4-3 7-7 7H18c-6 0-10-4-10-9z" fill="none" stroke="#000" strokeOpacity=".4" strokeWidth="2" />
       <path d="M30 26h24c2 0 3 1 3 3v6c0 2-1 3-3 3H34c-3 0-5-2-5-5v-5c0-1 0-2 1-2z" fill="#0b0d12" stroke="#000" strokeOpacity=".5" />
