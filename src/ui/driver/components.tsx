@@ -28,7 +28,7 @@ function HelmetPaint({ design, b, gid }: { design: DCLook['design']; b: string; 
     case 'diagonal': return <path d="M0 46V32L64 6v14z" fill={b} />;
     case 'chevron': return <path d="M6 12l26 20-26 20v-9l15-11L6 21z" fill={b} />;
     case 'coroa': return <ellipse cx="34" cy="6" rx="27" ry="13" fill={b} />;
-    case 'chamas': return <path d="M0 64V46q5-14 9-3 3-15 9-1 4-17 10-2 4-13 8 1 6-12 9 4H64v19z" fill={b} />;
+    case 'chamas': return <path d="M0 64V40q5-16 9-4 3-18 9-2 4-20 10-3 4-15 8 1 6-14 9 4 3-6 6 0H64v28z" fill={b} />;
     case 'xadrez': return <>{Array.from({ length: 32 }, (_, i) => { const col = i % 16, row = Math.floor(i / 16); return (col + row) % 2 ? null : <rect key={i} x={col * 4} y={39 + row * 4} width="4" height="4" fill={b} />; })}</>;
     case 'raio': return <path d="M14 10h16l-7 13h11L15 48l5-17h-9z" fill={b} />;
     case 'degrade': return <><defs><linearGradient id={`${gid}-g`} x1="0" y1="0" x2="0" y2="1"><stop offset=".2" stopColor={b} stopOpacity="0" /><stop offset="1" stopColor={b} /></linearGradient></defs><rect width="64" height="64" fill={`url(#${gid}-g)`} /></>;
