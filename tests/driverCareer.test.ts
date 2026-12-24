@@ -11,6 +11,7 @@ import {
 import { attrsTotal, defaultAttrs, ratingsFromAttrs } from '../src/engine/driverCareer/attributes';
 import { PLAYER_ID, syncPlayer, validateDriverInput, type DCDriverInput } from '../src/engine/driverCareer/driver';
 import { EVOLUTION } from '../src/engine/driverCareer/evolution';
+import { HELMET_COLORS, HELMET_DESIGNS } from '../src/engine/driverCareer/look';
 import { f1Offers, feederOffers, seasonRecord } from '../src/engine/driverCareer/offers';
 import { dcStore, type KV } from '../src/engine/driverCareer/saves';
 import { nextSeries } from '../src/engine/driverCareer/series';
@@ -47,6 +48,16 @@ const memKV = (): KV => { const m = new Map<string, unknown>(); return { get: as
   const r = ratingsOf(dc.series!, PLAYER_ID), exp = ratingsFromAttrs(dc.player.attrs);
   assert(r.pace === exp.pace && r.racecraft === exp.racecraft && r.tyre === exp.tyre, '1. atributos viram as avaliações usadas pela simulação');
   assert(DRIVERS[PLAYER_ID]?.name === 'Ayrton Teste', '1. piloto registrado na base de pilotos');
+}
+
+// ---------- 1b. capacete: desenhos e cores prontas ----------
+{
+  assert(HELMET_DESIGNS.length >= 12 && new Set(HELMET_DESIGNS.map((d) => d.id)).size === HELMET_DESIGNS.length, '1b. há vários desenhos de capacete, sem repetição');
+  assert(HELMET_COLORS.length >= 12 && HELMET_COLORS.every((c) => /^#[0-9a-f]{6}$/.test(c.hex)), '1b. paleta de cores prontas válida');
+  assert(HELMET_DESIGNS.every((d) => !validateDriverInput(input({ look: { helmet: HELMET_COLORS[0].hex, helmet2: HELMET_COLORS[1].hex, design: d.id } }))), '1b. todos os desenhos são aceitos');
+  assert(validateDriverInput(input({ look: { helmet: '#123456', helmet2: '#00a650', design: 'faixa' } })), '1b. cor principal fora da paleta é recusada');
+  assert(validateDriverInput(input({ look: { helmet: '#ffd400', helmet2: '#123456', design: 'faixa' } })), '1b. cor secundária fora da paleta é recusada');
+  assert(validateDriverInput(input({ look: { helmet: '#ffd400', helmet2: '#00a650', design: 'nada' as never } })), '1b. desenho desconhecido é recusado');
 }
 
 // ---------- 2. escolher uma equipe da F2 ----------
