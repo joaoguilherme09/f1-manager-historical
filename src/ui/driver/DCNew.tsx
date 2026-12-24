@@ -4,7 +4,6 @@ import { chooseTeam, prepareDriverCareer, teamChoices, yearsAvailable } from '..
 import { ATTR_DESC, ATTR_IDS, ATTR_LABEL, CREATION, attrsTotal, defaultAttrs, maxExperienceFor, overallOf } from '../../engine/driverCareer/attributes';
 import { NATIONS, validateDriverInput, type DCDriverInput } from '../../engine/driverCareer/driver';
 import { HELMET_COLORS, HELMET_DESIGNS } from '../../engine/driverCareer/look';
-import type { DCLook } from '../../engine/driverCareer/types';
 import type { Difficulty } from '../../engine/types';
 import { useGame } from '../../store/game';
 import { driverSaves, useDC } from '../../store/driverCareer';
@@ -27,7 +26,7 @@ function DriverStep() {
   const [difficulty, setDifficulty] = useState<Difficulty>('realista');
   const [name, setName] = useState('');
   const [d, setD] = useState<DCDriverInput>({
-    first: '', last: '', nat: '🇧🇷', age: 19, number: 7, look: { helmet: '#ffd400', helmet2: '#00a650', design: 'faixa' }, attrs: defaultAttrs(),
+    first: '', last: '', nat: '🇧🇷', age: CREATION.startAge, number: 7, look: { helmet: '#ffd400', helmet2: '#00a650', design: 'faixa' }, attrs: defaultAttrs(),
   });
   const set = <K extends keyof DCDriverInput>(k: K, v: DCDriverInput[K]) => setD((x) => ({ ...x, [k]: v }));
   const total = attrsTotal(d.attrs);
@@ -62,23 +61,28 @@ function DriverStep() {
                 {NATIONS.map((n) => <option key={n.flag} value={n.flag}>{n.flag} {n.name}</option>)}
               </select>
             </label>
-            <label className="text-xs text-muted">Idade ({CREATION.minAge}–{CREATION.maxAge})<input className="input mt-1 num" type="number" min={CREATION.minAge} max={CREATION.maxAge} value={d.age} onChange={(e) => set('age', Number(e.target.value))} /></label>
+            <div className="text-xs text-muted">Idade<div className="input mt-1 num opacity-80">{CREATION.startAge} anos</div></div>
             <label className="text-xs text-muted">Número do carro<input className="input mt-1 num" type="number" min={CREATION.minNumber} max={CREATION.maxNumber} value={d.number} onChange={(e) => set('number', Number(e.target.value))} /></label>
             <label className="text-xs text-muted">Nome da carreira (opcional)<input className="input mt-1" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder="Minha carreira" /></label>
           </div>
         </Panel>
         <Panel title="Aparência">
-          <div className="flex items-center gap-4">
+          <div className="flex items-start gap-4">
             <Helmet look={d.look} size={88} />
-            <div className="flex-1 space-y-3">
-              <div className="flex gap-3">
-                <label className="text-xs text-muted flex-1">Cor principal<input className="input mt-1 p-1" type="color" value={d.look.helmet} onChange={(e) => set('look', { ...d.look, helmet: e.target.value })} /></label>
-                <label className="text-xs text-muted flex-1">Cor do detalhe<input className="input mt-1 p-1" type="color" value={d.look.helmet2} onChange={(e) => set('look', { ...d.look, helmet2: e.target.value })} /></label>
-              </div>
-              <div className="flex flex-wrap gap-1">
-                {HELMET_DESIGNS.map((x) => <button key={x.id} className={`btn-sm btn ${d.look.design === x.id ? 'bg-accent text-white' : 'bg-panel2 text-muted border border-line'}`} onClick={() => set('look', { ...d.look, design: x.id })}>{x.label}</button>)}
-              </div>
+            <div className="flex-1 min-w-0 space-y-3">
+              <ColorPicker label="Cor principal" value={d.look.helmet} onPick={(hex) => set('look', { ...d.look, helmet: hex })} />
+              <ColorPicker label="Cor secundária" value={d.look.helmet2} onPick={(hex) => set('look', { ...d.look, helmet2: hex })} />
             </div>
+          </div>
+          <div className="text-xs text-muted mt-4">Desenho do capacete</div>
+          <div className="grid grid-cols-4 sm:grid-cols-8 lg:grid-cols-4 xl:grid-cols-8 gap-1.5 mt-1">
+            {HELMET_DESIGNS.map((x) => (
+              <button key={x.id} type="button" title={x.label} aria-pressed={d.look.design === x.id} onClick={() => set('look', { ...d.look, design: x.id })}
+                className={`rounded-lg p-1 flex flex-col items-center gap-0.5 border ${d.look.design === x.id ? 'border-accent bg-accent/15' : 'border-line bg-panel2'}`}>
+                <Helmet look={{ ...d.look, design: x.id }} size={34} />
+                <span className={`text-[10px] leading-tight truncate max-w-full ${d.look.design === x.id ? 'text-white' : 'text-muted'}`}>{x.label}</span>
+              </button>
+            ))}
           </div>
         </Panel>
         <Panel title="Atributos iniciais" right={<span className={`num text-[12px] normal-case ${left < 0 ? 'text-accent-soft' : ''}`}>{left} pontos livres</span>}>
