@@ -37,7 +37,9 @@ const memKV = (): KV => { const m = new Map<string, unknown>(); return { get: as
 {
   assert(validateDriverInput(input({ first: ' ' })), '1. nome vazio é recusado');
   assert(validateDriverInput(input({ age: 15 })), '1. idade fora do limite é recusada');
-  assert(validateDriverInput(input({ age: 19 })), '1. só é possível começar com 18 anos');
+  assert(validateDriverInput(input({ age: 17 })) && validateDriverInput(input({ age: 31 })), '1. idade abaixo de 18 ou acima de 30 é recusada');
+  assert(!validateDriverInput(input({ age: 24 })) && !validateDriverInput(input({ age: 30 })), '1. o jogador pode escolher outra idade além de 18');
+  assert(mk(2017, 'dc1', { age: 25 }).player.born === 2017 - 25, '1. idade escolhida é gravada');
   assert(validateDriverInput(input({ number: 0 })), '1. número de carro inválido é recusado');
   assert(validateDriverInput(input({ attrs: strong(80) })), '1. atributos acima do total de pontos são recusados');
   assert(!validateDriverInput(input()), '1. piloto padrão é válido');
