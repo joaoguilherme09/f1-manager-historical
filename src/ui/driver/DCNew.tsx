@@ -3,6 +3,7 @@ import { feederFormat, seriesName } from '../../data/feeder';
 import { chooseTeam, prepareDriverCareer, teamChoices, yearsAvailable } from '../../engine/driverCareer';
 import { ATTR_DESC, ATTR_IDS, ATTR_LABEL, CREATION, attrsTotal, defaultAttrs, maxExperienceFor, overallOf } from '../../engine/driverCareer/attributes';
 import { NATIONS, validateDriverInput, type DCDriverInput } from '../../engine/driverCareer/driver';
+import { HELMET_COLORS, HELMET_DESIGNS } from '../../engine/driverCareer/look';
 import type { DCLook } from '../../engine/driverCareer/types';
 import type { Difficulty } from '../../engine/types';
 import { useGame } from '../../store/game';
@@ -10,9 +11,6 @@ import { driverSaves, useDC } from '../../store/driverCareer';
 import { Meter, Panel, Rating } from '../components/ui';
 import { DriverLine, Helmet } from './components';
 
-const DESIGNS: { id: DCLook['design']; label: string }[] = [
-  { id: 'liso', label: 'Liso' }, { id: 'faixa', label: 'Faixa' }, { id: 'listras', label: 'Listras' }, { id: 'estrela', label: 'Estrela' },
-];
 
 /** Criação do piloto (passo 1) e escolha de uma equipe com vaga (passo 2). */
 export default function DCNew() {
@@ -78,7 +76,7 @@ function DriverStep() {
                 <label className="text-xs text-muted flex-1">Cor do detalhe<input className="input mt-1 p-1" type="color" value={d.look.helmet2} onChange={(e) => set('look', { ...d.look, helmet2: e.target.value })} /></label>
               </div>
               <div className="flex flex-wrap gap-1">
-                {DESIGNS.map((x) => <button key={x.id} className={`btn-sm btn ${d.look.design === x.id ? 'bg-accent text-white' : 'bg-panel2 text-muted border border-line'}`} onClick={() => set('look', { ...d.look, design: x.id })}>{x.label}</button>)}
+                {HELMET_DESIGNS.map((x) => <button key={x.id} className={`btn-sm btn ${d.look.design === x.id ? 'bg-accent text-white' : 'bg-panel2 text-muted border border-line'}`} onClick={() => set('look', { ...d.look, design: x.id })}>{x.label}</button>)}
               </div>
             </div>
           </div>
