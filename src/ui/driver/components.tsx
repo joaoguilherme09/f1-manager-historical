@@ -43,14 +43,13 @@ function HelmetPaint({ design, b, gid }: { design: DCLook['design']; b: string; 
 /** Capacete com as cores e o desenho escolhidos. */
 export function Helmet({ look, size = 48 }: { look: DCLook; size?: number }) {
   const { helmet: a, helmet2: b, design } = look;
+  const gid = `hc-${a}-${b}-${design}`.replace(/#/g, '');
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden className="shrink-0">
-      <defs><clipPath id={`hc-${a}-${b}-${design}`.replace(/#/g, '')}><path d="M8 38C8 20 20 8 35 8c13 0 22 9 22 22v10c0 4-3 7-7 7H18c-6 0-10-4-10-9z" /></clipPath></defs>
-      <g clipPath={`url(#${`hc-${a}-${b}-${design}`.replace(/#/g, '')})`}>
+      <defs><clipPath id={gid}><path d="M8 38C8 20 20 8 35 8c13 0 22 9 22 22v10c0 4-3 7-7 7H18c-6 0-10-4-10-9z" /></clipPath></defs>
+      <g clipPath={`url(#${gid})`}>
         <rect width="64" height="64" fill={a} />
-        {design === 'faixa' && <rect x="0" y="24" width="64" height="9" fill={b} />}
-        {design === 'listras' && <>{[14, 26, 38].map((x) => <rect key={x} x={x} y="0" width="5" height="64" fill={b} />)}</>}
-        {design === 'estrela' && <path d="M34 14l3.5 7.2 7.9 1.1-5.7 5.6 1.4 7.9-7.1-3.7-7.1 3.7 1.4-7.9-5.7-5.6 7.9-1.1z" fill={b} />}
+        <HelmetPaint design={design} b={b} gid={gid} />
       </g>
       <path d="M8 38C8 20 20 8 35 8c13 0 22 9 22 22v10c0 4-3 7-7 7H18c-6 0-10-4-10-9z" fill="none" stroke="#000" strokeOpacity=".4" strokeWidth="2" />
       <path d="M30 26h24c2 0 3 1 3 3v6c0 2-1 3-3 3H34c-3 0-5-2-5-5v-5c0-1 0-2 1-2z" fill="#0b0d12" stroke="#000" strokeOpacity=".5" />
